@@ -2,7 +2,7 @@ import React, { Suspense, lazy } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import Header from "./component/common/Header";
 import HeaderDetails from "./component/common/HeaderDetails";
-import Sidebar from "./component/common/Sidebar";
+import ShellSideNav from "./component/shell/ShellSideNav";
 import ResizableComp from "./component/common/ResizableComp";
 import CornGrideSummary from "./pages/cornmarket/CornGrideSummary";
 import ProtectedRoute from "./Navigation/ProtectedRoute";
@@ -365,7 +365,7 @@ function Entry() {
             {/* Main layout body */}
             <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
               {/* Sidebar */}
-              {showSidebar && <Sidebar />}
+              {showSidebar && <ShellSideNav />}
 
               {/* Main content column */}
               <div
