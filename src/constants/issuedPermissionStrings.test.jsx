@@ -108,20 +108,25 @@ describe("AppLauncher module tiles use the issued menu:<x>_access strings", () =
     fireEvent.click(container.querySelector("svg").parentElement);
   }
 
+  // Tiles are matched by their open button ("Open <module>"), not text: a category heading can
+  // carry the same word as a module (the "Finance" category holds the Finance tile).
+  const tileButton = (tile) => screen.queryByRole("button", { name: `Open ${tile}` });
+
   it.each(TILES)("%s is shown for the issued string of %s", (tile, code) => {
     openLauncher([issued(code)]);
-    expect(screen.getByText(tile)).toBeInTheDocument();
+    expect(tileButton(tile)).toBeInTheDocument();
   });
 
   it.each(TILES)("%s is hidden for the old uncatalogued menu:<x>:access string", (tile, code) => {
     const old = issued(code).replace(/_access$/, ":access");
     openLauncher([old]);
+    expect(tileButton(tile)).not.toBeInTheDocument();
     expect(screen.queryByText(tile)).not.toBeInTheDocument();
   });
 
   it('"*" shows every module tile', () => {
     openLauncher(["*"]);
-    for (const [tile] of TILES) expect(screen.getByText(tile)).toBeInTheDocument();
+    for (const [tile] of TILES) expect(tileButton(tile)).toBeInTheDocument();
   });
 });
 
