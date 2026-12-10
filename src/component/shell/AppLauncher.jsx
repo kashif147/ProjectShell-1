@@ -71,7 +71,7 @@ function AppsPanel({ modules, onClose }) {
                   return (
                     <div key={m.id} className="ps-apptile">
                       <button type="button" className="ps-apptile__open" aria-label={`Open ${m.label}`} onClick={() => openModule(m)} />
-                      <span className="ps-apptile__icon"><Icon aria-hidden="true" /></span>
+                      <span className="ps-apptile__icon" style={m.color ? { backgroundColor: m.color } : undefined}><Icon aria-hidden="true" /></span>
                       <span className="ps-apptile__text">
                         <span className="ps-apptile__name">{m.label}</span>
                         <span className="ps-apptile__desc">{m.description}</span>

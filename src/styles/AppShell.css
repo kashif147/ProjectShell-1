@@ -1,6 +1,9 @@
-/* App shell (Concept A, approved 2026-11-30): light top bar, app launcher panel, unified accordion
-   side nav collapsible to a 64px rail. Tenant colour comes from --app-brand-primary (App.css,
-   driven by TenantBrandingContext); everything else is neutral so any brand colour stays legible. */
+/* App shell (Concept A structure, approved 2026-11-30): top bar, app launcher panel, unified accordion
+   side nav collapsible to a 64px rail. Visual style deliberately kept as the previous CRM look (owner,
+   2026-12-10): brand-gradient top bar (--app-shell-gradient), dark gradient side nav with white text
+   and the light "selected" pill (--app-sidebar-gradient / --app-selected-bg), white member search,
+   previous launcher card styling with coloured module icons. Tenant colours come from App.css,
+   driven by TenantBrandingContext. Popovers and flyouts stay light. */
 :root {
   --ps-surface: #ffffff;
   --ps-surface-2: #f9fafb;
@@ -23,6 +26,15 @@
   --ps-brand-soft: color-mix(in srgb, var(--ps-brand) 12%, #ffffff);
   --ps-brand-softer: color-mix(in srgb, var(--ps-brand) 6%, #ffffff);
   --ps-brand-line: color-mix(in srgb, var(--ps-brand) 35%, #ffffff);
+  /* Previous look */
+  --ps-on-dark: var(--brand-on-primary, #ffffff);
+  --ps-on-dark-2: rgba(255, 255, 255, 0.86);
+  --ps-on-dark-3: rgba(255, 255, 255, 0.66);
+  --ps-dark-hover: rgba(255, 255, 255, 0.1);
+  --ps-dark-line: rgba(255, 255, 255, 0.2);
+  --ps-selected-bg: var(--app-selected-bg, var(--theme-color-surface, #eef2f6));
+  --ps-selected-text: var(--primary-color, var(--ps-brand));
+  --ps-selected-border: var(--app-selected-border, color-mix(in srgb, var(--theme-color-secondary, #475569) 20%, transparent));
 }
 
 .ps-visually-hidden {
@@ -104,8 +116,8 @@
   align-items: center;
   gap: 12px;
   padding: 0 16px 0 12px;
-  background: var(--ps-surface);
-  border-bottom: 1px solid var(--ps-line);
+  background: var(--app-shell-gradient, var(--ps-brand));
+  color: var(--ps-on-dark);
   position: relative;
   z-index: 30;
   box-sizing: border-box;
@@ -118,7 +130,7 @@
   min-width: 0;
   flex: 0 1 auto;
   overflow: hidden;
-  color: var(--ps-text);
+  color: var(--ps-on-dark);
 }
 .ps-topbar__logo {
   display: inline-flex;
@@ -132,8 +144,9 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--ps-brand);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: var(--ps-on-dark);
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -142,50 +155,25 @@
   flex: none;
 }
 .ps-topbar__titles { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.ps-topbar__portal { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
-.ps-topbar__tenant { font-size: 12px; color: var(--ps-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
-.ps-topbar__divider { width: 1px; height: 24px; background: var(--ps-line); flex: none; }
+.ps-topbar__portal { color: var(--ps-on-dark); font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.ps-topbar__tenant { font-size: 12px; color: var(--ps-on-dark-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.ps-topbar__divider { width: 1px; height: 24px; background: var(--ps-dark-line); flex: none; }
+.ps-topbar .ps-iconbtn { color: var(--ps-on-dark); font-size: 20px; }
+.ps-topbar .ps-iconbtn:hover { background: var(--ps-dark-hover); color: var(--ps-on-dark); }
+.ps-topbar .ps-iconbtn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.18); color: var(--ps-on-dark); }
+.ps-topbar .ps-iconbtn:focus-visible { outline-color: #ffffff; }
+/* The launcher panel sits inside the top bar: undo the bar's white text/icon rules there. */
+.ps-topbar .ps-apps { color: var(--ps-text); }
+.ps-topbar .ps-apps .ps-iconbtn { color: var(--ps-text-3); font-size: 16px; }
+.ps-topbar .ps-apps .ps-iconbtn:hover { background: var(--ps-surface-3); color: var(--ps-text); }
+.ps-topbar .ps-apps .ps-apptile__star.is-on { color: #b7791f; }
+.ps-topbar .ps-apps :focus-visible { outline-color: var(--ps-brand-strong); }
+.ps-topbar .ps-avatar { background: rgba(255, 255, 255, 0.16); color: var(--ps-on-dark); border-color: rgba(255, 255, 255, 0.45); }
 .ps-topbar__search { flex: 1; max-width: 560px; margin: 0 auto; min-width: 200px; position: relative; }
 .ps-topbar__actions { display: flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }
 
-/* Member search in the top bar (MemberSearch headerStyle). The AutoComplete selector behind the
-   input stays invisible in every state; the global focus rules would otherwise tint it. Radius
-   stays at the owner-requested 3px. */
-.ps-topbar__search .ant-select,
-.ps-topbar__search .ant-select-auto-complete,
-.ps-topbar__search .ant-select-selector { width: 100% !important; }
-.ps-topbar__search .ant-select .ant-select-selector {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-.ps-topbar__search .ant-input-affix-wrapper {
-  align-items: center;
-  height: 36px !important;
-  padding: 0 10px !important;
-  background: var(--ps-surface-2) !important;
-  border: 1px solid var(--ps-line-control) !important;
-  border-radius: 3px !important;
-  box-shadow: none !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-}
-.ps-topbar__search .ant-input-affix-wrapper:hover { border-color: var(--ps-text-3) !important; }
-.ps-topbar__search .ant-input-affix-wrapper-focused,
-.ps-topbar__search .ant-input-affix-wrapper:focus-within {
-  background: var(--ps-surface) !important;
-  border-color: var(--ps-brand-strong) !important;
-  box-shadow: 0 0 0 3px var(--ps-brand-soft) !important;
-}
-.ps-topbar__search .ant-input-affix-wrapper .ant-input {
-  background: transparent !important;
-  color: var(--ps-text);
-  font-size: 14px !important;
-  line-height: 34px !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-.ps-topbar__search .ant-input-affix-wrapper .ant-input::placeholder { color: var(--ps-text-3); }
-.ps-topbar__search .ant-input-prefix { color: var(--ps-text-3); margin-inline-end: 8px; }
+/* Member search: styled by App.css's .app-top-nav__search rules (white box on the gradient, 3px
+   corners, invisible AutoComplete selector), as before. */
 
 /* ---------- apps panel (launcher) ---------- */
 .ps-launcher { position: relative; flex: none; }
@@ -197,17 +185,18 @@
   max-height: calc(100vh - 80px);
   display: grid;
   grid-template-columns: 1fr 240px;
-  background: var(--ps-surface);
-  border: 1px solid var(--ps-line);
-  border-radius: var(--ps-radius-lg);
-  box-shadow: var(--ps-shadow-pop);
+  background: linear-gradient(135deg, var(--theme-muted-bg, #f1f5f9) 0%, #e2e8f0 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  animation: ps-fade-in 0.3s ease-out;
   overflow: hidden;
   z-index: 1050;
   color: var(--ps-text);
   text-align: left;
 }
 .ps-apps__main { padding: 16px; overflow: auto; }
-.ps-apps__side { background: var(--ps-surface-2); border-left: 1px solid var(--ps-line); padding: 16px; overflow: auto; }
+.ps-apps__side { background: rgba(255, 255, 255, 0.45); border-left: 1px solid rgba(255, 255, 255, 0.6); padding: 16px; overflow: auto; }
 .ps-apps__side h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ps-text); }
 .ps-apps__side .ps-apps__side-head { margin-top: 16px; }
 .ps-apps__hint { font-size: 12px; margin: 4px 0 0; }
@@ -222,24 +211,36 @@
 .ps-apps__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 6px; }
 .ps-apptile {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: flex-start;
-  padding: 10px;
-  border-radius: var(--ps-radius);
+  padding: 8px 9px;
+  border-radius: 9px;
   position: relative;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease, background 0.3s ease;
 }
-.ps-apptile:hover, .ps-apptile:focus-within { background: var(--ps-surface-3); }
-.ps-apptile__open { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; border-radius: var(--ps-radius); }
+.ps-apptile:hover, .ps-apptile:focus-within {
+  background: rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+.ps-apptile__open { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; border-radius: 9px; }
 .ps-apptile__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--ps-brand-soft);
-  color: var(--ps-brand-strong);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--ps-brand);
+  color: #ffffff;
   display: grid;
   place-items: center;
   flex: none;
-  font-size: 18px;
+  font-size: 17px;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.15);
+}
+@keyframes ps-fade-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .ps-apptile__text { min-width: 0; display: flex; flex-direction: column; }
 .ps-apptile__name { font-weight: 600; font-size: 14px; }
@@ -252,11 +253,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--ps-line-control);
-  border-radius: var(--ps-radius);
-  background: var(--ps-surface);
+  height: 40px;
+  padding: 0 12px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
   color: var(--ps-text-3);
 }
 .ps-lsearch:focus-within { border-color: var(--ps-brand-strong); box-shadow: 0 0 0 3px var(--ps-brand-soft); }
@@ -275,7 +277,7 @@
   color: var(--ps-text-2);
   font-size: 13px;
 }
-.ps-recent:hover { background: var(--ps-surface-3); color: var(--ps-text); }
+.ps-recent:hover { background: rgba(255, 255, 255, 0.85); color: var(--ps-text); }
 .ps-recent > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ps-recent small { margin-left: auto; color: var(--ps-text-3); white-space: nowrap; }
 
@@ -286,30 +288,33 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--ps-surface);
-  border-right: 1px solid var(--ps-line);
+  background: var(--app-sidebar-gradient, linear-gradient(180deg, var(--app-brand-primary) 0%, #123c63 100%));
+  border-right: 1px solid color-mix(in srgb, var(--app-brand-primary) 34%, #ffffff);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
   position: relative;
   z-index: 20;
-  color: var(--ps-text);
+  color: var(--ps-on-dark);
   font-size: 14px;
   text-align: left;
 }
 .ps-sidenav.is-collapsed { width: var(--ps-rail-w); }
-.ps-sidenav__scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 8px; scrollbar-width: thin; }
+.ps-sidenav__scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 8px; scrollbar-width: none; }
+.ps-sidenav__scroll::-webkit-scrollbar { display: none; }
+.ps-sidenav :focus-visible { outline-color: #ffffff; }
 .ps-sidenav.is-collapsed .ps-sidenav__scroll { overflow: visible; padding: 10px 8px; }
 .ps-sidenav__label {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--ps-text-3);
+  color: var(--ps-on-dark-3);
   padding: 12px 10px 6px;
 }
 .ps-sidenav__label--row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ps-expandall {
   border: 0;
   background: none;
-  color: var(--ps-brand-strong);
+  color: var(--ps-on-dark-2);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -318,7 +323,7 @@
   text-transform: none;
   letter-spacing: 0;
 }
-.ps-expandall:hover { background: var(--ps-brand-softer); }
+.ps-expandall:hover { background: var(--ps-dark-hover); color: var(--ps-on-dark); }
 
 .ps-navmod { margin-bottom: 2px; }
 .ps-navmod__head {
@@ -330,32 +335,32 @@
   padding: 0 10px;
   border: 0;
   background: none;
-  border-radius: var(--ps-radius);
-  color: var(--ps-text);
+  border-radius: 8px;
+  color: var(--ps-on-dark);
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
   text-align: left;
 }
-.ps-navmod__head:hover { background: var(--ps-surface-3); }
+.ps-navmod__head:hover { background: var(--ps-dark-hover); }
 .ps-navmod__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ps-navmod__chev { margin-left: auto; color: var(--ps-text-3); transition: transform 0.15s; flex: none; }
+.ps-navmod__chev { margin-left: auto; color: var(--ps-on-dark-3); transition: transform 0.15s; flex: none; }
 .ps-navmod.is-open .ps-navmod__chev { transform: rotate(180deg); }
-.ps-navmod.is-current > .ps-navmod__head { color: var(--ps-brand-strong); }
+.ps-navmod.is-current > .ps-navmod__head { color: var(--ps-on-dark); }
 .ps-navmod__icon {
   width: 26px;
   height: 26px;
   border-radius: 6px;
   display: grid;
   place-items: center;
-  background: var(--ps-surface-3);
-  color: var(--ps-text-2);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ps-on-dark);
   flex: none;
   font-size: 15px;
 }
-.ps-navmod.is-current .ps-navmod__icon { background: var(--ps-brand-soft); color: var(--ps-brand-strong); }
-.ps-navmod__body { padding: 2px 0 8px 18px; margin-left: 12px; border-left: 1px solid var(--ps-line); }
-.ps-navgroup__title { font-size: 11px; color: var(--ps-text-3); font-weight: 600; padding: 8px 10px 3px; letter-spacing: 0.04em; }
+.ps-navmod.is-current .ps-navmod__icon { background: var(--ps-selected-bg); color: var(--ps-selected-text); }
+.ps-navmod__body { padding: 2px 0 8px 18px; margin-left: 12px; border-left: 1px solid var(--ps-dark-line); }
+.ps-navgroup__title { font-size: 11px; color: var(--ps-on-dark-3); font-weight: 600; padding: 8px 10px 3px; letter-spacing: 0.04em; }
 
 .ps-navitem {
   display: flex;
@@ -364,16 +369,26 @@
   width: 100%;
   min-height: 32px;
   padding: 4px 10px;
-  border-radius: var(--ps-radius);
-  color: var(--ps-text-2);
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: var(--ps-on-dark-2);
   text-decoration: none;
   position: relative;
   font-size: 14px;
   line-height: 1.3;
   box-sizing: border-box;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
-.ps-navitem:hover { background: var(--ps-surface-3); color: var(--ps-text); text-decoration: none; }
-.ps-navitem.is-active { background: var(--ps-brand-soft); color: var(--ps-brand-strong); font-weight: 600; }
+.ps-navitem:hover { background: var(--ps-dark-hover); color: var(--ps-on-dark); text-decoration: none; transform: translateX(2px); }
+.ps-navitem.is-active,
+.ps-navitem.is-active:hover {
+  background: var(--ps-selected-bg);
+  color: var(--ps-selected-text);
+  border-color: var(--ps-selected-border);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--theme-color-secondary, #475569) 30%, transparent);
+  font-weight: 600;
+  transform: translateX(2px);
+}
 .ps-navmod__body .ps-navitem.is-active::before {
   content: "";
   position: absolute;
@@ -382,13 +397,16 @@
   bottom: 6px;
   width: 2px;
   border-radius: 2px;
-  background: var(--ps-brand-strong);
+  background: var(--ps-on-dark);
 }
 .ps-navitem__icon { flex: none; font-size: 16px; }
 .ps-navitem__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ps-navitem__meta { margin-left: auto; font-size: 11px; color: var(--ps-text-3); white-space: nowrap; font-weight: 400; }
+.ps-navitem__meta { margin-left: auto; font-size: 11px; color: var(--ps-on-dark-3); white-space: nowrap; font-weight: 400; }
 
-.ps-sidenav__foot { flex: none; border-top: 1px solid var(--ps-line); padding: 8px; display: flex; }
+.ps-navitem.is-active .ps-navitem__meta { color: var(--ps-selected-text); }
+.ps-sidenav__foot { flex: none; border-top: 1px solid var(--ps-dark-line); padding: 8px; display: flex; }
+.ps-sidenav .ps-shell-btn--ghost { color: var(--ps-on-dark-2); }
+.ps-sidenav .ps-shell-btn--ghost:hover { background: var(--ps-dark-hover); color: var(--ps-on-dark); }
 .ps-sidenav__foot .ps-shell-btn { flex: 1; justify-content: flex-start; }
 .ps-sidenav.is-collapsed .ps-sidenav__foot .ps-shell-btn { justify-content: center; padding: 0; }
 
@@ -397,14 +415,14 @@
 .ps-rail-item__btn {
   width: 48px;
   height: 44px;
-  border-radius: var(--ps-radius);
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  color: var(--ps-text-2);
-  font-size: 20px;
+  color: var(--ps-on-dark);
+  font-size: 22px;
 }
-.ps-rail-item__btn:hover, .ps-rail-item:focus-within > .ps-rail-item__btn { background: var(--ps-surface-3); color: var(--ps-text); }
-.ps-rail-item.is-current > .ps-rail-item__btn { background: var(--ps-brand-soft); color: var(--ps-brand-strong); }
+.ps-rail-item__btn:hover, .ps-rail-item:focus-within > .ps-rail-item__btn { background: var(--ps-dark-hover); color: var(--ps-on-dark); }
+.ps-rail-item.is-current > .ps-rail-item__btn { background: var(--ps-selected-bg); color: var(--ps-selected-text); box-shadow: 0 4px 12px color-mix(in srgb, var(--theme-color-secondary, #475569) 30%, transparent); }
 .ps-flyout {
   position: absolute;
   left: 54px;
@@ -423,7 +441,14 @@
 /* Invisible bridge so the pointer can travel from the rail button into the flyout. */
 .ps-flyout::before { content: ""; position: absolute; left: -8px; top: 0; bottom: 0; width: 8px; }
 .ps-rail-item:hover .ps-flyout, .ps-rail-item:focus-within .ps-flyout { display: block; }
-.ps-flyout__title { font-weight: 600; padding: 4px 10px 6px; }
+.ps-flyout__title { font-weight: 600; padding: 4px 10px 6px; color: var(--ps-text); }
+/* Flyouts are light popovers: their items use dark text. */
+.ps-flyout { color: var(--ps-text); }
+.ps-flyout .ps-navgroup__title { color: var(--ps-text-3); }
+.ps-flyout .ps-navitem { color: var(--ps-text-2); }
+.ps-flyout .ps-navitem:hover { background: var(--ps-surface-3); color: var(--ps-text); transform: none; }
+.ps-flyout .ps-navitem.is-active { transform: none; box-shadow: none; }
+.ps-flyout :focus-visible { outline-color: var(--ps-brand-strong); }
 
 @media (prefers-reduced-motion: reduce) {
   .ps-navmod__chev, .ps-topbar__search .ant-input-affix-wrapper { transition: none !important; }
