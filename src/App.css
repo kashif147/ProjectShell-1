@@ -691,7 +691,7 @@ body {
   align-items: center;
   background: rgba(255, 255, 255, 0.96) !important;
   border: 1px solid rgba(255, 255, 255, 0.68) !important;
-  border-radius: 10px !important;
+  border-radius: 3px !important;
   box-shadow:
     0 8px 18px color-mix(in srgb, var(--app-brand-primary) 16%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -700,13 +700,23 @@ body {
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
+/* The global focus rules (Theme.css + `.ant-select-focused .ant-select-selector` /
+   `.ant-input-affix-wrapper-focused` above) tint the AutoComplete selector that sits
+   behind the search box and strip its shadow, so the box looks different on focus.
+   Keep the selector invisible here so only the search box renders. */
+.app-top-nav__search .ant-select .ant-select-selector {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
 .app-top-nav__search .ant-input-affix-wrapper:hover,
 .app-top-nav__search .ant-input-affix-wrapper-focused {
   background: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.92) !important;
   box-shadow:
     0 10px 22px color-mix(in srgb, var(--app-brand-primary) 20%, transparent),
-    0 0 0 3px rgba(255, 255, 255, 0.16);
+    0 0 0 3px rgba(255, 255, 255, 0.16) !important;
 }
 
 .app-top-nav__search .ant-input-affix-wrapper .ant-input {
