@@ -75,6 +75,7 @@ const NOT_DESIGNED = "/NotDesignedYet";
 export const NAV_MODULES = [
   {
     id: "membership",
+    color: "#4CAF50", // launcher icon colour, as in the previous launcher
     label: "Membership",
     menuKey: "Subscriptions & Rewards",
     icon: FiUsers,
@@ -119,6 +120,7 @@ export const NAV_MODULES = [
   },
   {
     id: "finance",
+    color: "#4CAF50", // launcher icon colour, as in the previous launcher
     label: "Finance",
     menuKey: "Finance",
     icon: FiDollarSign,
@@ -159,6 +161,7 @@ export const NAV_MODULES = [
   },
   {
     id: "correspondence",
+    color: "#FF7043", // launcher icon colour, as in the previous launcher
     label: "Correspondence",
     menuKey: "Correspondence",
     icon: FiMail,
@@ -182,6 +185,7 @@ export const NAV_MODULES = [
   },
   {
     id: "events",
+    color: "#EF5350", // launcher icon colour, as in the previous launcher
     label: "Events",
     menuKey: "Events",
     icon: FiCalendar,
@@ -204,6 +208,7 @@ export const NAV_MODULES = [
   },
   {
     id: "issues",
+    color: "#3F51B5", // launcher icon colour, as in the previous launcher
     label: "Issues Management",
     menuKey: "Issues Management",
     icon: FiBriefcase,
@@ -238,6 +243,7 @@ export const NAV_MODULES = [
   },
   {
     id: "reports",
+    color: "#A63D2F", // launcher icon colour, as in the previous launcher
     label: "Reports",
     menuKey: "Reports",
     icon: FiBarChart2,
@@ -262,6 +268,7 @@ export const NAV_MODULES = [
   },
   {
     id: "year-end",
+    color: "#2E7D32", // launcher icon colour, as in the previous launcher
     label: "Year-End Renewal",
     menuKey: "Year-End Renewal",
     icon: FiRefreshCw,
@@ -280,6 +287,7 @@ export const NAV_MODULES = [
   },
   {
     id: "configuration",
+    color: "#5E35B1", // launcher icon colour, as in the previous launcher
     label: "Configuration",
     menuKey: "Configuration",
     icon: FiSettings,

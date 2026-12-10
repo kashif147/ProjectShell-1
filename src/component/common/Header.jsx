@@ -35,8 +35,11 @@ function Header() {
   const navigate = useNavigate();
   const { clearAuth: clearAuthContext } = useAuthorization();
   const { branding } = useTenantBranding();
-  // The bar is light, so prefer the logo made for light backgrounds.
-  const headerLogo = branding?.logoUrl || branding?.logoDarkUrl;
+  // Same choice as before: the dark-background logo when the brand's on-primary colour is white.
+  const headerLogo =
+    String(branding?.onPrimaryColor || "").toLowerCase() === "#ffffff"
+      ? branding?.logoDarkUrl || branding?.logoUrl
+      : branding?.logoUrl || branding?.logoDarkUrl;
   const portalTitle = branding?.portalTitle;
   const organisationName = getRememberedOrganisation()?.name || "";
 
@@ -120,7 +123,7 @@ function Header() {
   const showOrgLine = organisationName && organisationName !== brandTitle;
 
   return (
-    <header className="ps-topbar">
+    <header className="ps-topbar bg">
       <AppLauncher />
       <div className="ps-topbar__brand">
         {headerLogo ? (
@@ -140,7 +143,7 @@ function Header() {
         ) : null}
       </div>
       <span className="ps-topbar__divider" aria-hidden="true" />
-      <div className="ps-topbar__search" role="search">
+      <div className="ps-topbar__search app-top-nav__search" role="search">
         <MemberSearch headerStyle={true} showStatus={false} />
       </div>
 
