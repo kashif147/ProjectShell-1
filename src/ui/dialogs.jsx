@@ -17,7 +17,9 @@
  * Differences (Refined Enterprise standard): every dialog is centred (className, wrapClassName,
  * style and centered are ignored), the icon follows the tone (danger when okType is "danger" or
  * okButtonProps.danger; icon: null hides it), width maps to S/M/L 400/560/720, and button style /
- * className props are ignored. A rejected onOk is not re-thrown as an unhandled rejection.
+ * className props are ignored. A rejected onOk / onCancel is re-raised as an unhandled rejection,
+ * as antd's static confirm does, so the window "unhandledrejection" handler in src/index.js
+ * (chunk-load reload) and console error reporting still see it.
  *
  * Like Ant Design's static Modal.confirm, dialogs render in their own React root (no app context),
  * created on first use, so a confirm can never be lost for want of a mounted host.
@@ -186,10 +188,12 @@ function ConfirmDialog({ entry, onDone }) {
         if (mountedRef.current) setOkPending(false);
         finish();
       },
-      () => {
-        // Rejected: stay open so the user can correct and retry (Ant Design behaviour).
+      (error) => {
+        // Rejected: stay open so the user can correct and retry (Ant Design behaviour), and
+        // re-raise like antd's ActionButton.
         okPendingRef.current = false;
         if (mountedRef.current) setOkPending(false);
+        return Promise.reject(error);
       }
     );
   };
@@ -203,8 +207,9 @@ function ConfirmDialog({ entry, onDone }) {
       return;
     }
     setCancelPending(true);
-    result.then(finish, () => {
+    result.then(finish, (error) => {
       if (mountedRef.current) setCancelPending(false);
+      return Promise.reject(error);
     });
   };
 
