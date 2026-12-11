@@ -58,6 +58,7 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | Tests that assert toast text render `<AppToaster />` | Toasts only appear through the app-level toaster, as in `App.js`. |
 | Confirmations use `dialog.confirm` from `src/ui/dialogs.jsx`, not `Modal.confirm` | Same options and handle (`update`, `destroy`). It mounts its own root, so no host is needed. Find dialogs in tests by role (`alertdialog`), not antd class names. Closing is immediate (no exit animation), so a test that relied on antd's close delay must wait for the real condition. |
 | Pop-confirms use `PopConfirm` from `src/ui/popconfirm.jsx`, not antd `Popconfirm` | Same props (`title`, `description`, `okText`, `cancelText`, `okButtonProps.danger`, `onConfirm`, `onCancel`, `placement`, `disabled`). Any antd or DOM element can be the trigger (it is cloned with an `onClick`, as antd does). Mark destructive actions with `okButtonProps={{ danger: true }}`; for `MyConfirm`, pass `danger: true`. |
+| Tooltips use `Tooltip` from `src/ui/tooltip.jsx`, not antd `Tooltip` (recharts `Tooltip` is unrelated and stays) | Same props (`title`, `placement`, `trigger`, `open` / `onOpenChange`, `mouseEnterDelay` / `mouseLeaveDelay`). Any element can be the child; text is wrapped in a span. Styling props (`color`, `overlayStyle`, `overlayClassName`, `styles`) are ignored. Wrapping overlays (pop-confirm, menus) forward only event handlers to their child, never `style` / `className`. |
 | Kit elements that Radix measures keep plain ids and class names | Radix `Presence` calls `getComputedStyle` on overlay content; jsdom throws on `:`, `[` or `.` in that element's id or classes when a `:focus-visible` rule is loaded (antd Radio). Put arbitrary-value classes on an inner element (see `popconfirm.jsx`). Tests only; browsers are unaffected. |
 | Radix: Jest mapping in `package.json` | CRA's Jest 27 can't read package `exports`; `@radix-ui/primitive/is-development` is mapped explicitly. Add a mapping if a new Radix package fails the same way. |
 | New kit components: hand-ported shadcn/ui, JavaScript, relative imports, `cn()` from `src/ui/lib/cn.js` | No TypeScript or path aliases (CRA). |
@@ -75,6 +76,8 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | `AlertDialog` (Refined modal: tone icon, title, description, close; footer Cancel then primary; S/M/L) | `src/ui/components/alert-dialog.jsx` | confirmation dialogs |
 | `dialog.confirm` / `dialog.info` / `dialog.destroyAll` adapter (Ant Design `Modal.confirm` API) | `src/ui/dialogs.jsx` | 13 files incl. `MyConfirm` and the unsaved-changes guard |
 | `PopConfirm` (antd `Popconfirm` API on the kit Popover; Refined: 8px radius, tone icon, small Cancel then OK, danger OK in red) | `src/ui/popconfirm.jsx` | 9 files plus `CommonPopConfirm` (4 callers) |
+| `Tooltip` (antd `Tooltip` API on Radix Popper; Refined: dark surface, 13px, 6px radius, max 250px) | `src/ui/tooltip.jsx` | 33 files |
+| Overlay helpers (antd placements, stacked z-index, handler forwarding) | `src/ui/lib/overlay.js` | `PopConfirm`, `Tooltip` |
 
 ## Increments
 
@@ -106,6 +109,7 @@ grep -rlE "@ant-design/icons" src | wc -l                      # files using ant
 | 2a | 240 | 128 | 50 | 139 |
 | 2b | 236 | 128 | 50 | 139 |
 | 2c | 237† | 129† | 50 | 139 |
+| 2d-1 | 237† | 129† | 50 | 139 |
 
 \* `grep -rlE "className=[\"'{][^\"'}]*\b(d-flex|d-none|d-block|row|col-[a-z0-9-]+|btn|btn-[a-z]+|form-control|form-label|m[tbsexy]?-[0-5]|p[tbsexy]?-[0-5]|justify-content-[a-z]+|align-items-[a-z]+|text-center|w-100|gap-[0-5])\b" src | grep -v '^src/ui/' | wc -l`
 (kit files are excluded: `tw-px-6` matches the pattern);
@@ -164,8 +168,15 @@ Items deliberately left on Ant Design. Each must be migrated (and ticked here) b
 
 ## Next increment
 
-Phase 2 continues, one PR each: **2d** `Tooltip` and `DropdownMenu` (including the `SaveViewMenu`
-dropdown, which holds a kit pop-confirm); **2e** modals (`Dialog`), including the `HeaderDetails` confirms; **2f** drawers
+Phase 2 continues, one PR each: **2d-2** action-menu dropdowns (`Dropdown menu={...}`); **2d-3** the
+11 custom-content dropdowns (`popupRender` / `dropdownRender`: column choosers, grid filters,
+`DateRang`, `AssociateMemberModal` member search, `SaveViewMenu`) on the kit popover, after a
+headless Chrome check of antd Select / DatePicker / InputNumber inside it, at page level and
+inside a Drawer; **2e** modals (`Dialog`), including the `HeaderDetails` confirms; **2f** drawers
 (`Sheet`). Before 2e, a browser check with a real `MyDrawer` body: Radix modal layers against antd
 popups (Select, DatePicker, MemberSearch, Popconfirm, a confirm from inside, nested drawer) and
 `.ps-ui` base rules against legacy content.
+
+Open fix: PR #90 makes the 2b confirm dialogs re-raise a rejected `onOk` / `onCancel`, as antd
+does (so the `src/index.js` chunk-reload handler and console reporting still see failures; the
+2b kit swallowed them). Tested merged onto `fbe72f1`: 557 tests pass. Awaiting merge approval.
