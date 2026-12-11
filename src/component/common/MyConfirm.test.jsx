@@ -41,16 +41,22 @@ test("a failing onConfirm keeps the dialog open; No then closes it without calli
   const onConfirm = jest.fn(async () => {
     throw new Error("Delete failed");
   });
-  // Ant Design re-throws the rejection from its button (an unhandled rejection, which fails Jest).
-  // Neutralise only that call; MyConfirm's own Promise.reject must keep working.
+  // Ant Design and the kit both re-raise the rejection from the OK button (an unhandled rejection,
+  // which fails Jest). Neutralise only that call; MyConfirm's own Promise.reject must keep working.
   const realReject = Promise.reject.bind(Promise);
-  const spy = jest.spyOn(Promise, "reject").mockImplementation((e) =>
-    /ActionButton/.test(new Error().stack) ? Promise.resolve() : realReject(e)
-  );
+  const reRaised = [];
+  const spy = jest.spyOn(Promise, "reject").mockImplementation((e) => {
+    if (/ActionButton|dialogs\.jsx/.test(new Error().stack)) {
+      reRaised.push(e);
+      return Promise.resolve();
+    }
+    return realReject(e);
+  });
   const d = await open({ title: "Delete contact", onConfirm });
   fireEvent.click(within(d).getByRole("button", { name: "Yes" }));
   await flush();
   spy.mockRestore();
+  expect(reRaised.map((e) => e.message)).toEqual(["Delete failed"]);
   expect(onConfirm).toHaveBeenCalledTimes(1);
   expect(screen.getByRole(DIALOG, { name: "Delete contact" })).toBeInTheDocument();
   fireEvent.click(within(screen.getByRole(DIALOG, { name: "Delete contact" })).getByRole("button", { name: "No" }));

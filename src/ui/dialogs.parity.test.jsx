@@ -111,12 +111,16 @@ describe(`confirmation dialogs (${IMPL})`, () => {
     expect(openDialogs()).toHaveLength(0);
   });
 
-  test("async onOk that rejects keeps the dialog open and OK can be pressed again", async () => {
-    // Ant Design re-throws the rejection with Promise.reject (an unhandled rejection in the browser
-    // console, which fails Jest). Neutralise only that re-throw so both runs compare behaviour.
-    const rethrow =
-      IMPL === "antd" ? jest.spyOn(Promise, "reject").mockImplementation(() => Promise.resolve()) : null;
-    const onOk = jest.fn(() => new Promise((_, rej) => rej(new Error("invalid"))));
+  test("async onOk that rejects keeps the dialog open, re-raises the error, OK can be pressed again", async () => {
+    // Both implementations re-raise the rejection with Promise.reject (an unhandled rejection in the
+    // browser, seen by window "unhandledrejection" listeners; it fails Jest). Record and neutralise it.
+    const reRaised = [];
+    const spy = jest.spyOn(Promise, "reject").mockImplementation((e) => {
+      reRaised.push(e);
+      return Promise.resolve();
+    });
+    const failure = new Error("invalid");
+    const onOk = jest.fn(() => new Promise((_, rej) => rej(failure)));
     await open({ title: "Proceed?", content: "x", onOk });
     fireEvent.click(okButton("OK"));
     await flush();
@@ -125,7 +129,25 @@ describe(`confirmation dialogs (${IMPL})`, () => {
     await flush();
     expect(onOk).toHaveBeenCalledTimes(2);
     expect(openDialogs()).toHaveLength(1);
-    if (rethrow) rethrow.mockRestore();
+    spy.mockRestore();
+    expect(reRaised).toEqual([failure, failure]);
+  });
+
+  test("async onCancel that rejects keeps the dialog open and re-raises the error", async () => {
+    const reRaised = [];
+    const spy = jest.spyOn(Promise, "reject").mockImplementation((e) => {
+      reRaised.push(e);
+      return Promise.resolve();
+    });
+    const failure = new Error("cancel failed");
+    const onCancel = jest.fn(() => new Promise((_, rej) => rej(failure)));
+    await open({ title: "Proceed?", content: "x", onCancel, cancelText: "No" });
+    fireEvent.click(okButton("No"));
+    await flush();
+    spy.mockRestore();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(reRaised).toEqual([failure]);
+    expect(openDialogs()).toHaveLength(1);
   });
 
   test("Cancel calls onCancel once and closes", async () => {
