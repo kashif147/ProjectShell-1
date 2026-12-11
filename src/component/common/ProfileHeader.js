@@ -7,7 +7,8 @@ import React, {
   useImperativeHandle,
 } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { Modal, Button, message, Tooltip } from "antd";
+import { Modal, Button, Tooltip } from "antd";
+import { message } from "../../ui/feedback";
 import {
   FaMapMarkerAlt,
   FaEnvelope,

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Card, Button, Spin, message } from "antd";
+import { Card, Button, Spin } from "antd";
+import { message } from "../../../ui/feedback";
 import { FilePdfOutlined, FileExcelOutlined } from "@ant-design/icons";
 import { reportService } from "../../shared/services/reportService";
 import "./ReportViewer.css";

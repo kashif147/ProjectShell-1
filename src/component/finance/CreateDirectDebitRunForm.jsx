@@ -17,8 +17,8 @@ import {
   Descriptions,
   Spin,
   Alert,
-  message,
 } from "antd";
+import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import "../../styles/CreateBatchPayment.css";
 import { formatIbanDisplay } from "../../utils/iban";

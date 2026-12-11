@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, notification, Spin } from "antd";
+import { Alert, Spin } from "antd";
+import { notification } from "../../ui/feedback";
 import { useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import axios from "axios";

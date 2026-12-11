@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { message, Spin } from "antd";
+import { Spin } from "antd";
+import { message } from "../../ui/feedback";
 import TableComponent from "../../component/common/TableComponent";
 import MyConfirm from "../../component/common/MyConfirm";
 import CreateEventDrawer from "../../component/event/CreateEventDrawer";

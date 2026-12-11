@@ -17,7 +17,7 @@ import "../../styles/MyInput.css";
 import { insertDataFtn } from "../../utils/Utilities";
 import { updateFtn } from "../../utils/Utilities";
 import { v4 as uuidv4 } from "uuid";
-import { notification } from "antd";
+import { notification } from "../../ui/feedback";
 import axios from "axios";
 import { cleanPayload } from "../../utils/Utilities";
 import { convertToLocalTime } from "../../utils/Utilities";

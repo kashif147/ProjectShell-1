@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { Modal } from "antd";
 import DuplicateProfileReview from "./DuplicateProfileReview";
+import { AppToaster } from "../../ui/components/toaster";
 import { APPLICATION_DUPLICATE_REVIEW_LOCKED_MESSAGE } from "../../utils/duplicateReviewApproval";
 
 jest.mock("axios");
@@ -154,11 +155,15 @@ describe("DuplicateProfileReview", () => {
       axios.post.mockReset();
       axios.get.mockResolvedValue(pendingReview);
       render(
-        <DuplicateProfileReview
-          open
-          applicationId="app-9"
-          applicationStatus="submitted"
-        />,
+        <>
+          {/* toasts render through the app-level toaster, as in App.js */}
+          <AppToaster />
+          <DuplicateProfileReview
+            open
+            applicationId="app-9"
+            applicationStatus="submitted"
+          />
+        </>,
       );
       // the review payload (and its reviewVersion) has loaded
       expect(await screen.findByText("POTENTIAL_MATCH")).toBeInTheDocument();

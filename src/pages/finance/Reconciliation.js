@@ -5,7 +5,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Button, Input, Modal, notification, Space, Spin } from "antd";
+import { Button, Input, Modal, Space, Spin } from "antd";
+import { notification } from "../../ui/feedback";
 import axios from "axios";
 import { useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";

@@ -13,11 +13,10 @@ import {
   Typography,
   Button,
   Modal,
-  message,
-  notification,
   Tooltip,
   Tag,
 } from "antd";
+import { message, notification } from "../../ui/feedback";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "./TemplateConfiguration.css";
 import ReactQuill from "react-quill-new";

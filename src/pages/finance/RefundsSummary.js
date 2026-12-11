@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { message, Spin } from "antd";
+import { Spin } from "antd";
+import { message } from "../../ui/feedback";
 import { useSelector } from "react-redux";
 import TableComponent from "../../component/common/TableComponent";
 import AssociateMemberModal from "../../component/finanace/AssociateMemberModal";

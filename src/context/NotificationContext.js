@@ -6,7 +6,7 @@ import React, {
   useState,
   useCallback,
 } from "react";
-import { notification } from "antd";
+import { notification } from "../ui/feedback";
 import axios from "axios";
 import {
   disconnectRealtimeSocket,

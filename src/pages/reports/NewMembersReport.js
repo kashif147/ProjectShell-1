@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { AgGridReact } from "ag-grid-react";
 import {
-    Card, Row, Col, DatePicker, Select, Button, Space, message,
+    Card, Row, Col, DatePicker, Select, Button, Space,
 } from "antd";
+import { message } from "../../ui/feedback";
 import { FilePdfOutlined, FileExcelOutlined, ReloadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import "ag-grid-community/styles/ag-grid.css";

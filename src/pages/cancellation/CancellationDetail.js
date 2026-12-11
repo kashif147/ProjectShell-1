@@ -9,9 +9,9 @@ import {
     Tag,
     Modal,
     Table,
-    message,
     Empty,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
     CalendarOutlined,
     UserOutlined,

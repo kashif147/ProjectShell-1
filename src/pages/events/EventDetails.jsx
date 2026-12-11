@@ -10,9 +10,9 @@ import {
     Avatar,
     Typography,
     Descriptions,
-    Popover,
-    message
+    Popover
 } from 'antd';
+import { message } from "../../ui/feedback";
 import {
     SearchOutlined,
     PlusOutlined,

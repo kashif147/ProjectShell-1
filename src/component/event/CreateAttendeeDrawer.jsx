@@ -10,9 +10,9 @@ import {
     Tooltip,
     Space,
     Popconfirm,
-    Input,
-    message
+    Input
 } from 'antd';
+import { message } from "../../ui/feedback";
 import { CreditCardOutlined, MinusOutlined, PlusOutlined, DiffOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import MyInput from '../common/MyInput';
 import CustomSelect from '../common/CustomSelect';

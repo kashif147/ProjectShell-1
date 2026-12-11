@@ -5,8 +5,8 @@ import {
   Col,
   Statistic,
   Spin,
-  message,
 } from "antd";
+import { message } from "../../../ui/feedback";
 import {
   UserOutlined,
   DollarOutlined,

@@ -12,7 +12,7 @@ import {
   registerFCMToken,
   generateAndRegisterFCMToken,
 } from "../services/firebaseMessaging";
-import { notification } from "antd";
+import { notification } from "../ui/feedback";
 
 const FCMContext = createContext();
 

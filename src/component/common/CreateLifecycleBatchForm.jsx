@@ -6,7 +6,8 @@ import {
   useMemo,
 } from "react";
 import axios from "axios";
-import { Form, Input, DatePicker, Row, Col, Card, Tag, message } from "antd";
+import { Form, Input, DatePicker, Row, Col, Card, Tag } from "antd";
+import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import { useNotifications } from "../../context/NotificationContext";
 import {

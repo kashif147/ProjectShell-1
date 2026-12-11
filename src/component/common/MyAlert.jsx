@@ -1,5 +1,5 @@
 // MyAlert.js
-import { notification } from "antd";
+import { notification } from "../../ui/feedback";
 
 const MyAlert = (type, message, description) => {
   // Ensure `type` is valid: success, error, info, warning

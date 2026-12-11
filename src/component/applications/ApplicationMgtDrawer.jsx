@@ -9,8 +9,8 @@ import {
   Tooltip,
   Select,
   Input,
-  message,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   MailOutlined,
   EnvironmentOutlined,

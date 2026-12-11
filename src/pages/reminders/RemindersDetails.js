@@ -9,11 +9,11 @@ import {
     Tag,
     Modal,
     Table,
-    message,
     Checkbox,
     Empty,
     Tooltip,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
     CalendarOutlined,
     UserOutlined,

@@ -17,6 +17,7 @@ import {
   Drawer,
   Switch,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   Link,
   useLocation,
@@ -47,7 +48,7 @@ import JiraLikeMenu from "./JiraLikeMenu";
 import { useTableColumns } from "../../context/TableColumnsContext ";
 import SimpleMenu from "./SimpleMenu";
 import MyDrawer from "./MyDrawer";
-import { Input, Button, Row, Upload, message, Col } from "antd";
+import { Input, Button, Row, Upload, Col } from "antd";
 import MySelect from "./MySelect";
 import { IoSettingsOutline } from "react-icons/io5";
 import {

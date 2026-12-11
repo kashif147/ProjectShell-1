@@ -53,6 +53,9 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | Colours come from tokens only | `src/ui/styles/tokens.css` (`--ps-*`), fed by the tenant's `--primary-color` / `--app-*` variables. `--brand-strong` / `--brand-focus` are computed in `applyTenantBranding` so brand text stays >= 4.5:1 (focus >= 3.2:1) on white for any tenant colour. |
 | Tailwind scans all of `src` | Only `tw-`-prefixed names generate CSS, so legacy class strings are ignored. |
 | Tailwind 3.4, not 4 | CRA 5 wires Tailwind 3 by itself; v4 needs a PostCSS/build change (separate decision). |
+| Radix versions are pinned exactly, one copy of each internal | `npm ls @radix-ui/react-dismissable-layer` (and `-focus-scope`, `-popper`, `-presence`, `-portal`) must show one version. Two copies break nested Escape / outside-click handling. Pick new Radix packages at the version that matches. |
+| Reduced motion is per element, never global | Each moving kit class carries `motion-reduce:tw-animate-none` / `tw-transition-none` (enforced by `src/ui/styles/reducedMotion.guard.test.js`). No blanket rules over `.ps-ui` descendants (#86). |
+| Tests that assert toast text render `<AppToaster />` | Toasts only appear through the app-level toaster, as in `App.js`. |
 | Radix: Jest mapping in `package.json` | CRA's Jest 27 can't read package `exports`; `@radix-ui/primitive/is-development` is mapped explicitly. Add a mapping if a new Radix package fails the same way. |
 | New kit components: hand-ported shadcn/ui, JavaScript, relative imports, `cn()` from `src/ui/lib/cn.js` | No TypeScript or path aliases (CRA). |
 
@@ -65,6 +68,7 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | `Popover` | `src/ui/components/popover.jsx` | app launcher, notifications, account |
 | `CountBadge` | `src/ui/components/count-badge.jsx` | notifications bell |
 | `Avatar`, `initialsOf` | `src/ui/components/avatar.jsx` | top bar, account panel |
+| `AppToaster` + `message` / `notification` adapter (Sonner) | `src/ui/components/toaster.jsx`, `src/ui/feedback.js` | whole app (mounted once in `App.js`) |
 
 ## Increments
 
@@ -72,7 +76,8 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 |---|---|---|---|---|---|---|
 | 0 | Foundation | Tailwind wiring, tokens, Inter, kit base; shell ported (old look) | - | header `Badge` | 179 tests, build, browser | #84 merged `2c120e9`, DEV verified |
 | 1 | Shell | Top bar, launcher, side nav, rail, mobile drawer; notification panel + `NotificationRow` (also used by the notifications page); account panel; top-bar search restyled | Concept A in Refined look | `List`, `Typography`, `Button`, `Avatar`, `Divider`, `Popover` + 6 icons in 4 files; `UserProfilePopover.css` deleted | 13 parity tests written against the antd panels first, green before and after; contrast + logo tests; 368 tests; build; browser at 1920/768/400 incl. keyboard focus and Escape; stubbed notification rows in panel and page | #85 merged `825e77f`; DEV verified 2026-12-11 (logo, tenant colour, nav, favourites, recents, launcher, panels, record/applications/dashboard pages). **Closed** |
-| 1a | Shell fix | Member search list off-screen with OS "Reduce motion" on (blanket `.ps-ui *` reduced-motion rule broke antd popup alignment; live since #84). Rule removed; kit uses `motion-reduce:` variants; guard test | - | - | guard test fails on the old CSS; local check with Reduce motion on + stub search | #86 |
+| 1a | Shell fix | Member search list off-screen with OS "Reduce motion" on (blanket `.ps-ui *` reduced-motion rule broke antd popup alignment; live since #84). Rule removed; kit uses `motion-reduce:` variants; guard test | - | - | guard test fails on the old CSS; local check with Reduce motion on + stub search | #86 merged `037a896`; DEV verified 2026-12-11 with Reduce motion on (top-bar search list under the box, result opens the right record; same search inside the credit-note drawer; launcher animation off). Reduce motion off not browser-tested: no reduced-motion rule applies then, so behaviour is as before #84. **Closed; Phase 1 closed** |
+| 2a | Phase 2: toasts | All `message` / `notification` callers (94 files, plus `MyAlert`) move to `src/ui/feedback.js`, an antd-compatible adapter on Sonner, shown by `<AppToaster />` in `App.js`. Messages top-centre, notifications top-right with close, both below the top bar. `App.js` notification mutation during render removed | Refined notices (8px radius, border, overlay shadow, Lucide tone icons) | `message`, `notification` (0 imports left), `notification.useNotification` | 9 parity tests written against antd first (durations in seconds, 0 = open, `loading` 3s default, `key` replaces in place, `destroy(key)`/`destroy()`, hide function, several at once, config objects, close, `MyAlert`), green on antd then on the kit; 5 kit tests (positions, close buttons, callbacks, icon switch, live region); reduced-motion guard (every moving `tw-` class needs a `motion-reduce:` pair; Sonner CSS scoped and motion-off under Reduce motion); 487 tests; build; browser with Reduce motion on | `feat/phase2-overlays` |
 
 ## Remaining Ant Design dependencies
 
@@ -88,6 +93,7 @@ grep -rlE "@ant-design/icons" src | wc -l                      # files using ant
 |---|---|---|---|---|
 | 0 (baseline) | 252 | 130 | 50 | - |
 | 1 | 248 | 128 | 50 | 139 |
+| 2a | 240 | 128 | 50 | 139 |
 
 \* `grep -rlE "className=[\"'{][^\"'}]*\b(d-flex|d-none|d-block|row|col-[a-z0-9-]+|btn|btn-[a-z]+|form-control|form-label|m[tbsexy]?-[0-5]|p[tbsexy]?-[0-5]|justify-content-[a-z]+|align-items-[a-z]+|text-center|w-100|gap-[0-5])\b" src | wc -l`;
 plus the Bootstrap 5.0.2 CSS/JS CDN links in `public/index.html`.
@@ -112,7 +118,8 @@ Alert 32, Typography 31, Divider 26, DatePicker 21, Dropdown 20, Switch 19, Radi
 
 ## Next increment
 
-Phase 2, shared interactive components: `Dialog`, `Sheet` (drawer), `DropdownMenu`, `Tooltip`,
-`AlertDialog` (confirm) and Sonner toasts behind a `message`/`notification`-compatible adapter (after
-checking every call signature in use: keys, durations, `loading` hide functions, `destroy`,
-`useMessage`, `App.js` wiring).
+Phase 2 continues, one PR each: **2b** confirms (`MyConfirm`, `Modal.confirm`, `Popconfirm` /
+`CommonPopConfirm`, `UnsavedFormContext`) on `AlertDialog`; **2c** `Tooltip` and `DropdownMenu`;
+**2d** `Dialog` then `Sheet` (drawer). Before 2d, a browser spike with a real `MyDrawer` body: Radix
+modal layers against antd popups (Select, DatePicker, MemberSearch, Popconfirm, `Modal.confirm`
+from inside, nested drawer) and `.ps-ui` base rules against legacy content.

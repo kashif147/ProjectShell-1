@@ -3,7 +3,6 @@
 import { React, useEffect, useState } from "react";
 
 import {
-  message,
   Button,
   Radio,
   Divider,
@@ -11,6 +10,7 @@ import {
   Table,
   Space,
 } from "antd";
+import { message } from "../../ui/feedback";
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
 import MySelect from "../common/MySelect";
 import { Input, Row, Col, Checkbox, Upload } from "antd";

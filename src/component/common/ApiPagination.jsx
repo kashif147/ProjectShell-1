@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Pagination, Spin, message } from 'antd';
+import { Pagination, Spin } from 'antd';
+import { message } from "../../ui/feedback";
 import axios from 'axios';
 import { baseURL } from '../../utils/Utilities';
 

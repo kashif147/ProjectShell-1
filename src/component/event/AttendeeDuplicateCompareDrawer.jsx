@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Checkbox, Drawer, Spin, Tag, Typography, message } from 'antd';
+import { Button, Checkbox, Drawer, Spin, Tag, Typography } from 'antd';
+import { message } from "../../ui/feedback";
 import { MergeCellsOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import '../applications/DuplicateProfileMergeModal.css';

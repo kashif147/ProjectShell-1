@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Checkbox, Table, Input as AntInput, Button, Space, Modal, Select, message } from "antd";
+import { Checkbox, Table, Input as AntInput, Button, Space, Modal, Select } from "antd";
+import { message } from "../../ui/feedback";
 import { SearchOutlined, UserOutlined } from "@ant-design/icons";
 import { useLocation } from "react-router-dom";
 import axios from "axios";

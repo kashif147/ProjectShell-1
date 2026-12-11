@@ -4,7 +4,6 @@ import {
   Checkbox,
   Button,
   Space,
-  message,
   Card,
   Row,
   Col,
@@ -13,6 +12,7 @@ import {
   Divider,
   Badge,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   SearchOutlined,
   CheckOutlined,

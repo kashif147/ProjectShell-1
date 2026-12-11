@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Drawer, Form, Input, Select, Button, Space, message } from "antd";
+import { Drawer, Form, Input, Select, Button, Space } from "antd";
+import { message } from "../../ui/feedback";
 import { getTenantsList, ROLE_CATEGORIES } from "../../constants/Roles";
 import CustomSelect from "../common/CustomSelect";
 import MyInput from "../common/MyInput";

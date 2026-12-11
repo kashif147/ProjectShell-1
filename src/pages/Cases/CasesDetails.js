@@ -15,9 +15,9 @@ import {
   Checkbox,
   Tag,
   Spin,
-  message,
   Popconfirm,
 } from "antd";
+import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import {
   EllipsisOutlined,

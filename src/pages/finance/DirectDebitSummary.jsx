@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Tag, message } from "antd";
+import { Tag } from "antd";
+import { message } from "../../ui/feedback";
 import MyTable from "../../component/common/MyTable";
 import { useTableColumns } from "../../context/TableColumnsContext ";
 import { useNavigate } from "react-router-dom";

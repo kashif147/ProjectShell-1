@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Select, Button, Radio, Tag, Spin, message } from "antd";
+import { Select, Button, Radio, Tag, Spin } from "antd";
+import { message } from "../../ui/feedback";
 import { PlusOutlined, CloseOutlined } from "@ant-design/icons";
 import MemberSearch from "../profile/MemberSearch";
 import MyInput from "../common/MyInput";

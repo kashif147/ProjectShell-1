@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Spin, message } from "antd";
+import { Alert, Spin } from "antd";
+import { message } from "../../ui/feedback";
 import { useAuthorization } from "../../context/AuthorizationContext";
 import { useSelector } from "react-redux";
 import { useFilters } from "../../context/FilterContext";

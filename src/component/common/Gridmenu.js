@@ -9,8 +9,8 @@ import {
   Checkbox,
   Button,
   Divider,
-  message,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   SearchOutlined,
   SaveOutlined,

@@ -17,8 +17,8 @@ import {
   Steps,
   Tag,
   Typography,
-  message,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   CheckCircleOutlined,
   CloudSyncOutlined,

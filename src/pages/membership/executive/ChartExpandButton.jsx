@@ -1,5 +1,5 @@
 import React, { useCallback } from "react";
-import { message } from "antd";
+import { message } from "../../../ui/feedback";
 import { ExpandOutlined } from "@ant-design/icons";
 import { openChartInNewTab } from "./chartExpandStorage";
 

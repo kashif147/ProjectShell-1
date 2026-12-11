@@ -9,7 +9,6 @@ import React, {
 import {
   Button,
   Empty,
-  notification,
   Dropdown,
   Tooltip,
   Segmented,
@@ -18,6 +17,7 @@ import {
   Alert,
   Input,
 } from "antd";
+import { notification } from "../../ui/feedback";
 import {
   MoreOutlined,
   InfoCircleOutlined,

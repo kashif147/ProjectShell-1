@@ -8,8 +8,8 @@ import {
   Button,
   Tag,
   Tooltip,
-  message,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   FilePdfOutlined,
   BellOutlined,

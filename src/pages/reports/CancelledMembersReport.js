@@ -11,7 +11,6 @@ import {
   Space,
   Typography,
   Divider,
-  message,
   Spin,
   Statistic,
   Progress,
@@ -20,6 +19,7 @@ import {
   Collapse,
   Tabs,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   FileExcelOutlined,
   FilePdfOutlined,

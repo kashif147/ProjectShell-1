@@ -1,4 +1,4 @@
-import { notification } from "antd";
+import { notification } from "../ui/feedback";
 import axios from "axios";
 import { getSubscriptionServiceBaseUrl } from "../config/serviceUrls";
 
