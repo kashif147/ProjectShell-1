@@ -52,6 +52,7 @@ const ScheduleManagementDrawer = ({
                 title: 'Remove additional days?',
                 content: 'Days other than Day 1 will be removed. Are you sure?',
                 okText: 'Yes, remove',
+                okType: 'danger',
                 cancelText: 'No',
                 onOk: () => onMultipleDayEventChange?.(false),
             });

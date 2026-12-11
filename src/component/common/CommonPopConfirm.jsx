@@ -1,6 +1,6 @@
 // components/CommonPopConfirm.js
 import React from 'react';
-import { Popconfirm, Button } from 'antd';
+import { PopConfirm } from '../../ui/popconfirm';
 
 const CommonPopConfirm = ({
     title = "Are you sure?",
@@ -13,7 +13,7 @@ const CommonPopConfirm = ({
     placement = "top",
 }) => {
     return (
-        <Popconfirm
+        <PopConfirm
             title={title}
             description={description}
             onConfirm={onConfirm}
@@ -21,11 +21,9 @@ const CommonPopConfirm = ({
             okText={okText}
             cancelText={cancelText}
             placement={placement}
-            okButtonProps={{ className: "butn primary-btn" }}
-            cancelButtonProps={{ className: "butn secoundry-btn" }}
         >
             {children}
-        </Popconfirm>
+        </PopConfirm>
     );
 };
 

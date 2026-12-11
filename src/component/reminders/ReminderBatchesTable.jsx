@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { Button, Popconfirm, Table, Tag } from "antd";
+import { Button, Table, Tag } from "antd";
+import { PopConfirm } from "../../ui/popconfirm";
 import "./ReminderBatchesTable.css";
 import { DeleteOutlined, RightOutlined } from "@ant-design/icons";
 import { LuRefreshCw } from "react-icons/lu";
@@ -333,7 +334,7 @@ function ReminderBatchesTable({
             onClick={(e) => e.stopPropagation()}
           >
             {record.isDraft && onDeleteBatch ? (
-              <Popconfirm
+              <PopConfirm
                 title="Delete draft batch?"
                 description="This permanently removes the batch and cannot be undone."
                 okText="Delete"
@@ -349,7 +350,7 @@ function ReminderBatchesTable({
                   loading={deletingBatchId === record.id}
                   aria-label="Delete draft batch"
                 />
-              </Popconfirm>
+              </PopConfirm>
             ) : null}
             <RightOutlined style={{ color: "#d9d9d9", fontSize: 12 }} />
           </div>

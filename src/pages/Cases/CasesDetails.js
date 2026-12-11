@@ -15,8 +15,8 @@ import {
   Checkbox,
   Tag,
   Spin,
-  Popconfirm,
 } from "antd";
+import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import {
@@ -1150,7 +1150,7 @@ function CasesDetails() {
                         <EditOutlined />
                       </span>
                     </Tooltip>
-                    <Popconfirm
+                    <PopConfirm
                       title="Delete this comment?"
                       description="It will be removed from the activity list, but a record of the deletion (and by whom) stays visible in History."
                       okText="Delete"
@@ -1167,7 +1167,7 @@ function CasesDetails() {
                           <DeleteOutlined style={{ color: "#ff4d4f" }} />
                         </span>
                       </Tooltip>
-                    </Popconfirm>
+                    </PopConfirm>
                   </span>
                 </div>
                 {activity.body && (

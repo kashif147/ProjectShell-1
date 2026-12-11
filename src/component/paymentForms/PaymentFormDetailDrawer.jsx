@@ -13,9 +13,9 @@ import {
   Col,
   Alert,
   InputNumber,
-  Popconfirm,
   Radio,
 } from "antd";
+import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import {
@@ -996,7 +996,7 @@ export default function PaymentFormDetailDrawer({
         <div className="payment-form-drawer__footer-actions">
           <Space wrap size="middle">
             {canDeletePaymentForm && (
-              <Popconfirm
+              <PopConfirm
                 title="Delete this payment form?"
                 description="This cannot be undone."
                 okText="Delete"
@@ -1007,7 +1007,7 @@ export default function PaymentFormDetailDrawer({
                 <Button danger loading={saving}>
                   Delete
                 </Button>
-              </Popconfirm>
+              </PopConfirm>
             )}
             <Button onClick={handleClose}>
               {isCompose ? "Cancel" : "Close"}

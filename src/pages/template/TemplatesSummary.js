@@ -33,6 +33,7 @@ const TemplatesSummary = () => {
   const handleDelete = (record) => {
     MyConfirm({
       title: "Delete Template",
+      danger: true,
       message: `Are you sure you want to delete "${record.templateName}"? This action cannot be undone.`,
       onConfirm: () => performDelete(record.key),
     });

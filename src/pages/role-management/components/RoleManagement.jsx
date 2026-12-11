@@ -115,6 +115,7 @@ const RoleManagement = ({ onClose }) => {
   const handleDelete = (roleId) => {
     MyConfirm({
       title: "Confirm Deletion",
+      danger: true,
       message:
         "Are you sure you want to delete this role? This action cannot be undone.",
       onConfirm: () => {

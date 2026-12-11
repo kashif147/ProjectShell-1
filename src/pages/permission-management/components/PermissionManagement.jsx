@@ -168,6 +168,7 @@ const PermissionManagement = ({ onClose }) => {
   const handleDelete = (permissionId) => {
     MyConfirm({
       title: "Confirm Deletionqwe",
+      danger: true,
       message:
         "Are you sure you want to delete this permission? This action cannot be undone.",
       onConfirm: async () => {

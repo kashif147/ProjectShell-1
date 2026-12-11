@@ -616,6 +616,7 @@ const Configuration = () => {
             onClick={() =>
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do you want to delete this solicitor?",
                 onConfirm: async () => {
                   await deleteFtn(`contacts/${record?._id}`, null, () => {
@@ -910,6 +911,7 @@ const Configuration = () => {
             onClick={() =>
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn(
@@ -2653,6 +2655,7 @@ const Configuration = () => {
             onClick={() => {
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn(
@@ -2832,6 +2835,7 @@ const Configuration = () => {
             onClick={() => {
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn("/lookup/", { id: record?._id }, () => {
@@ -3001,6 +3005,7 @@ const Configuration = () => {
             onClick={() => {
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn("/lookup/", { id: record?._id }, () => {
@@ -3116,6 +3121,7 @@ const Configuration = () => {
             onClick={() => {
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn("/lookup/", { id: record?._id }, () => {
@@ -3242,6 +3248,7 @@ const Configuration = () => {
             onClick={() => {
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn("/lookup/", { id: record?._id }, () => {
@@ -3309,6 +3316,7 @@ const Configuration = () => {
             onClick={() => {
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn(`contact-types/${record?._id}`, null, () => {
@@ -3383,6 +3391,7 @@ const Configuration = () => {
             onClick={() =>
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn(
@@ -3452,6 +3461,7 @@ const Configuration = () => {
             onClick={() =>
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn(`/lookuptype/${record?._id}`, null, () =>
@@ -3543,6 +3553,7 @@ const Configuration = () => {
             onClick={() =>
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn("/lookup/", { id: record?._id }, () => {
@@ -4246,6 +4257,7 @@ const Configuration = () => {
             onClick={() => {
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do You Want To Delete This Item?",
                 onConfirm: async () => {
                   await deleteFtn("/lookup/", { id: record?._id }, () => {

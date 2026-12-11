@@ -199,6 +199,7 @@ const TenantOfficesPanel = ({
   const handleDeactivate = (office) => {
     MyConfirm({
       title: "Deactivate Office",
+      danger: true,
       message: `Deactivate "${office.name}"? It will no longer appear in active lists.`,
       onConfirm: async () => {
         const token = localStorage.getItem("token");

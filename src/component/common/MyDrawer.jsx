@@ -624,6 +624,7 @@ function MyDrawer({
             onClick={() =>
               MyConfirm({
                 title: "Confirm Deletion",
+                danger: true,
                 message: "Do you want to delete this solicitor?",
                 onConfirm: async () => {
                   await deleteFtn(

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Button, Form, Input, Popconfirm, Table } from 'antd';
+import { Button, Form, Input, Table } from 'antd';
+import { PopConfirm } from '../../ui/popconfirm';
 
 // EditableRow component for wrapping rows with Form
 const EditableRow = ({ index, ...props }) => {
@@ -113,9 +114,9 @@ const Claims = () => {
       dataIndex: 'operation',
       render: (_, record) =>
         dataSource.length >= 1 ? (
-          <Popconfirm title="Sure to delete?" onConfirm={() => handleDelete(record.key)}>
+          <PopConfirm title="Sure to delete?" onConfirm={() => handleDelete(record.key)}>
             <a>Delete</a>
-          </Popconfirm>
+          </PopConfirm>
         ) : null,
     },
   ];

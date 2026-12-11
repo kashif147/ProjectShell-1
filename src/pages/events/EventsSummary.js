@@ -115,6 +115,7 @@ function EventsSummary() {
     }
     MyConfirm({
       title: "Delete Event",
+      danger: true,
       message: "This will permanently remove this draft event. This cannot be undone. Continue?",
       onConfirm: async () => {
         try {

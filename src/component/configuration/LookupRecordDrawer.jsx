@@ -113,6 +113,7 @@ function LookupRecordDrawer({
               onClick={() =>
                 MyConfirm({
                   title: "Confirm Deletion",
+                  danger: true,
                   message:
                     "Delete this item? If it is used as a parent by other lookups, deletion will be blocked until those children are reassigned or removed.",
                   onConfirm: async () => {
