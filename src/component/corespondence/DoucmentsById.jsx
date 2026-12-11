@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { FaFilePdf } from "react-icons/fa";
-import { Spin, Button, Tooltip, Tag } from "antd";
+import { Spin, Button, Tag } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 import { DownloadOutlined } from "@ant-design/icons";
 import MyTable from "../common/MyTable";

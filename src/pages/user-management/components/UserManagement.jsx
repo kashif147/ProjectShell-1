@@ -4,7 +4,6 @@ import {
   Space,
   Button,
   Tag,
-  Tooltip,
   Select,
   Row,
   Col,
@@ -13,6 +12,7 @@ import {
   Switch,
   Avatar,
 } from "antd";
+import { Tooltip } from "../../../ui/tooltip";
 import {
   SearchOutlined,
   UserOutlined,

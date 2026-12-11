@@ -7,7 +7,6 @@ import {
   Empty,
   Row,
   Col,
-  Tooltip,
   Dropdown,
   Input,
   DatePicker,
@@ -16,6 +15,7 @@ import {
   Tag,
   Spin,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import dayjs from "dayjs";

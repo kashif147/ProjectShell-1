@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Input, Space, Button, Tag, Tooltip } from "antd";
+import { Input, Space, Button, Tag } from "antd";
+import { Tooltip } from "../../../ui/tooltip";
 import {
   SearchOutlined,
   EditOutlined,

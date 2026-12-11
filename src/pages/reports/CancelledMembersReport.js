@@ -15,10 +15,10 @@ import {
   Statistic,
   Progress,
   Badge,
-  Tooltip,
   Collapse,
   Tabs,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 import {
   FileExcelOutlined,

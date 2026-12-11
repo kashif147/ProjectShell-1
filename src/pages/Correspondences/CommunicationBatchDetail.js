@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { Card, Button, Tag, Tooltip } from "antd";
+import { Card, Button, Tag } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import {
   UserOutlined,
   CheckCircleOutlined,

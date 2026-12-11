@@ -3,6 +3,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { CircleAlert, LoaderCircle, TriangleAlert } from "lucide-react";
 import { cn } from "./lib/cn";
 import { getPortalContainer } from "./lib/portal";
+import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
 import { Button } from "./components/button";
 
 /**
@@ -33,42 +34,9 @@ import { Button } from "./components/button";
  * at 1200, 1300...). Kit and antd confirm dialogs (2000) stay above it.
  */
 
-const PLACEMENTS = {
-  top: ["top", "center"],
-  topLeft: ["top", "start"],
-  topRight: ["top", "end"],
-  bottom: ["bottom", "center"],
-  bottomLeft: ["bottom", "start"],
-  bottomRight: ["bottom", "end"],
-  left: ["left", "center"],
-  leftTop: ["left", "start"],
-  leftBottom: ["left", "end"],
-  right: ["right", "center"],
-  rightTop: ["right", "start"],
-  rightBottom: ["right", "end"],
-};
-
 const isThenable = (v) => !!v && typeof v.then === "function";
 
 const BASE_Z_INDEX = 1060;
-
-/** Highest numeric z-index among an element's ancestors (0 if none). */
-function ancestorZIndex(el) {
-  let max = 0;
-  for (
-    let node = el;
-    node && node.nodeType === 1 && node !== document.body;
-    node = node.parentElement
-  ) {
-    try {
-      const z = parseInt(window.getComputedStyle(node).zIndex, 10);
-      if (!Number.isNaN(z) && z > max) max = z;
-    } catch (e) {
-      // jsdom can throw on unusual class names; browsers do not.
-    }
-  }
-  return max;
-}
 
 export function PopConfirm({
   title,
@@ -87,6 +55,9 @@ export function PopConfirm({
   open: openProp,
   onOpenChange,
   children,
+  // Props a wrapping component passes down (e.g. an antd Tooltip's hover handlers) reach the
+  // child, as antd's Popconfirm does.
+  ...rest
 }) {
   const controlled = openProp !== undefined;
   const [innerOpen, setInnerOpen] = React.useState(false);
@@ -157,24 +128,24 @@ export function PopConfirm({
   };
 
   const child = React.Children.only(children);
-  const trigger = React.cloneElement(child, {
-    onClick: (event) => {
-      if (child.props.onClick) child.props.onClick(event);
-      if (disabled) return;
-      triggerRef.current =
-        event.currentTarget instanceof Element
-          ? event.currentTarget
-          : event.target;
-      if (!open)
-        setZIndex(
-          Math.max(BASE_Z_INDEX, ancestorZIndex(triggerRef.current) + 60),
-        );
-      setOpen(!open, event);
-    },
-  });
+  const trigger = React.cloneElement(
+    child,
+    mergeHandlers(child.props, rest, {
+      onClick: (event) => {
+        if (disabled) return;
+        triggerRef.current =
+          event.currentTarget instanceof Element
+            ? event.currentTarget
+            : event.target;
+        if (!open)
+          setZIndex(stackedZIndex(triggerRef.current, BASE_Z_INDEX, 60));
+        setOpen(!open, event);
+      },
+    }),
+  );
 
   const danger = okType === "danger" || okButtonProps.danger === true;
-  const side = PLACEMENTS[placement] || PLACEMENTS.top;
+  const side = placementToSide(placement);
   const okLoading = busy || okButtonProps.loading === true;
   const showIcon = icon !== null;
   const ToneIcon = danger ? TriangleAlert : CircleAlert;

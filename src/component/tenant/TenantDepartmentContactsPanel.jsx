@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Space, Table, Tag, Tooltip } from "antd";
+import { Button, Space, Table, Tag } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import {
   PlusOutlined,
   EditOutlined,

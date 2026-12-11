@@ -12,9 +12,9 @@ import {
   Divider,
   Badge,
   Collapse,
-  Tooltip,
   Drawer,
 } from "antd";
+import { Tooltip } from "../../../ui/tooltip";
 import { message } from "../../../ui/feedback";
 import { SearchOutlined, QuestionCircleOutlined, SettingOutlined } from "@ant-design/icons";
 import { FaRegCircleQuestion } from "react-icons/fa6";

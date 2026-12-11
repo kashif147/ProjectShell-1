@@ -73,7 +73,7 @@ import {
   resolveRefundAmountEuro,
 } from "../utils/financeAmount";
 import { Triangle } from "lucide-react";
-import { Tooltip } from "antd";
+import { Tooltip } from "../ui/tooltip";
 
 const TableColumnsContext = createContext();
 

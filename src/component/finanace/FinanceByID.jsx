@@ -10,12 +10,12 @@ import {
   Button,
   Empty,
   Dropdown,
-  Tooltip,
   Segmented,
   Tag,
   Alert,
   Input,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
 import { notification } from "../../ui/feedback";
 import {

@@ -1,5 +1,5 @@
 import React from "react";
-import { Tooltip } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { InfoCircleOutlined } from "@ant-design/icons";
 
 /**

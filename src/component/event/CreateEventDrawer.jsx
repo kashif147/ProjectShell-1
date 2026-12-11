@@ -11,8 +11,8 @@ import {
   TimePicker,
   Input,
   Upload,
-  Tooltip,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import { EnvironmentOutlined, InfoCircleOutlined, UploadOutlined, LoadingOutlined } from "@ant-design/icons";
