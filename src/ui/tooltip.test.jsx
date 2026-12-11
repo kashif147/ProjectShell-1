@@ -178,3 +178,19 @@ describe("motion", () => {
     window.getComputedStyle.mockRestore();
   });
 });
+
+test("a wrapper's non-handler props (style, className) never reach the child", () => {
+  render(
+    <Tooltip title="Tip" style={{ color: "red" }} className="from-wrapper" data-x="1">
+      <span className="own" style={{ fontWeight: 600 }}>
+        styled
+      </span>
+    </Tooltip>
+  );
+  const span = screen.getByText("styled");
+  expect(span).toHaveClass("own");
+  expect(span).not.toHaveClass("from-wrapper");
+  expect(span.style.fontWeight).toBe("600");
+  expect(span.style.color).toBe("");
+  expect(span).not.toHaveAttribute("data-x");
+});

@@ -179,3 +179,18 @@ describe("motion", () => {
     window.getComputedStyle.mockRestore();
   });
 });
+
+test("a wrapper's non-handler props (style, className) never reach the trigger", () => {
+  render(
+    <PopConfirm title="Delete?" style={{ color: "red" }} className="from-wrapper">
+      <button type="button" className="own" style={{ fontWeight: 600 }}>
+        trigger
+      </button>
+    </PopConfirm>
+  );
+  const button = screen.getByRole("button", { name: "trigger" });
+  expect(button).toHaveClass("own");
+  expect(button).not.toHaveClass("from-wrapper");
+  expect(button.style.fontWeight).toBe("600");
+  expect(button.style.color).toBe("");
+});
