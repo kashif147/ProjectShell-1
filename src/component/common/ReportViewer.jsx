@@ -9,9 +9,9 @@ import {
   Row,
   Col,
   Divider,
-  Tooltip,
   Badge,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 import {
   FilePdfOutlined,

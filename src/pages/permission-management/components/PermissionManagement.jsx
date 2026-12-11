@@ -4,12 +4,12 @@ import {
   Space,
   Button,
   Tag,
-  Tooltip,
   Select,
   Row,
   Col,
   Card,
 } from "antd";
+import { Tooltip } from "../../../ui/tooltip";
 import {
   SearchOutlined,
   EditOutlined,

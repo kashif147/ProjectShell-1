@@ -13,9 +13,9 @@ import {
   Typography,
   Button,
   Modal,
-  Tooltip,
   Tag,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { message, notification } from "../../ui/feedback";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "./TemplateConfiguration.css";

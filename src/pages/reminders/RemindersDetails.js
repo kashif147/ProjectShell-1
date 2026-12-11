@@ -11,8 +11,8 @@ import {
     Table,
     Checkbox,
     Empty,
-    Tooltip,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 import {
     CalendarOutlined,

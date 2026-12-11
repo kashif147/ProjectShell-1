@@ -10,8 +10,8 @@ import {
   Table,
   Checkbox,
   Space,
-  Tooltip,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { FiRefreshCcw } from "react-icons/fi";
 import { CiMenuBurger } from "react-icons/ci";
 import icon from "../../assets/images/Vector.png";

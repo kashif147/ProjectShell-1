@@ -12,8 +12,8 @@ import {
   Divider,
   Badge,
   Avatar,
-  Tooltip,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 // import { MyAlert } from "../../utils/Alert";
 import MyAlert from "../common/MyAlert";

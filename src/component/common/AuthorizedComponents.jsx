@@ -1,5 +1,6 @@
 import React from "react";
-import { Button, Tooltip } from "antd";
+import { Button } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { useAuthorization } from "../../context/AuthorizationContext";
 
 // Authorized Button Component

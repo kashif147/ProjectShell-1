@@ -23,7 +23,7 @@ import {
   profileDetailActiveSubscriptionArgs,
 } from "../../features/subscription/profileSubscriptionSlice";
 import { Triangle, AlertCircle } from "lucide-react";
-import { Tooltip } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import SimpleMenu from "./SimpleMenu";
 import { useAuthorization } from "../../context/AuthorizationContext";
 import RoutePermissions from "../../constants/RoutePermissions";

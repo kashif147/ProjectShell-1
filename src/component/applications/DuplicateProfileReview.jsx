@@ -6,9 +6,9 @@ import {
   Space,
   Spin,
   Tag,
-  Tooltip,
   Typography,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import {

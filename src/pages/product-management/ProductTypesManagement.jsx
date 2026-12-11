@@ -5,9 +5,9 @@ import {
   Space,
   Table,
   Tag,
-  Tooltip,
   Divider,
 } from "antd";
+import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import MyAlert from "../../component/common/MyAlert";

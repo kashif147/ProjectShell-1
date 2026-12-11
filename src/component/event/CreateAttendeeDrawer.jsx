@@ -7,10 +7,10 @@ import {
     Typography,
     Radio,
     Tag,
-    Tooltip,
     Space,
     Input,
 } from 'antd';
+import { Tooltip } from '../../ui/tooltip';
 import { PopConfirm } from '../../ui/popconfirm';
 import { message } from "../../ui/feedback";
 import { CreditCardOutlined, MinusOutlined, PlusOutlined, DiffOutlined, SafetyCertificateOutlined } from '@ant-design/icons';

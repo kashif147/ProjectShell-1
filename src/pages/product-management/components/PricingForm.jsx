@@ -9,9 +9,9 @@ import {
   Table,
   Switch,
   Tag,
-  Tooltip,
   Alert,
 } from "antd";
+import { Tooltip } from "../../../ui/tooltip";
 import { dialog } from "../../../ui/dialogs";
 import { EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import MyInput from "../../../component/common/MyInput";
