@@ -2,6 +2,12 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
+// ProjectShell UI kit (Tailwind, scoped to .ps-ui) - after the app's own CSS.
+import './ui/styles/tailwind.css';
+// Inter (Refined Enterprise), self-hosted: regular, medium, semibold only.
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
 import reportWebVitals from './reportWebVitals';
 import './utils/debugFCM';
 import { BrowserRouter as Router } from 'react-router-dom';

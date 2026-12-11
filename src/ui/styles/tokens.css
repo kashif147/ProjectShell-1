@@ -1,0 +1,115 @@
+/* ProjectShell UI semantic tokens.
+ *
+ * Components use these through Tailwind names (tailwind.config.js: tw-bg-surface, tw-text-foreground-2,
+ * tw-rounded-control, tw-h-control, ...), never raw values. Tenant branding reaches the kit through the
+ * --primary-color / --app-* variables that applyTenantBranding + App.css already maintain - nothing
+ * here needs JavaScript. Tailwind opacity modifiers (tw-bg-brand/20) are built with color-mix, so
+ * tokens can be hex, rgb() or color-mix() values.
+ *
+ * Visual identity (owner, 2026-12-11): Refined Enterprise everywhere - one font (Inter, self-hosted),
+ * one palette, one radius and elevation system. Tables keep Compact Productivity's density only:
+ * [data-ps-density="compact"] changes sizes (rows, controls, gaps, base font size), never the look.
+ */
+:root {
+  /* ---- Refined Enterprise (content default) ---- */
+  --ps-font: Inter, "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --ps-font-display: Inter, "Roboto", "Segoe UI", system-ui, sans-serif;
+  --ps-font-num: Inter, "Roboto", "Segoe UI", system-ui, sans-serif; /* use with tw-tabular-nums */
+
+  --ps-bg: #f4f6f9;
+  --ps-surface: #ffffff;
+  --ps-surface-2: #f8fafc;
+  --ps-surface-3: #eef1f5;
+  --ps-line: #e4e7ec;
+  --ps-line-strong: #c9cfd8;
+  --ps-line-control: #7b8597;
+  --ps-text: #101828;
+  --ps-text-2: #475467;
+  --ps-text-3: #5d6676;
+
+  /* Type scale 12 / 13 / 14 / 16 / 20 / 24 / 28 */
+  --ps-fs-xs: 12px;
+  --ps-fs-sm: 13px;
+  --ps-fs-base: 14px;
+  --ps-fs-md: 16px;
+  --ps-fs-lg: 20px;
+  --ps-fs-xl: 24px;
+  --ps-fs-2xl: 28px;
+  --ps-heading-weight: 600;
+  --ps-heading-track: -0.011em;
+
+  /* Shape and elevation: 6px controls, 8px menus and notices, 12px cards and overlays; borders
+     first, a whisper on resting cards, a raised shadow only on overlays. */
+  --ps-radius-control: 6px;
+  --ps-radius-menu: 8px;
+  --ps-radius-card: 12px;
+  --ps-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --ps-shadow-overlay: 0 12px 32px -4px rgba(16, 24, 40, 0.14), 0 4px 8px -2px rgba(16, 24, 40, 0.06);
+
+  /* Density: comfortable */
+  --ps-control-h: 36px;
+  --ps-control-h-sm: 32px;
+  --ps-control-h-lg: 44px;
+  --ps-row-h: 44px;
+  --ps-field-gap: 16px;
+  --ps-section-gap: 24px;
+
+  /* Containers */
+  --ps-drawer-s: 480px;
+  --ps-drawer-m: 640px;
+  --ps-drawer-l: 880px;
+  --ps-modal-s: 400px;
+  --ps-modal-m: 560px;
+  --ps-modal-l: 720px;
+
+  /* Status */
+  --ps-success: #12703a;
+  --ps-success-bg: #e7f4ec;
+  --ps-warning: #975400;
+  --ps-warning-bg: #fdf2df;
+  --ps-danger: #b42318;
+  --ps-danger-bg: #fdecea;
+  --ps-info: #1b5bb8;
+  --ps-info-bg: #e7effb;
+
+  /* Brand (tenant). -strong is darkened so brand text and indicators stay readable on light
+     surfaces whatever colour a tenant picks. Brand is for primary actions, active states and focus
+     only; -soft is for selected rows. */
+  --ps-brand: var(--app-brand-primary, #215e97);
+  --ps-brand-strong: color-mix(in srgb, var(--ps-brand) 78%, #000000);
+  --ps-brand-soft: color-mix(in srgb, var(--ps-brand) 12%, #ffffff);
+  --ps-brand-fg: var(--brand-on-primary, #ffffff);
+  --ps-ring: var(--ps-brand-strong);
+
+  /* ---- Shell (Concept A layout, classic CRM look - owner, 2026-12-10) ----
+     The shell keeps its current look (brand gradient, dark side nav, Roboto) until changed. */
+  --ps-top: 56px;
+  --ps-nav-w: 256px;
+  --ps-rail-w: 64px;
+  --ps-shell-font: var(--font-family, "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif);
+  --ps-shell-shadow-pop: 0 1px 2px rgba(17, 24, 39, 0.06), 0 8px 24px rgba(17, 24, 39, 0.12);
+  --ps-shell-top-bg: var(--app-shell-gradient, linear-gradient(135deg, var(--ps-brand), var(--ps-brand)));
+  --ps-shell-nav-bg: var(--app-sidebar-gradient, linear-gradient(180deg, var(--app-brand-primary, #215e97) 0%, #123c63 100%));
+  --ps-shell-nav-edge: color-mix(in srgb, var(--app-brand-primary, #215e97) 34%, #ffffff);
+  --ps-shell-fg: var(--brand-on-primary, #ffffff);
+  --ps-shell-fg-2: rgba(255, 255, 255, 0.86);
+  --ps-shell-fg-3: rgba(255, 255, 255, 0.66);
+  --ps-shell-hover: rgba(255, 255, 255, 0.1);
+  --ps-shell-line: rgba(255, 255, 255, 0.2);
+  --ps-shell-chip: rgba(255, 255, 255, 0.16);
+  --ps-shell-selected: var(--app-selected-bg, var(--theme-color-surface, #eef2f6));
+  --ps-shell-selected-fg: var(--primary-color, var(--ps-brand));
+  --ps-shell-selected-line: var(--app-selected-border, color-mix(in srgb, var(--theme-color-secondary, #475569) 20%, transparent));
+  --ps-launcher-bg: linear-gradient(135deg, var(--theme-muted-bg, #f1f5f9) 0%, #e2e8f0 100%);
+}
+
+/* ---- Compact Productivity: density layer (tables) ---- */
+[data-ps-density="compact"] {
+  --ps-fs-base: 13px;
+  --ps-control-h: 30px;
+  --ps-control-h-sm: 26px;
+  --ps-control-h-lg: 36px;
+  --ps-row-h: 32px;
+  --ps-field-gap: 12px;
+  --ps-section-gap: 16px;
+}

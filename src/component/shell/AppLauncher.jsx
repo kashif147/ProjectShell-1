@@ -1,11 +1,27 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { FiClock, FiGrid, FiSearch, FiStar } from "react-icons/fi";
+import { ClockIcon, LayoutGridIcon, SearchIcon, StarIcon } from "lucide-react";
 import { useAuthorization } from "../../context/AuthorizationContext";
 import { updateMenuLbl } from "../../features/MenuLblSlice";
+import { Button, Popover, PopoverContent, PopoverTrigger, cn } from "../../ui";
 import { NAV_CATEGORIES, findItem, visibleModules } from "./navRegistry";
 import { useFavourites, useRecents } from "./useShellPrefs";
+
+const sideHeading = "tw-mb-2 tw-text-[13px] tw-font-semibold tw-text-foreground";
+const hint = "tw-mt-1 tw-text-xs tw-text-foreground-3";
+const linkRow =
+  "tw-flex tw-w-full tw-items-center tw-gap-2 tw-rounded-[6px] tw-px-2 tw-py-1.5 tw-text-left tw-text-[13px] tw-text-foreground-2 hover:tw-bg-white/85 hover:tw-text-foreground focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-ring [&_svg]:tw-size-4 [&_svg]:tw-shrink-0";
+
+function PageLink({ item, icon: Icon, onOpen }) {
+  return (
+    <button type="button" className={linkRow} onClick={() => onOpen(item)}>
+      {Icon ? <Icon aria-hidden="true" /> : null}
+      <span className="tw-min-w-0 tw-truncate">{item.label}</span>
+      <small className="tw-ml-auto tw-whitespace-nowrap tw-text-foreground-3">{item.module.label}</small>
+    </button>
+  );
+}
 
 /**
  * Apps panel (Concept A): every module the user can access, by category, with search,
@@ -18,10 +34,6 @@ function AppsPanel({ modules, onClose }) {
   const [q, setQ] = useState("");
   const [favs, toggleFav] = useFavourites();
   const [recents, pushRecent] = useRecents();
-  const inputRef = useRef(null);
-  useEffect(() => {
-    if (inputRef.current) inputRef.current.focus();
-  }, []);
 
   const query = q.trim().toLowerCase();
   const shown = modules.filter((m) => !query || `${m.label} ${m.description}`.toLowerCase().includes(query));
@@ -43,18 +55,18 @@ function AppsPanel({ modules, onClose }) {
   const recentItems = recents.map((id) => findItem(modules, id)).filter(Boolean);
 
   return (
-    <div className="ps-apps" role="dialog" aria-label="Apps">
-      <div className="ps-apps__main">
-        <div className="ps-lsearch ps-apps__search">
-          <FiSearch aria-hidden="true" />
-          <label className="ps-visually-hidden" htmlFor="ps-apps-q">Find an app</label>
+    <div className="tw-grid tw-max-h-[calc(100vh-80px)] tw-grid-cols-[1fr_240px] tw-text-left">
+      <div className="tw-overflow-auto tw-p-4">
+        <div className="tw-flex tw-h-10 tw-items-center tw-gap-2 tw-rounded-lg tw-border-2 tw-border-[#e2e8f0] tw-bg-white tw-px-3 tw-text-foreground-3 tw-shadow-[0_2px_4px_rgba(0,0,0,0.05)] focus-within:tw-border-brand-strong focus-within:tw-shadow-[0_0_0_3px_var(--ps-brand-soft)] [&_svg]:tw-size-4">
+          <SearchIcon aria-hidden="true" />
+          <label className="tw-sr-only" htmlFor="ps-apps-q">Find an app</label>
           <input
             id="ps-apps-q"
-            ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Find an app or module"
             autoComplete="off"
+            className="tw-min-w-0 tw-flex-1 tw-bg-transparent tw-text-sm tw-text-foreground tw-outline-none placeholder:tw-text-foreground-3"
           />
         </div>
         {NAV_CATEGORIES.map((cat) => {
@@ -62,31 +74,48 @@ function AppsPanel({ modules, onClose }) {
           if (!inCat.length) return null;
           return (
             <div key={cat}>
-              <div className="ps-apps__cat">{cat}</div>
-              <div className="ps-apps__grid">
+              <div className="tw-mb-2 tw-mt-3.5 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-[0.07em] tw-text-foreground-3">{cat}</div>
+              <div className="tw-grid tw-grid-cols-[repeat(auto-fill,minmax(232px,1fr))] tw-gap-1.5">
                 {inCat.map((m) => {
                   const Icon = m.icon;
                   const favId = firstItem(m) ? firstItem(m).id : null;
                   const isFav = !!favId && favs.includes(favId);
                   return (
-                    <div key={m.id} className="ps-apptile">
-                      <button type="button" className="ps-apptile__open" aria-label={`Open ${m.label}`} onClick={() => openModule(m)} />
-                      <span className="ps-apptile__icon" style={m.color ? { backgroundColor: m.color } : undefined}><Icon aria-hidden="true" /></span>
-                      <span className="ps-apptile__text">
-                        <span className="ps-apptile__name">{m.label}</span>
-                        <span className="ps-apptile__desc">{m.description}</span>
+                    <div
+                      key={m.id}
+                      className="tw-relative tw-flex tw-items-start tw-gap-2.5 tw-rounded-[9px] tw-border tw-border-white/30 tw-bg-white/70 tw-px-[9px] tw-py-2 tw-transition-[transform,box-shadow,background-color] tw-duration-300 focus-within:-tw-translate-y-0.5 focus-within:tw-bg-white/90 focus-within:tw-shadow-tile-hover hover:-tw-translate-y-0.5 hover:tw-bg-white/90 hover:tw-shadow-tile-hover"
+                    >
+                      <button
+                        type="button"
+                        className="tw-absolute tw-inset-0 tw-rounded-[9px] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-ring"
+                        aria-label={`Open ${m.label}`}
+                        onClick={() => openModule(m)}
+                      />
+                      <span
+                        className="tw-grid tw-size-8 tw-flex-none tw-place-items-center tw-rounded-[9px] tw-bg-brand tw-text-white tw-shadow-tile [&_svg]:tw-size-[17px]"
+                        style={m.color ? { backgroundColor: m.color } : undefined}
+                      >
+                        <Icon aria-hidden="true" />
+                      </span>
+                      <span className="tw-flex tw-min-w-0 tw-flex-col">
+                        <span className="tw-text-sm tw-font-semibold tw-text-foreground">{m.label}</span>
+                        <span className="tw-text-[13px] tw-leading-[1.35] tw-text-foreground-3">{m.description}</span>
                       </span>
                       {favId ? (
-                        <button
-                          type="button"
-                          className={"ps-iconbtn ps-apptile__star" + (isFav ? " is-on" : "")}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={cn(
+                            "tw-relative tw-z-[1] tw-ml-auto tw-size-[30px] tw-text-foreground-3 [&_svg]:tw-size-4",
+                            isFav && "tw-text-[#b7791f] hover:tw-text-[#b7791f] [&_svg]:tw-fill-current"
+                          )}
                           aria-pressed={isFav}
                           aria-label={`${isFav ? "Remove" : "Add"} ${m.label} to favourites`}
                           title={`${isFav ? "Remove from" : "Add to"} favourites`}
                           onClick={() => toggleFav(favId)}
                         >
-                          <FiStar aria-hidden="true" />
-                        </button>
+                          <StarIcon aria-hidden="true" />
+                        </Button>
                       ) : null}
                     </div>
                   );
@@ -95,35 +124,20 @@ function AppsPanel({ modules, onClose }) {
             </div>
           );
         })}
-        {!shown.length ? <p className="ps-muted">No apps match “{q}”.</p> : null}
+        {!shown.length ? <p className="tw-mt-3 tw-text-sm tw-text-foreground-3">No apps match “{q}”.</p> : null}
       </div>
-      <div className="ps-apps__side">
-        <h4>Favourites</h4>
+      <div className="tw-overflow-auto tw-border-l tw-border-white/60 tw-bg-white/45 tw-p-4">
+        <h4 className={sideHeading}>Favourites</h4>
         {favItems.length ? (
-          favItems.map((i) => {
-            const Icon = i.icon;
-            return (
-              <button type="button" key={i.id} className="ps-recent" onClick={() => openItem(i)}>
-                {Icon ? <Icon aria-hidden="true" /> : null}
-                <span>{i.label}</span>
-                <small>{i.module.label}</small>
-              </button>
-            );
-          })
+          favItems.map((i) => <PageLink key={i.id} item={i} icon={i.icon} onOpen={openItem} />)
         ) : (
-          <p className="ps-muted ps-apps__hint">Star an app to pin it here and to the top of the side navigation.</p>
+          <p className={hint}>Star an app to pin it here and to the top of the side navigation.</p>
         )}
-        <h4 className="ps-apps__side-head">Recent</h4>
+        <h4 className={cn(sideHeading, "tw-mt-4")}>Recent</h4>
         {recentItems.length ? (
-          recentItems.map((i) => (
-            <button type="button" key={i.id} className="ps-recent" onClick={() => openItem(i)}>
-              <FiClock aria-hidden="true" />
-              <span>{i.label}</span>
-              <small>{i.module.label}</small>
-            </button>
-          ))
+          recentItems.map((i) => <PageLink key={i.id} item={i} icon={ClockIcon} onOpen={openItem} />)
         ) : (
-          <p className="ps-muted ps-apps__hint">Pages you open from the navigation appear here.</p>
+          <p className={hint}>Pages you open from the navigation appear here.</p>
         )}
       </div>
     </div>
@@ -133,39 +147,29 @@ function AppsPanel({ modules, onClose }) {
 /** The launcher button in the top bar and its panel. */
 export default function AppLauncher() {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
   const { hasPermission, hasAnyRole } = useAuthorization();
   const modules = visibleModules(hasPermission, hasAnyRole, { keepEmpty: true });
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   return (
-    <div className="ps-launcher" ref={ref}>
-      <button
-        type="button"
-        className="ps-iconbtn"
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="shell" size="icon" aria-label="Apps" title="Apps" className="tw-flex-none">
+          <LayoutGridIcon aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        role="dialog"
         aria-label="Apps"
-        aria-expanded={open}
-        title="Apps"
-        onClick={() => setOpen((o) => !o)}
+        className="tw-w-[min(880px,calc(100vw-24px))] tw-font-shell tw-text-sm tw-animate-fade-in tw-overflow-hidden tw-rounded-xl tw-border-white/20 tw-bg-launcher tw-text-foreground tw-shadow-[0_8px_32px_rgba(0,0,0,0.1)]"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          const input = document.getElementById("ps-apps-q");
+          if (input) input.focus();
+        }}
       >
-        <FiGrid aria-hidden="true" />
-      </button>
-      {open ? <AppsPanel modules={modules} onClose={() => setOpen(false)} /> : null}
-    </div>
+        <AppsPanel modules={modules} onClose={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
   );
 }
