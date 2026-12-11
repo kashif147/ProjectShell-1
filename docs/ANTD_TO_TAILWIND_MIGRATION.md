@@ -1,20 +1,27 @@
 # Ant Design → Tailwind migration tracker
 
-Goal: a modern, consistent CRM UI built on the ProjectShell UI kit (`src/ui`: Tailwind + shadcn/ui-style
-components on Radix; TanStack Table, React Hook Form + Zod, React DayPicker, Lucide and Sonner as
-components need them). Success = better UX, visual consistency, stability and new features shipped,
-not the number of Ant Design imports removed.
+Goal (owner mandate, 2026-12-11): **complete** the move of the CRM from Ant Design and Bootstrap to the
+ProjectShell UI kit (`src/ui`: Tailwind 3.4 + shadcn/ui-style components on Radix; TanStack Table, React
+Hook Form + Zod where appropriate, React DayPicker, Lucide, Sonner), with the approved Gate 3 designs
+visibly implemented. Priorities: 1 existing functionality and data integrity, 2 stability and security,
+3 Gate 3 UX, 4 Ant Design/Bootstrap removal, 5 speed. Progress is measured by visible UX and preserved
+behaviour, not only by imports removed. This file is the single tracker.
 
-## Approach (owner, 2026-12-11)
+## Approach
 
-- New reusable components and new business features use the kit.
-- Existing Ant Design components stay where replacing them would mean significant effort or
-  regression risk; modernise their look instead of rewriting their behaviour.
-- Keep existing form management, validation, data bindings, table behaviour and business logic.
-- Standardise slide-out drawers, modals and full-page forms.
-- Replace Ant Design and Bootstrap gradually where there is a clear benefit; their removal is not a
-  prerequisite for new features.
-- Each increment is tested and shipped on its own; no merge or deploy without approval.
+- Presentation-layer migration only: business logic, API calls and payloads, Redux, auth, permissions,
+  routes and tenant isolation stay as they are. No new workflows because a prototype shows one.
+- Parity before replacement: record the current behaviour (props, events, callbacks actually used),
+  write tests against the Ant Design version first, swap, keep the tests green. Compatibility adapters
+  are fine to keep existing call sites unchanged. No blind bulk import swaps.
+- Apply the Gate 3 look while migrating (never port to the old look first).
+- Where parity can't be reached safely yet, keep the Ant Design component, record the gap below and
+  resolve it before Phase 7 (dependency removal).
+- Phases: 1 shell · 2 shared interactive components · 3 form controls and containers · 4 tables,
+  search and filters · 5 dashboards, records, headers, cards · 6 remaining modules · 7 remove
+  Ant Design and Bootstrap · 8 final verification.
+- One reviewable, reversible PR per increment; tests + production build + DEV check after the
+  approved merge before the next increment. No UAT/production.
 
 ## Design direction (Gate 3 selection + owner decision, 2026-12-11)
 
@@ -22,7 +29,7 @@ not the number of Ant Design imports removed.
 |---|---|---|
 | Whole app (dashboards, search & filter, records, forms, headers & tabs, cards & status, tables) | Refined Enterprise is the single visual identity: Inter, one palette, 6/8/12 radius, light elevation | `:root` tokens in `src/ui/styles/tokens.css`; Inter self-hosted via `@fontsource/inter` (400/500/600) |
 | Tables | Compact Productivity density only: 32px rows, 30px controls, 13px base, tighter gaps. Same font, colours and radius as everything else | Tables set `data-ps-density="compact"` |
-| App shell (launcher, top bar, side nav) | Concept A layout and behaviour; current classic CRM look (owner, 2026-12-10) | `--ps-shell-*` tokens, `tw-font-shell` (Roboto) |
+| App shell (launcher, top bar, side nav) | Concept A layout and behaviour, Refined Enterprise look (white surfaces, hairlines, brand-soft selection, Inter); off-canvas nav at <= 900px, search behind a button at < 640px | Same semantic tokens as the rest of the app |
 
 Token-driven classes: `tw-rounded-control|menu|card`, `tw-shadow-card|overlay`, `tw-h-control(-sm|-lg)`,
 `tw-h-row`, `tw-gap-field`, `tw-gap-section`, `tw-text-ps-xs…ps-2xl`, `tw-font-sans|display|num`,
@@ -43,7 +50,8 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | Kit components set their own typography and spacing | Bootstrap's reboot styles `p`, headings, `a`, `label`, lists with element selectors. The kit reset neutralises these inside `.ps-ui`, but components should still set margins, font size and weight explicitly. |
 | Overlays portal into the kit container | `src/ui/lib/portal.js`. Kit `Popover` already does this; new overlay components must pass `container={getPortalContainer()}`. |
 | Preflight is off | A zero-specificity reset for `.ps-ui` lives in `src/ui/styles/tailwind.css`. |
-| Colours come from tokens only | `src/ui/styles/tokens.css` (`--ps-*`), fed by the tenant's `--primary-color` / `--app-*` variables. Shell look = the `--ps-shell-*` tokens. |
+| Colours come from tokens only | `src/ui/styles/tokens.css` (`--ps-*`), fed by the tenant's `--primary-color` / `--app-*` variables. `--brand-strong` / `--brand-focus` are computed in `applyTenantBranding` so brand text stays >= 4.5:1 (focus >= 3.2:1) on white for any tenant colour. |
+| Tailwind scans all of `src` | Only `tw-`-prefixed names generate CSS, so legacy class strings are ignored. |
 | Tailwind 3.4, not 4 | CRA 5 wires Tailwind 3 by itself; v4 needs a PostCSS/build change (separate decision). |
 | Radix: Jest mapping in `package.json` | CRA's Jest 27 can't read package `exports`; `@radix-ui/primitive/is-development` is mapped explicitly. Add a mapping if a new Radix package fails the same way. |
 | New kit components: hand-ported shadcn/ui, JavaScript, relative imports, `cn()` from `src/ui/lib/cn.js` | No TypeScript or path aliases (CRA). |
@@ -52,18 +60,21 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 
 | Component | File | Used by |
 |---|---|---|
-| Tokens: Refined identity + compact density layer + shell skin | `src/ui/styles/tokens.css` | everything |
-| `Button` (variants default/outline/secondary/ghost/destructive/link/shell) | `src/ui/components/button.jsx` | shell |
-| `Popover` | `src/ui/components/popover.jsx` | app launcher |
+| Tokens: Refined identity + compact density layer | `src/ui/styles/tokens.css` | everything |
+| `Button` (default/outline/secondary/ghost/destructive/link; ghost shows `aria-expanded` state) | `src/ui/components/button.jsx` | shell, panels |
+| `Popover` | `src/ui/components/popover.jsx` | app launcher, notifications, account |
 | `CountBadge` | `src/ui/components/count-badge.jsx` | notifications bell |
+| `Avatar`, `initialsOf` | `src/ui/components/avatar.jsx` | top bar, account panel |
 
-## Migrated
+## Increments
 
-| Increment | Scope | Ant Design removed | Status |
-|---|---|---|---|
-| 1 Foundation + shell | Tailwind wiring, Refined tokens + compact density layer, Inter, kit base; top bar, app launcher, side nav and rail ported to the kit with Lucide icons; `src/styles/AppShell.css` deleted | `Badge` in the header | Local branch `feat/tailwind-foundation`, not merged |
+| # | Phase | Components / screens | Gate 3 visible | Ant Design removed | Verification | PR / DEV |
+|---|---|---|---|---|---|---|
+| 0 | Foundation | Tailwind wiring, tokens, Inter, kit base; shell ported (old look) | - | header `Badge` | 179 tests, build, browser | #84 merged `2c120e9`, DEV verified |
+| 1 | Shell | Top bar, launcher, side nav, rail, mobile drawer; notification panel + `NotificationRow` (also used by the notifications page); account panel; top-bar search restyled | Concept A in Refined look | `List`, `Typography`, `Button`, `Avatar`, `Divider`, `Popover` + 6 icons in 4 files; `UserProfilePopover.css` deleted | 13 parity tests written against the antd panels first, green before and after; contrast tests; 318 tests; build; browser at 1920/768/400 incl. keyboard focus and Escape | `feat/shell-refined` |
 
 ## Remaining Ant Design dependencies
+
 
 Regenerate with:
 
@@ -72,28 +83,33 @@ grep -rlE "from ['\"]antd['\"]|from ['\"]antd/" src | wc -l    # files importing
 grep -rlE "@ant-design/icons" src | wc -l                      # files using antd icons
 ```
 
-As of increment 1 (2026-12-11): **252** files import `antd` (264 import statements), **130** use
-`@ant-design/icons`, 1 uses `antd-img-crop`, 50 use `react-icons`. Files importing each of the main
-components: Table 37, Message 44, Drawer 20, Modal 19, Select 17, Dropdown 12, Notification 9,
-Form 7, DatePicker 6, Tabs 6, Upload 4, Popover 1.
+| After increment | Files importing `antd` | Files using `@ant-design/icons` | `react-icons` files | Files with Bootstrap classes* |
+|---|---|---|---|---|
+| 0 (baseline) | 252 | 130 | 50 | - |
+| 1 | 248 | 128 | 50 | 139 |
 
-## Known gaps / still Ant Design inside migrated areas
+\* `grep -rlE "className=[\"'{][^\"'}]*\b(d-flex|d-none|d-block|row|col-[a-z0-9-]+|btn|btn-[a-z]+|form-control|form-label|m[tbsexy]?-[0-5]|p[tbsexy]?-[0-5]|justify-content-[a-z]+|align-items-[a-z]+|text-center|w-100|gap-[0-5])\b" src | wc -l`;
+plus the Bootstrap 5.0.2 CSS/JS CDN links in `public/index.html`.
 
-- **Top-bar member search** is still `MemberSearch` (antd `AutoComplete`), styled by App.css
-  `.app-top-nav__search`. Port with the searchable-select component.
-- **Notifications and account panels** are still antd `Popover`s, because their content
-  (`NotificationPopover`, `UserProfilePopover`) is antd. Port them together with their content.
+Most-used Ant Design components (import count, baseline): Button 150, message 85, Row/Col 85, Space 82,
+Card 69, Tag 69, Input 61, Spin 57, Table 54, Checkbox 42, Select 41, Drawer 38, Modal 35, Tooltip 33,
+Alert 32, Typography 31, Divider 26, DatePicker 21, Dropdown 20, Switch 19, Radio 18, Form 13, Tabs 13.
+
+## Compatibility gaps (Ant Design kept for now)
+
+- **Member search** (`MemberSearch`, antd `AutoComplete`): shared by the top bar and ~20 finance,
+  case, application and event forms. Restyled to Refined in the top bar (App.css
+  `.app-top-nav__search`); replaced in Phase 3 with the async searchable select, with request and
+  selection parity tests.
+- **Notifications page** (`UserNotifications`) still wraps the kit `NotificationRow` in antd
+  `Card`/`List`/`Spin`; ported with Phase 5 page layouts.
 - **Bootstrap 5 (CDN)** must go before the `tw-` prefix can be dropped.
 - `react-icons` is still used outside the shell; switch to Lucide as each screen is migrated.
 - Legacy screens still use Roboto; they pick up Inter as they are modernised.
 
-## Next (after the foundation is approved)
+## Next increment
 
-Visible UX improvements and new features first:
-1. Standard containers: `Sheet` (slide-out drawer), `Dialog` (modal) and a full-page form layout,
-   with the Gate 3 header/footer/button conventions. Existing drawers and modals can adopt the
-   standard look while keeping their antd form contents and logic.
-2. A consistent Refined look applied over the Ant Design components that stay (theme tokens for
-   buttons, inputs, selects, tables), so existing screens improve without rewrites.
-3. New kit components only when a feature needs them (Combobox, DatePicker, DataTable on TanStack
-   Table with compact density, Sonner toasts), each reusing existing data, state and API code.
+Phase 2, shared interactive components: `Dialog`, `Sheet` (drawer), `DropdownMenu`, `Tooltip`,
+`AlertDialog` (confirm) and Sonner toasts behind a `message`/`notification`-compatible adapter (after
+checking every call signature in use: keys, durations, `loading` hide functions, `destroy`,
+`useMessage`, `App.js` wiring).

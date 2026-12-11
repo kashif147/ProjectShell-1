@@ -1,5 +1,4 @@
 import React, { useEffect } from "react";
-import { List, Typography, Button } from "antd";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {
@@ -13,8 +12,7 @@ import {
   reconcileBadgeCount,
 } from "../../utils/notificationListUtils";
 import { LIFECYCLE_TYPES } from "../../utils/lifecycleBatchNotifications";
-
-const { Title } = Typography;
+import { Button } from "../../ui";
 
 const NotificationPopover = ({ isOpen, onNavigateToAll, onClose }) => {
   const navigate = useNavigate();
@@ -161,69 +159,42 @@ const NotificationPopover = ({ isOpen, onNavigateToAll, onClose }) => {
     }
   }, [isOpen]);
 
+  // Rendered inside the top bar's kit Popover (Header.jsx), so `.ps-ui` is already an ancestor.
   return (
-    <div style={{ width: 400, padding: 0 }}>
-      <div
-        style={{
-          padding: "16px 24px",
-          borderBottom: "1px solid #f0f0f0",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Title level={5} style={{ margin: 0 }}>
-          Notifications
-        </Title>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Typography.Link style={{ fontSize: "12px" }} onClick={markAllAsRead}>
+    <div className="tw-flex tw-max-h-[min(560px,calc(100vh-80px))] tw-flex-col">
+      <div className="tw-flex tw-flex-none tw-items-center tw-gap-2 tw-border-b tw-border-border tw-px-4 tw-py-3">
+        <h3 className="tw-text-ps-md tw-font-semibold">Notifications</h3>
+        <div className="tw-ml-auto tw-flex tw-items-center tw-gap-1">
+          <Button variant="link" size="sm" className="tw-h-7 tw-px-1.5 tw-text-ps-xs" onClick={markAllAsRead}>
             Mark all as read
-          </Typography.Link>
-          <Typography.Link
-            style={{ fontSize: "12px", color: "#cf1322" }}
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="tw-h-7 tw-px-1.5 tw-text-ps-xs tw-text-danger"
             onClick={handleClearNotifications}
+            aria-busy={clearLoading || undefined}
           >
             {clearLoading ? "Clearing..." : "Clear notifications"}
-          </Typography.Link>
+          </Button>
         </div>
       </div>
 
-      <List
-        itemLayout="horizontal"
-        dataSource={notifications}
-        locale={{ emptyText: "No notifications" }}
-        renderItem={(item) => (
-          <NotificationRow
-            key={item._id}
-            item={item}
-            onRowClick={handleMarkAsRead}
-          />
+      <div className="tw-min-h-0 tw-flex-1 tw-overflow-auto">
+        {notifications && notifications.length ? (
+          notifications.map((item) => (
+            <NotificationRow key={item._id} item={item} onRowClick={handleMarkAsRead} />
+          ))
+        ) : (
+          <p className="tw-px-4 tw-py-8 tw-text-center tw-text-ps-sm tw-text-foreground-3">No notifications</p>
         )}
-      />
+      </div>
 
-      <div
-        style={{
-          padding: "12px",
-          borderTop: "1px solid #f0f0f0",
-          textAlign: "center",
-        }}
-      >
-        <Button
-          type="text"
-          block
-          onClick={() => onNavigateToAll?.()}
-        >
+      <div className="tw-flex-none tw-border-t tw-border-border tw-p-2">
+        <Button variant="ghost" className="tw-w-full tw-text-brand-strong" onClick={() => onNavigateToAll?.()}>
           View all notifications
         </Button>
       </div>
-
-      <style>
-        {`
-          .notification-item:hover {
-            background-color: #fafafa !important;
-          }
-        `}
-      </style>
     </div>
   );
 };

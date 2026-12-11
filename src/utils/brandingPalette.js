@@ -122,6 +122,23 @@ export function readableTextColor(background) {
     : "#111827";
 }
 
+/**
+ * The brand colour darkened (mixed with black) just enough to reach `minimumContrast` on white.
+ * Used for brand text, active navigation and focus rings so they stay readable for any tenant
+ * colour; colours that already pass are returned unchanged.
+ */
+export function readableOnWhite(hex, minimumContrast = 4.5) {
+  const base = normalizeHex(hex);
+  if (!base) return null;
+  const { r, g, b } = hexToRgb(base);
+  for (let k = 0; k <= 20; k += 1) {
+    const f = 1 - k * 0.05;
+    const candidate = rgbToHex({ r: Math.round(r * f), g: Math.round(g * f), b: Math.round(b * f) });
+    if (contrastRatio(candidate, "#ffffff") >= minimumContrast) return candidate;
+  }
+  return "#000000";
+}
+
 function ensureSolidColor(hex, minimumContrast = 3.6) {
   let hsl = rgbToHsl(hexToRgb(hex));
   let resolved = normalizeHex(hex);

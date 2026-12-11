@@ -8,7 +8,7 @@ export function CountBadge({ count, max = 99, className }) {
     <span
       aria-hidden="true"
       className={cn(
-        "tw-pointer-events-none tw-absolute -tw-right-0.5 -tw-top-0.5 tw-grid tw-h-4 tw-min-w-4 tw-place-items-center tw-rounded-full tw-bg-danger tw-px-1 tw-text-[10px] tw-font-semibold tw-leading-none tw-text-white tw-ring-2 tw-ring-white/80",
+        "tw-pointer-events-none tw-absolute tw-right-[3px] tw-top-[3px] tw-grid tw-h-4 tw-min-w-4 tw-place-items-center tw-rounded-full tw-bg-danger tw-px-1 tw-text-[10px] tw-font-bold tw-leading-none tw-text-white tw-ring-2 tw-ring-surface",
         className
       )}
     >

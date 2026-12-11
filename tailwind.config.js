@@ -29,9 +29,8 @@ module.exports = {
   important: ".ps-ui",
   corePlugins: { preflight: false },
   content: [
-    "./src/ui/**/*.{js,jsx}",
-    "./src/component/shell/**/*.{js,jsx}",
-    "./src/component/common/Header.jsx",
+    // All of src: only `tw-`-prefixed names generate CSS, so legacy class strings are ignored.
+    "./src/**/*.{js,jsx}",
   ],
   theme: {
     extend: {
@@ -41,29 +40,19 @@ module.exports = {
         surface: { DEFAULT: v("--ps-surface"), 2: v("--ps-surface-2"), 3: v("--ps-surface-3") },
         border: { DEFAULT: v("--ps-line"), strong: v("--ps-line-strong"), control: v("--ps-line-control") },
         foreground: { DEFAULT: v("--ps-text"), 2: v("--ps-text-2"), 3: v("--ps-text-3") },
-        brand: { DEFAULT: v("--ps-brand"), strong: v("--ps-brand-strong"), soft: v("--ps-brand-soft"), fg: v("--ps-brand-fg") },
+        brand: {
+          DEFAULT: v("--ps-brand"),
+          strong: v("--ps-brand-strong"),
+          soft: v("--ps-brand-soft"),
+          softer: v("--ps-brand-softer"),
+          line: v("--ps-brand-line"),
+          fg: v("--ps-brand-fg"),
+        },
         ring: v("--ps-ring"),
         success: { DEFAULT: v("--ps-success"), soft: v("--ps-success-bg") },
         warning: { DEFAULT: v("--ps-warning"), soft: v("--ps-warning-bg") },
         danger: { DEFAULT: v("--ps-danger"), soft: v("--ps-danger-bg") },
         info: { DEFAULT: v("--ps-info"), soft: v("--ps-info-bg") },
-        // Shell skin: top bar and side nav. Today these carry the classic CRM look (brand gradient,
-        // dark side nav); a different skin only changes the variables.
-        shell: {
-          fg: v("--ps-shell-fg"),
-          "fg-2": v("--ps-shell-fg-2"),
-          "fg-3": v("--ps-shell-fg-3"),
-          hover: v("--ps-shell-hover"),
-          line: v("--ps-shell-line"),
-          chip: v("--ps-shell-chip"),
-          selected: v("--ps-shell-selected"),
-          "selected-fg": v("--ps-shell-selected-fg"),
-        },
-      },
-      backgroundImage: {
-        "shell-top": "var(--ps-shell-top-bg)",
-        "shell-nav": "var(--ps-shell-nav-bg)",
-        "launcher": "var(--ps-launcher-bg)",
       },
       // Refined Enterprise shape scale: 6px controls, 8px menus, 12px cards and overlays.
       // Tailwind's own rounded-sm/md/lg keep their default values.
@@ -75,17 +64,11 @@ module.exports = {
       boxShadow: {
         card: "var(--ps-shadow-card)",
         overlay: "var(--ps-shadow-overlay)",
-        // shell (classic look)
-        pop: "var(--ps-shell-shadow-pop)",
-        tile: "0 3px 9px rgba(0, 0, 0, 0.15)",
-        "tile-hover": "0 8px 25px rgba(0, 0, 0, 0.15)",
-        selected: "0 4px 12px color-mix(in srgb, var(--theme-color-secondary, #475569) 30%, transparent)",
       },
       fontFamily: {
         sans: "var(--ps-font)",
         display: "var(--ps-font-display)",
         num: "var(--ps-font-num)",
-        shell: "var(--ps-shell-font)",
       },
       fontSize: {
         "ps-xs": "var(--ps-fs-xs)",

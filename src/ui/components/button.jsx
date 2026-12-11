@@ -3,8 +3,8 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva } from "class-variance-authority";
 import { cn } from "../lib/cn";
 
-// shadcn/ui Button, ported to JS and to ProjectShell tokens. `variant="shell"` is for controls that
-// sit on the shell's dark surfaces (top bar, side nav).
+// shadcn/ui Button, ported to JS and to ProjectShell tokens (Refined Enterprise). Ghost buttons that
+// open a menu or panel show the open state through aria-expanded.
 export const buttonVariants = cva(
   "tw-inline-flex tw-items-center tw-justify-center tw-gap-2 tw-whitespace-nowrap tw-rounded-control tw-font-medium tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-ring disabled:tw-pointer-events-none disabled:tw-opacity-50 [&_svg]:tw-pointer-events-none [&_svg]:tw-shrink-0",
   {
@@ -13,10 +13,10 @@ export const buttonVariants = cva(
         default: "tw-bg-brand tw-text-brand-fg hover:tw-bg-brand-strong",
         outline: "tw-border tw-border-border-control tw-bg-surface tw-text-foreground hover:tw-bg-surface-3",
         secondary: "tw-bg-surface-3 tw-text-foreground hover:tw-bg-border",
-        ghost: "tw-text-foreground-2 hover:tw-bg-surface-3 hover:tw-text-foreground",
+        ghost:
+          "tw-text-foreground-2 hover:tw-bg-surface-3 hover:tw-text-foreground aria-expanded:tw-bg-brand-soft aria-expanded:tw-text-brand-strong",
         destructive: "tw-bg-danger tw-text-white hover:tw-bg-danger/90",
         link: "tw-text-brand-strong tw-underline-offset-4 hover:tw-underline",
-        shell: "tw-text-shell-fg hover:tw-bg-shell-hover focus-visible:tw-outline-white aria-expanded:tw-bg-shell-chip",
       },
       size: {
         default: "tw-h-control tw-px-3 tw-text-ps-base",
