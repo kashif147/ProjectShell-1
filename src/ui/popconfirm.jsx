@@ -26,8 +26,9 @@ import { Button } from "./components/button";
  * - Escape closes only this panel; it does not also reach an antd Drawer or Modal around it.
  * - Danger (okType "danger" or okButtonProps.danger) shows a red OK button and a warning icon.
  *
- * z-index 1060 matches antd's Popconfirm, above antd Drawers/Modals (1000) and below kit and antd
- * confirm dialogs (2000).
+ * z-index: at least 1060 (antd's Popconfirm), and 60 above the highest z-index among the trigger's
+ * ancestors when it opens, so it stays on top inside nested antd Drawers/Modals (antd stacks those
+ * at 1200, 1300...). Kit and antd confirm dialogs (2000) stay above it.
  */
 
 const PLACEMENTS = {
@@ -46,6 +47,26 @@ const PLACEMENTS = {
 };
 
 const isThenable = (v) => !!v && typeof v.then === "function";
+
+const BASE_Z_INDEX = 1060;
+
+/** Highest numeric z-index among an element's ancestors (0 if none). */
+function ancestorZIndex(el) {
+  let max = 0;
+  for (
+    let node = el;
+    node && node.nodeType === 1 && node !== document.body;
+    node = node.parentElement
+  ) {
+    try {
+      const z = parseInt(window.getComputedStyle(node).zIndex, 10);
+      if (!Number.isNaN(z) && z > max) max = z;
+    } catch (e) {
+      // jsdom can throw on unusual class names; browsers do not.
+    }
+  }
+  return max;
+}
 
 export function PopConfirm({
   title,
@@ -69,6 +90,7 @@ export function PopConfirm({
   const [innerOpen, setInnerOpen] = React.useState(false);
   const open = controlled ? !!openProp : innerOpen;
   const [busy, setBusy] = React.useState(false);
+  const [zIndex, setZIndex] = React.useState(BASE_Z_INDEX);
   const pendingRef = React.useRef(false);
   const triggerRef = React.useRef(null);
   const cancelRef = React.useRef(null);
@@ -140,6 +162,10 @@ export function PopConfirm({
         event.currentTarget instanceof Element
           ? event.currentTarget
           : event.target;
+      if (!open)
+        setZIndex(
+          Math.max(BASE_Z_INDEX, ancestorZIndex(triggerRef.current) + 60),
+        );
       setOpen(!open, event);
     },
   });
@@ -174,7 +200,7 @@ export function PopConfirm({
           // Only plain class names on this element: Radix reads its computed style, and jsdom's
           // selector engine throws on "[", "." or ":" in an id or class there (tests only).
           className="tw-outline-none"
-          style={{ zIndex: 1060 }}
+          style={{ zIndex }}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             interactedOutsideRef.current = false;

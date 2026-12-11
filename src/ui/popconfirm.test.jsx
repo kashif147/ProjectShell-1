@@ -111,6 +111,22 @@ test("icon={null} hides the icon; okButtonProps.disabled disables OK", async () 
   expect(onConfirm).not.toHaveBeenCalled();
 });
 
+test("stays above the antd layer it opens from, including nested Drawers", async () => {
+  render(
+    <div style={{ position: "relative", zIndex: 1200 }}>
+      <Example />
+    </div>
+  );
+  await openFrom(button("Remove run"));
+  expect(Number(panel().style.zIndex)).toBe(1260);
+});
+
+test("opens at z-index 1060 (antd Popconfirm) outside any layer", async () => {
+  render(<Example />);
+  await openFrom(button("Remove run"));
+  expect(Number(panel().style.zIndex)).toBe(1060);
+});
+
 test("placement maps to a side and alignment", async () => {
   render(<Example placement="bottomRight" />);
   await openFrom(button("Remove run"));
