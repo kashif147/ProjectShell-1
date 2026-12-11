@@ -159,3 +159,33 @@ describe("motion", () => {
     expect(onCancel).toHaveBeenCalledTimes(2);
   });
 });
+
+test("a dialog opened as another closes keeps focus, then returns it to the original control", async () => {
+  const trigger = document.createElement("button");
+  trigger.textContent = "Process";
+  document.body.appendChild(trigger);
+  trigger.focus();
+  await open("confirm", { title: "First", content: "x", okText: "Next" });
+  await waitFor(() => expect(button("Next")).toHaveFocus());
+  // close the first and open the second in the same tick (e.g. a follow-up question)
+  await act(async () => {
+    dialog.destroyAll();
+    dialog.confirm({ title: "Second", content: "y", okText: "Confirm", cancelText: "Back" });
+  });
+  await flush(100);
+  await waitFor(() => expect(button("Confirm")).toHaveFocus());
+  fireEvent.click(button("Back"));
+  await flush(100);
+  expect(trigger).toHaveFocus();
+  trigger.remove();
+});
+
+test("closing a stacked confirm returns focus to the dialog underneath", async () => {
+  await open("confirm", { title: "Outer", content: "x", okText: "Process" });
+  await waitFor(() => expect(button("Process")).toHaveFocus());
+  await open("confirm", { title: "Inner", content: "y", okText: "Continue", cancelText: "Stop" });
+  await waitFor(() => expect(button("Continue")).toHaveFocus());
+  fireEvent.click(button("Stop"));
+  await flush(100);
+  expect(button("Process")).toHaveFocus();
+});

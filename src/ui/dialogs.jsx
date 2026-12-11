@@ -55,17 +55,36 @@ function ensureHost() {
   createRoot(hostElement).render(<DialogHost />);
 }
 
+// Where focus goes back to when a closing dialog's own target was inside it (see open()).
+const closedReturnFocus = new Map();
+
+function forget(removed) {
+  removed.forEach((entry) => closedReturnFocus.set(entry.id, entry.returnFocus));
+  setTimeout(() => removed.forEach((entry) => closedReturnFocus.delete(entry.id)), 1000);
+}
+
 function remove(id) {
-  if (!entries.some((entry) => entry.id === id)) return;
+  const removed = entries.filter((entry) => entry.id === id);
+  if (!removed.length) return;
   entries = entries.filter((entry) => entry.id !== id);
+  forget(removed);
   emit();
+}
+
+/** Focus target for a new dialog: the control that had focus (Ant Design restores it too). If that
+ * control is inside a dialog that is closing right now, inherit that dialog's own target. */
+function returnFocusFor(active) {
+  const owner = active && active.closest ? active.closest("[data-ps-dialog-id]") : null;
+  if (!owner) return active;
+  const ownerId = Number(owner.getAttribute("data-ps-dialog-id"));
+  if (entries.some((entry) => entry.id === ownerId)) return active; // stacked on an open dialog
+  return closedReturnFocus.has(ownerId) ? closedReturnFocus.get(ownerId) : active;
 }
 
 function open(kind, config = {}) {
   const id = ++seq;
-  // Radix returns focus to a Dialog.Trigger; these dialogs open imperatively, so remember the
-  // control that had focus (Ant Design restores it too).
-  const returnFocus = typeof document !== "undefined" ? document.activeElement : null;
+  // Radix returns focus to a Dialog.Trigger; these dialogs open imperatively, so remember it here.
+  const returnFocus = typeof document !== "undefined" ? returnFocusFor(document.activeElement) : null;
   entries = [...entries, { id, kind, config: { ...config }, returnFocus }];
   ensureHost();
   emit();
@@ -84,6 +103,7 @@ function open(kind, config = {}) {
 
 function destroyAll() {
   if (!entries.length) return;
+  forget(entries);
   entries = [];
   emit();
 }
@@ -197,6 +217,7 @@ function ConfirmDialog({ entry, onDone }) {
         ref={contentRef}
         size={SIZE_FOR_WIDTH(config.width)}
         data-ps-dialog={kind}
+        data-ps-dialog-id={entry.id}
         {...(hasContent ? {} : { "aria-describedby": undefined })}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -206,7 +227,15 @@ function ConfirmDialog({ entry, onDone }) {
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           const target = entry.returnFocus;
-          if (target && target !== document.body && document.body.contains(target)) target.focus();
+          if (!target || target === document.body || !document.body.contains(target)) return;
+          // Another dialog is still open (or opened as this one closed): leave focus with it, unless
+          // the target is inside the dialog now on top (a confirm stacked on another).
+          const top = entries[entries.length - 1];
+          if (top) {
+            const holder = target.closest && target.closest("[data-ps-dialog-id]");
+            if (!holder || Number(holder.getAttribute("data-ps-dialog-id")) !== top.id) return;
+          }
+          target.focus();
         }}
         onEscapeKeyDown={(event) => {
           event.preventDefault();
