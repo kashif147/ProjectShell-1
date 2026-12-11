@@ -9,9 +9,9 @@ import {
     Tag,
     Tooltip,
     Space,
-    Popconfirm,
-    Input
+    Input,
 } from 'antd';
+import { PopConfirm } from '../../ui/popconfirm';
 import { message } from "../../ui/feedback";
 import { CreditCardOutlined, MinusOutlined, PlusOutlined, DiffOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import MyInput from '../common/MyInput';
@@ -1153,7 +1153,7 @@ const CreateAttendeeDrawerInner = ({ open, onClose, eventId, registration, onApp
                         Approve
                     </Button>
                     </Tooltip>
-                    <Popconfirm
+                    <PopConfirm
                         title="Reject this registration?"
                         description="The registration will be cancelled and the seat released; any Stripe authorization is cancelled (not refunded, since nothing was captured)."
                         okText="Reject"
@@ -1163,7 +1163,7 @@ const CreateAttendeeDrawerInner = ({ open, onClose, eventId, registration, onApp
                         <Button danger loading={rejecting}>
                             Reject
                         </Button>
-                    </Popconfirm>
+                    </PopConfirm>
                 </>
             )}
         </Space>
@@ -1703,7 +1703,7 @@ const CreateAttendeeDrawerInner = ({ open, onClose, eventId, registration, onApp
                                                                 >
                                                                     Verify student pricing
                                                                 </Button>
-                                                                <Popconfirm
+                                                                <PopConfirm
                                                                     title="Reject the student pricing claim?"
                                                                     description="The registration will be rejected and its payment released or voided (v1 - no re-pricing)."
                                                                     okText="Reject claim"
@@ -1713,7 +1713,7 @@ const CreateAttendeeDrawerInner = ({ open, onClose, eventId, registration, onApp
                                                                     <Button size="small" danger loading={studentDeciding === 'reject'} disabled={!!studentDeciding}>
                                                                         Reject claim
                                                                     </Button>
-                                                                </Popconfirm>
+                                                                </PopConfirm>
                                                             </Space>
                                                         </div>
                                                     )}

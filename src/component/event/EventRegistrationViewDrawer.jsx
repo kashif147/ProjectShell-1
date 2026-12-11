@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Drawer, Descriptions, Tag, Table, Spin, Checkbox, Button, Popconfirm } from "antd";
+import { Drawer, Descriptions, Tag, Table, Spin, Checkbox, Button } from "antd";
+import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import { fetchEventById, approveRegistration, cancelRegistration } from "../../services/eventsApi";
 import { dispatchProfileInvalidate } from "../../utils/profileRealtimeEvents";
@@ -256,7 +257,7 @@ const EventRegistrationViewDrawer = ({ open, onClose, registration, onApproved }
           >
             Approve
           </Button>
-          <Popconfirm
+          <PopConfirm
             title="Reject this registration?"
             description="The registration will be cancelled and the seat released."
             okText="Reject"
@@ -266,7 +267,7 @@ const EventRegistrationViewDrawer = ({ open, onClose, registration, onApproved }
             <Button danger size="small" loading={rejecting}>
               Reject
             </Button>
-          </Popconfirm>
+          </PopConfirm>
           {stripePaymentNotAuthorized && (
             <div style={{ width: "100%", color: "#cf1322", fontSize: 12 }}>
               This card was never successfully charged, or the authorization has expired (payment status "

@@ -13,8 +13,8 @@ import {
   Space,
   Spin,
   Modal,
-  Popconfirm,
 } from "antd";
+import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import {
   MdCloudDownload,
@@ -470,7 +470,7 @@ const DirectDebitBatchDetails = () => {
             <Col>
               <Space wrap>
                 {canDeleteDraft && (
-                  <Popconfirm
+                  <PopConfirm
                     title="Delete this draft run?"
                     description="This permanently removes the draft. You can create a new run from the list when ready."
                     okText="Delete"
@@ -480,10 +480,10 @@ const DirectDebitBatchDetails = () => {
                     <Button danger loading={actionLoading}>
                       Delete
                     </Button>
-                  </Popconfirm>
+                  </PopConfirm>
                 )}
                 {canCancelRun && (
-                  <Popconfirm
+                  <PopConfirm
                     title="Cancel this run?"
                     description="The run will be marked cancelled so you can create a new one for the same period."
                     okText="Cancel run"
@@ -493,7 +493,7 @@ const DirectDebitBatchDetails = () => {
                     <Button danger loading={actionLoading}>
                       Cancel run
                     </Button>
-                  </Popconfirm>
+                  </PopConfirm>
                 )}
                 <Button
                   loading={actionLoading || isPrepareInFlight}

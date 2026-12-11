@@ -3,11 +3,11 @@ import {
   Dropdown,
   Button,
   Spin,
-  Popconfirm,
   Modal,
   Input,
   Divider,
 } from "antd";
+import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import {
   SettingOutlined,
@@ -815,7 +815,7 @@ const SaveViewMenu = ({ className, style }) => {
           />
         )}
         {canEditGridTemplates && !template.systemDefault && (
-          <Popconfirm
+          <PopConfirm
             title="Delete this view?"
             onConfirm={() => handleDeleteView(template._id)}
             okText="Yes"
@@ -824,7 +824,7 @@ const SaveViewMenu = ({ className, style }) => {
             <CloseOutlined
               style={{ color: "#555", fontSize: 16, cursor: "pointer" }}
             />
-          </Popconfirm>
+          </PopConfirm>
         )}
       </div>
     </div>
