@@ -63,14 +63,19 @@ function DeleteBatch(props) {
 }
 
 let rejectSpy;
+// Both implementations re-raise a rejected onConfirm as an unhandled rejection (which fails
+// Jest). Record and neutralise only that re-raise; other Promise.reject calls behave normally.
+let reRaised;
 beforeEach(() => {
-  // antd re-throws a rejected onConfirm as an unhandled rejection; the kit does not.
-  if (IMPL === "antd") {
-    const real = Promise.reject.bind(Promise);
-    rejectSpy = jest.spyOn(Promise, "reject").mockImplementation((e) =>
-      /ActionButton/.test(new Error().stack) ? Promise.resolve() : real(e)
-    );
-  }
+  reRaised = [];
+  const real = Promise.reject.bind(Promise);
+  rejectSpy = jest.spyOn(Promise, "reject").mockImplementation((e) => {
+    if (/ActionButton|popconfirm\.jsx/.test(new Error().stack)) {
+      reRaised.push(e);
+      return Promise.resolve();
+    }
+    return real(e);
+  });
 });
 afterEach(() => {
   if (rejectSpy) rejectSpy.mockRestore();
@@ -135,14 +140,16 @@ describe(`pop-confirms (${IMPL})`, () => {
     expect(panelOpen("Delete draft batch?")).toBe(false);
   });
 
-  test("OK with a rejected promise keeps the panel open and OK usable again", async () => {
-    // Not Promise.reject(): the antd-only spy below would swallow it.
-    const onConfirm = jest.fn(() => new Promise((_, reject) => reject(new Error("no"))));
+  test("OK with a rejected promise keeps the panel open, re-raises the error, OK usable again", async () => {
+    // Not Promise.reject(): the spy above would swallow it.
+    const failure = new Error("no");
+    const onConfirm = jest.fn(() => new Promise((_, reject) => reject(failure)));
     render(<DeleteBatch onConfirm={onConfirm} />);
     await click(btn("Delete draft batch"));
     await click(btn("Delete"));
     await flush();
     expect(panelOpen("Delete draft batch?")).toBe(true);
+    expect(reRaised).toEqual([failure]);
     await click(btn("Delete"));
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });

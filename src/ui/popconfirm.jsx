@@ -12,7 +12,9 @@ import { Button } from "./components/button";
  * - Clicking the child toggles the panel. The child is cloned with a merged onClick, as antd does,
  *   so a disabled or loading antd Button does not open it, and Tooltip / Radio children work.
  * - OK calls onConfirm(event). A non-promise result closes the panel. A promise shows a busy OK
- *   button, closes on resolve and stays open on reject (the rejection is not re-thrown). Repeat
+ *   button, closes on resolve and stays open on reject. The rejection is re-raised as antd does (an
+ *   unhandled rejection), so the global handler in src/index.js (chunk-load reload) and console
+ *   error reporting still see it; callers' own error messages are untouched. Repeat
  *   clicks while busy are ignored. No onConfirm: OK just closes.
  * - Cancel closes, then calls onCancel(event). Escape and outside clicks close without onCancel.
  * - Props: title, description, okText ("OK"), cancelText ("Cancel"), okType, okButtonProps
@@ -140,10 +142,11 @@ export function PopConfirm({
         setBusy(false);
         close();
       },
-      () => {
-        // antd re-throws here (an unhandled rejection); the panel staying open is the behaviour.
+      (error) => {
         pendingRef.current = false;
         setBusy(false);
+        // Re-raise like antd's ActionButton: reaches window "unhandledrejection" listeners.
+        return Promise.reject(error);
       },
     );
   };
