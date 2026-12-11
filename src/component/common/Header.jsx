@@ -14,11 +14,23 @@ import { getRememberedOrganisation } from "../../utils/loginOrganisation";
 import MemberSearch from "../profile/MemberSearch";
 import { useNotifications } from "../../context/NotificationContext";
 import { useTenantBranding } from "../../context/TenantBrandingContext";
+import { DEFAULT_BRANDING_ASSET_URLS } from "../../constants/brandingAssets";
 import AppLauncher from "../shell/AppLauncher";
 import { NARROW_TOPBAR_QUERY, useMediaQuery, useMobileNavOpen } from "../shell/mobileNav";
 
 // The launcher lives in ../shell/AppLauncher.jsx; re-exported so existing imports keep working.
 export { AppLauncher };
+
+// The top bar is a light surface: use the tenant's standard logo. A tenant that uploaded only
+// the dark-background logo (the standard one is then the default placeholder) keeps its own logo,
+// shown on a brand-coloured chip.
+const isDefaultAsset = (url, key) => !url || url === DEFAULT_BRANDING_ASSET_URLS[key];
+export function pickHeaderLogo(branding) {
+  const light = branding?.logoUrl;
+  const dark = branding?.logoDarkUrl;
+  if (isDefaultAsset(light, "logoUrl") && !isDefaultAsset(dark, "logoDarkUrl")) return { src: dark, onBrand: true };
+  return { src: light || dark, onBrand: false };
+}
 
 // Open panels with focus on the panel itself, so a stray Enter can't trigger its first action
 // (e.g. Sign out); Tab moves into it and Escape returns focus to the button.
@@ -34,9 +46,7 @@ function Header() {
   const navigate = useNavigate();
   const { clearAuth: clearAuthContext } = useAuthorization();
   const { branding } = useTenantBranding();
-  // The top bar is a light surface, so the standard logo comes first (the dark-background
-  // variant only when it is the only one).
-  const headerLogo = branding?.logoUrl || branding?.logoDarkUrl;
+  const { src: headerLogo, onBrand: logoOnBrand } = pickHeaderLogo(branding);
   const portalTitle = branding?.portalTitle;
   const organisationName = getRememberedOrganisation()?.name || "";
 
@@ -148,7 +158,12 @@ function Header() {
         <AppLauncher />
         <div className="tw-flex tw-min-w-0 tw-flex-[0_1_auto] tw-items-center tw-gap-2.5 tw-overflow-hidden">
           {headerLogo ? (
-            <span className="tw-inline-flex tw-h-[34px] tw-max-w-[160px] tw-flex-none tw-items-center">
+            <span
+              className={cn(
+                "tw-inline-flex tw-h-[34px] tw-max-w-[160px] tw-flex-none tw-items-center",
+                logoOnBrand && "tw-h-9 tw-rounded-menu tw-bg-brand tw-px-2"
+              )}
+            >
               <img src={headerLogo} alt={brandTitle || "Organisation logo"} className="tw-max-h-[34px] tw-max-w-[160px] tw-w-auto tw-object-contain" />
             </span>
           ) : (
