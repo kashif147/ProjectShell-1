@@ -8,10 +8,10 @@ import { Button, Popover, PopoverContent, PopoverTrigger, cn } from "../../ui";
 import { NAV_CATEGORIES, findItem, visibleModules } from "./navRegistry";
 import { useFavourites, useRecents } from "./useShellPrefs";
 
-const sideHeading = "tw-mb-2 tw-text-[13px] tw-font-semibold tw-text-foreground";
-const hint = "tw-mt-1 tw-text-xs tw-text-foreground-3";
+const sideHeading = "tw-mb-2 tw-text-ps-sm tw-font-semibold tw-text-foreground";
+const hint = "tw-mt-1 tw-text-ps-xs tw-text-foreground-3";
 const linkRow =
-  "tw-flex tw-w-full tw-items-center tw-gap-2 tw-rounded-[6px] tw-px-2 tw-py-1.5 tw-text-left tw-text-[13px] tw-text-foreground-2 hover:tw-bg-white/85 hover:tw-text-foreground focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-ring [&_svg]:tw-size-4 [&_svg]:tw-shrink-0";
+  "tw-flex tw-w-full tw-items-center tw-gap-2 tw-rounded-control tw-px-2 tw-py-1.5 tw-text-left tw-text-ps-sm tw-text-foreground-2 hover:tw-bg-surface-3 hover:tw-text-foreground focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-ring [&_svg]:tw-size-4 [&_svg]:tw-shrink-0";
 
 function PageLink({ item, icon: Icon, onOpen }) {
   return (
@@ -55,9 +55,9 @@ function AppsPanel({ modules, onClose }) {
   const recentItems = recents.map((id) => findItem(modules, id)).filter(Boolean);
 
   return (
-    <div className="tw-grid tw-max-h-[calc(100vh-80px)] tw-grid-cols-[1fr_240px] tw-text-left">
+    <div className="tw-grid tw-max-h-[calc(100vh-80px)] tw-grid-cols-[1fr_240px] tw-text-left max-[900px]:tw-grid-cols-1">
       <div className="tw-overflow-auto tw-p-4">
-        <div className="tw-flex tw-h-10 tw-items-center tw-gap-2 tw-rounded-lg tw-border-2 tw-border-[#e2e8f0] tw-bg-white tw-px-3 tw-text-foreground-3 tw-shadow-[0_2px_4px_rgba(0,0,0,0.05)] focus-within:tw-border-brand-strong focus-within:tw-shadow-[0_0_0_3px_var(--ps-brand-soft)] [&_svg]:tw-size-4">
+        <div className="tw-mb-2 tw-flex tw-h-control tw-items-center tw-gap-2 tw-rounded-control tw-border tw-border-border-control tw-bg-surface-2 tw-px-2.5 tw-text-foreground-3 focus-within:tw-border-brand-strong focus-within:tw-bg-surface focus-within:tw-shadow-[0_0_0_3px_var(--ps-brand-soft)] [&_svg]:tw-size-4">
           <SearchIcon aria-hidden="true" />
           <label className="tw-sr-only" htmlFor="ps-apps-q">Find an app</label>
           <input
@@ -66,7 +66,7 @@ function AppsPanel({ modules, onClose }) {
             onChange={(e) => setQ(e.target.value)}
             placeholder="Find an app or module"
             autoComplete="off"
-            className="tw-min-w-0 tw-flex-1 tw-bg-transparent tw-text-sm tw-text-foreground tw-outline-none placeholder:tw-text-foreground-3"
+            className="tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-text-foreground tw-outline-none placeholder:tw-text-foreground-3"
           />
         </div>
         {NAV_CATEGORIES.map((cat) => {
@@ -83,23 +83,20 @@ function AppsPanel({ modules, onClose }) {
                   return (
                     <div
                       key={m.id}
-                      className="tw-relative tw-flex tw-items-start tw-gap-2.5 tw-rounded-[9px] tw-border tw-border-white/30 tw-bg-white/70 tw-px-[9px] tw-py-2 tw-transition-[transform,box-shadow,background-color] tw-duration-300 focus-within:-tw-translate-y-0.5 focus-within:tw-bg-white/90 focus-within:tw-shadow-tile-hover hover:-tw-translate-y-0.5 hover:tw-bg-white/90 hover:tw-shadow-tile-hover"
+                      className="tw-relative tw-flex tw-items-start tw-gap-3 tw-rounded-control tw-p-2.5 tw-transition-colors focus-within:tw-bg-surface-3 hover:tw-bg-surface-3"
                     >
                       <button
                         type="button"
-                        className="tw-absolute tw-inset-0 tw-rounded-[9px] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-ring"
+                        className="tw-absolute tw-inset-0 tw-rounded-control focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-ring"
                         aria-label={`Open ${m.label}`}
                         onClick={() => openModule(m)}
                       />
-                      <span
-                        className="tw-grid tw-size-8 tw-flex-none tw-place-items-center tw-rounded-[9px] tw-bg-brand tw-text-white tw-shadow-tile [&_svg]:tw-size-[17px]"
-                        style={m.color ? { backgroundColor: m.color } : undefined}
-                      >
+                      <span className="tw-grid tw-size-9 tw-flex-none tw-place-items-center tw-rounded-menu tw-bg-brand-soft tw-text-brand-strong [&_svg]:tw-size-[18px]">
                         <Icon aria-hidden="true" />
                       </span>
                       <span className="tw-flex tw-min-w-0 tw-flex-col">
-                        <span className="tw-text-sm tw-font-semibold tw-text-foreground">{m.label}</span>
-                        <span className="tw-text-[13px] tw-leading-[1.35] tw-text-foreground-3">{m.description}</span>
+                        <span className="tw-font-semibold tw-text-foreground">{m.label}</span>
+                        <span className="tw-text-ps-sm tw-leading-[1.35] tw-text-foreground-3">{m.description}</span>
                       </span>
                       {favId ? (
                         <Button
@@ -124,9 +121,9 @@ function AppsPanel({ modules, onClose }) {
             </div>
           );
         })}
-        {!shown.length ? <p className="tw-mt-3 tw-text-sm tw-text-foreground-3">No apps match “{q}”.</p> : null}
+        {!shown.length ? <p className="tw-mt-3 tw-text-ps-sm tw-text-foreground-3">No apps match “{q}”.</p> : null}
       </div>
-      <div className="tw-overflow-auto tw-border-l tw-border-white/60 tw-bg-white/45 tw-p-4">
+      <div className="tw-overflow-auto tw-border-l tw-border-border tw-bg-surface-2 tw-p-4 max-[900px]:tw-hidden">
         <h4 className={sideHeading}>Favourites</h4>
         {favItems.length ? (
           favItems.map((i) => <PageLink key={i.id} item={i} icon={i.icon} onOpen={openItem} />)
@@ -153,7 +150,7 @@ export default function AppLauncher() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="shell" size="icon" aria-label="Apps" title="Apps" className="tw-flex-none">
+        <Button variant="ghost" size="icon" aria-label="Apps" title="Apps" className="tw-flex-none">
           <LayoutGridIcon aria-hidden="true" />
         </Button>
       </PopoverTrigger>
@@ -161,7 +158,7 @@ export default function AppLauncher() {
         align="start"
         role="dialog"
         aria-label="Apps"
-        className="tw-w-[min(880px,calc(100vw-24px))] tw-font-shell tw-text-sm tw-animate-fade-in tw-overflow-hidden tw-rounded-xl tw-border-white/20 tw-bg-launcher tw-text-foreground tw-shadow-[0_8px_32px_rgba(0,0,0,0.1)]"
+        className="tw-w-[min(880px,calc(100vw-24px))] tw-animate-fade-in tw-overflow-hidden"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           const input = document.getElementById("ps-apps-q");

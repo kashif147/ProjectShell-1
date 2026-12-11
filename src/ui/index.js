@@ -5,3 +5,4 @@ export { getPortalContainer } from "./lib/portal";
 export { Button, buttonVariants } from "./components/button";
 export { Popover, PopoverTrigger, PopoverAnchor, PopoverClose, PopoverContent } from "./components/popover";
 export { CountBadge } from "./components/count-badge";
+export { Avatar, initialsOf } from "./components/avatar";

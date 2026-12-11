@@ -1,5 +1,5 @@
 import { SHELL_BRANDING } from "../constants/shellBranding";
-import { normalizeHex, readableTextColor } from "./brandingPalette";
+import { normalizeHex, readableOnWhite, readableTextColor } from "./brandingPalette";
 
 /**
  * Applies saved tenant branding to shared CSS variables.
@@ -16,6 +16,9 @@ const SHELL_CSS_VARS = [
   "--brand-on-primary",
   "--brand-on-secondary",
   "--brand-on-accent",
+  // UI kit (src/ui/styles/tokens.css): brand text/indicators and focus ring, readable on white.
+  "--brand-strong",
+  "--brand-focus",
 ];
 
 function resolveSavedBranding(branding = {}) {
@@ -52,6 +55,8 @@ function applyShellCssVars(branding = SHELL_BRANDING) {
     "--brand-on-primary": resolved.onPrimaryColor,
     "--brand-on-secondary": resolved.onSecondaryColor,
     "--brand-on-accent": resolved.onAccentColor,
+    "--brand-strong": readableOnWhite(resolved.primaryColor, 4.5),
+    "--brand-focus": readableOnWhite(resolved.primaryColor, 3.2),
   };
 
   SHELL_CSS_VARS.forEach((cssVar) => {

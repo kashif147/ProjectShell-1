@@ -1,9 +1,8 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { Popover } from "antd";
-import { BellIcon } from "lucide-react";
-import { Button, CountBadge } from "../../ui";
+import { BellIcon, MenuIcon, SearchIcon, XIcon } from "lucide-react";
+import { Avatar, Button, CountBadge, Popover, PopoverContent, PopoverTrigger, cn, initialsOf } from "../../ui";
 import NotificationPopover from "./NotificationPopover";
 import UserProfilePopover from "./UserProfilePopover";
 import { useAuthorization } from "../../context/AuthorizationContext";
@@ -16,17 +15,17 @@ import MemberSearch from "../profile/MemberSearch";
 import { useNotifications } from "../../context/NotificationContext";
 import { useTenantBranding } from "../../context/TenantBrandingContext";
 import AppLauncher from "../shell/AppLauncher";
+import { NARROW_TOPBAR_QUERY, useMediaQuery, useMobileNavOpen } from "../shell/mobileNav";
 
 // The launcher lives in ../shell/AppLauncher.jsx; re-exported so existing imports keep working.
 export { AppLauncher };
 
-const initialsOf = (text) =>
-  String(text || "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
+// Open panels with focus on the panel itself, so a stray Enter can't trigger its first action
+// (e.g. Sign out); Tab moves into it and Escape returns focus to the button.
+const focusPanel = (e) => {
+  e.preventDefault();
+  e.currentTarget.focus();
+};
 
 /** Top bar (Concept A): apps, organisation brand, member search, notifications, account. */
 function Header() {
@@ -35,17 +34,25 @@ function Header() {
   const navigate = useNavigate();
   const { clearAuth: clearAuthContext } = useAuthorization();
   const { branding } = useTenantBranding();
-  // Same choice as before: the dark-background logo when the brand's on-primary colour is white.
-  const headerLogo =
-    String(branding?.onPrimaryColor || "").toLowerCase() === "#ffffff"
-      ? branding?.logoDarkUrl || branding?.logoUrl
-      : branding?.logoUrl || branding?.logoDarkUrl;
+  // The top bar is a light surface, so the standard logo comes first (the dark-background
+  // variant only when it is the only one).
+  const headerLogo = branding?.logoUrl || branding?.logoDarkUrl;
   const portalTitle = branding?.portalTitle;
   const organisationName = getRememberedOrganisation()?.name || "";
 
   const { badge } = useNotifications();
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useMobileNavOpen();
+  // Below 640px the member search is behind a button and opens over the top bar.
+  const narrow = useMediaQuery(NARROW_TOPBAR_QUERY);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const showSearch = !narrow || searchOpen;
+  useEffect(() => {
+    if (!narrow || !searchOpen) return;
+    const input = document.querySelector(".app-top-nav__search input");
+    if (input) input.focus();
+  }, [narrow, searchOpen]);
 
   // Read directly from localStorage as requested
   const userDataRaw = localStorage.getItem("userData");
@@ -125,7 +132,19 @@ function Header() {
   return (
     // `.ps-ui` scopes the UI kit's Tailwind utilities; it is styled through its child.
     <header className="ps-ui" style={{ flex: "none", position: "relative", zIndex: 30 }}>
-      <div className="tw-flex tw-h-topbar tw-w-full tw-items-center tw-gap-3 tw-bg-shell-top tw-font-shell tw-pl-3 tw-pr-4 tw-text-sm tw-text-shell-fg">
+      <div className="tw-flex tw-h-topbar tw-w-full tw-items-center tw-gap-3 tw-border-b tw-border-border tw-bg-surface tw-pl-3 tw-pr-4 tw-font-sans tw-text-ps-base tw-text-foreground">
+        <Button
+          id="ps-nav-btn"
+          variant="ghost"
+          size="icon"
+          className="tw-flex-none min-[901px]:tw-hidden"
+          aria-label="Open navigation"
+          aria-controls="ps-sidenav"
+          aria-expanded={mobileNavOpen}
+          onClick={() => setMobileNavOpen((o) => !o)}
+        >
+          <MenuIcon aria-hidden="true" />
+        </Button>
         <AppLauncher />
         <div className="tw-flex tw-min-w-0 tw-flex-[0_1_auto] tw-items-center tw-gap-2.5 tw-overflow-hidden">
           {headerLogo ? (
@@ -135,28 +154,69 @@ function Header() {
           ) : (
             <span
               aria-hidden="true"
-              className="tw-grid tw-size-8 tw-flex-none tw-place-items-center tw-rounded-lg tw-border tw-border-white/45 tw-bg-shell-chip tw-text-[13px] tw-font-bold tw-tracking-[0.02em]"
+              className="tw-grid tw-size-8 tw-flex-none tw-place-items-center tw-rounded-menu tw-bg-brand tw-text-ps-sm tw-font-bold tw-text-brand-fg"
             >
               {initialsOf(brandTitle) || "PS"}
             </span>
           )}
           {brandTitle ? (
             <span className="tw-flex tw-min-w-0 tw-flex-col tw-leading-[1.15]">
-              <span className="tw-max-w-[240px] tw-truncate tw-text-[15px] tw-font-bold">{brandTitle}</span>
-              {showOrgLine ? <span className="tw-max-w-[240px] tw-truncate tw-text-xs tw-text-shell-fg-3">{organisationName}</span> : null}
+              <span className="tw-max-w-[240px] tw-truncate tw-font-semibold">{brandTitle}</span>
+              {showOrgLine ? (
+                <span className="tw-max-w-[240px] tw-truncate tw-text-ps-xs tw-text-foreground-3 max-[900px]:tw-hidden">{organisationName}</span>
+              ) : null}
             </span>
           ) : null}
         </div>
-        <span className="tw-h-6 tw-w-px tw-flex-none tw-bg-shell-line" aria-hidden="true" />
-        {/* Member search is still Ant Design (AutoComplete); App.css .app-top-nav__search styles it. */}
-        <div className="app-top-nav__search tw-relative tw-mx-auto tw-min-w-[200px] tw-max-w-[560px] tw-flex-1" role="search">
-          <MemberSearch headerStyle={true} showStatus={false} />
-        </div>
+        <span className="tw-h-6 tw-w-px tw-flex-none tw-bg-border max-[900px]:tw-hidden" aria-hidden="true" />
+        {/* Member search is still Ant Design (AutoComplete, shared with ~20 forms; Phase 3).
+            App.css .app-top-nav__search gives it the Refined look here. */}
+        {showSearch ? (
+          <div
+            className={cn(
+              "app-top-nav__search tw-relative tw-mx-auto tw-min-w-[200px] tw-max-w-[560px] tw-flex-1",
+              narrow && "tw-absolute tw-inset-x-2 tw-top-2.5 tw-z-10 tw-mx-0 tw-flex tw-w-auto tw-max-w-none tw-items-center tw-gap-1 tw-bg-surface"
+            )}
+            role="search"
+          >
+            <div className="tw-min-w-0 tw-flex-1">
+              <MemberSearch headerStyle={true} showStatus={false} />
+            </div>
+            {narrow ? (
+              <Button variant="ghost" size="icon" className="tw-flex-none" aria-label="Close search" onClick={() => setSearchOpen(false)}>
+                <XIcon aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="tw-ml-auto tw-flex tw-flex-none tw-items-center tw-gap-1">
-          {/* Notifications and account panels are still Ant Design popovers (their content is). */}
-          <Popover
-            content={
+          {narrow ? (
+            <Button variant="ghost" size="icon" aria-label="Search members" onClick={() => setSearchOpen(true)}>
+              <SearchIcon aria-hidden="true" />
+            </Button>
+          ) : null}
+          <Popover open={notificationOpen} onOpenChange={setNotificationOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="tw-relative"
+                aria-label={badge ? `Notifications, ${badge} unread` : "Notifications"}
+                title="Notifications"
+              >
+                <BellIcon aria-hidden="true" />
+                <CountBadge count={badge} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              role="dialog"
+              aria-label="Notifications"
+              tabIndex={-1}
+              onOpenAutoFocus={focusPanel}
+              className="tw-w-[400px] tw-max-w-[calc(100vw-24px)] tw-overflow-hidden tw-p-0"
+            >
               <NotificationPopover
                 isOpen={notificationOpen}
                 onNavigateToAll={() => {
@@ -165,50 +225,31 @@ function Header() {
                 }}
                 onClose={() => setNotificationOpen(false)}
               />
-            }
-            trigger="click"
-            placement="bottomRight"
-            open={notificationOpen}
-            onOpenChange={(open) => setNotificationOpen(open)}
-            styles={{ body: { padding: 0 } }}
-          >
-            <Button
-              variant="shell"
-              size="icon"
-              className="tw-relative"
-              aria-label={badge ? `Notifications, ${badge} unread` : "Notifications"}
-              aria-expanded={notificationOpen}
-              title="Notifications"
-            >
-              <BellIcon aria-hidden="true" />
-              <CountBadge count={badge} />
-            </Button>
+            </PopoverContent>
           </Popover>
 
-          <Popover
-            content={
-              <UserProfilePopover
-                onLogout={logout}
-                onClose={() => setProfileOpen(false)}
-              />
-            }
-            trigger="click"
-            open={profileOpen}
-            onOpenChange={(open) => setProfileOpen(open)}
-            placement="bottomRight"
-            styles={{ body: { padding: 0 } }}
-          >
-            <Button
-              variant="shell"
-              size="icon"
-              aria-label={displayName ? `Account: ${displayName}` : "Account"}
-              aria-expanded={profileOpen}
-              title="Account and sign out"
+          <Popover open={profileOpen} onOpenChange={setProfileOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="tw-rounded-full"
+                aria-label={displayName ? `Account: ${displayName}` : "Account"}
+                title="Account and sign out"
+              >
+                <Avatar initials={userInitials} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              role="dialog"
+              aria-label="Account"
+              tabIndex={-1}
+              onOpenAutoFocus={focusPanel}
+              className="tw-w-[300px] tw-max-w-[calc(100vw-24px)] tw-overflow-hidden tw-p-0"
             >
-              <span className="tw-grid tw-size-8 tw-place-items-center tw-rounded-full tw-border tw-border-white/45 tw-bg-shell-chip tw-text-xs tw-font-semibold tw-text-shell-fg">
-                {userInitials}
-              </span>
-            </Button>
+              <UserProfilePopover onLogout={logout} onClose={() => setProfileOpen(false)} />
+            </PopoverContent>
           </Popover>
         </div>
       </div>

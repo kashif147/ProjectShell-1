@@ -684,16 +684,16 @@ body {
   width: 100% !important;
 }
 
+/* Top-bar member search (still an antd AutoComplete): Refined Enterprise search field -
+   36px, 6px radius, quiet fill at rest, brand ring on focus. Tokens: src/ui/styles/tokens.css. */
 .app-top-nav__search .ant-input-affix-wrapper {
   align-items: center;
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1px solid rgba(255, 255, 255, 0.68) !important;
-  border-radius: 3px !important;
-  box-shadow:
-    0 8px 18px color-mix(in srgb, var(--app-brand-primary) 16%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  height: 36px !important;
-  padding: 0 12px !important;
+  background: var(--ps-surface-2) !important;
+  border: 1px solid var(--ps-line-control) !important;
+  border-radius: var(--ps-radius-control) !important;
+  box-shadow: none !important;
+  height: var(--ps-control-h) !important;
+  padding: 0 10px !important;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
@@ -707,36 +707,40 @@ body {
   box-shadow: none !important;
 }
 
-.app-top-nav__search .ant-input-affix-wrapper:hover,
-.app-top-nav__search .ant-input-affix-wrapper-focused {
-  background: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.92) !important;
-  box-shadow:
-    0 10px 22px color-mix(in srgb, var(--app-brand-primary) 20%, transparent),
-    0 0 0 3px rgba(255, 255, 255, 0.16) !important;
+.app-top-nav__search .ant-input-affix-wrapper:hover {
+  border-color: var(--ps-text-3) !important;
+}
+
+.app-top-nav__search .ant-input-affix-wrapper-focused,
+.app-top-nav__search .ant-input-affix-wrapper-focused:hover {
+  background: var(--ps-surface) !important;
+  border-color: var(--ps-brand-strong) !important;
+  box-shadow: 0 0 0 3px var(--ps-brand-soft) !important;
 }
 
 .app-top-nav__search .ant-input-affix-wrapper .ant-input {
-  color: #203040;
-  font-size: 13px !important;
-  font-weight: 500;
-  line-height: 34px !important;
+  background: transparent !important;
+  color: var(--ps-text);
+  font-family: var(--ps-font);
+  font-size: var(--ps-fs-base) !important;
+  font-weight: 400;
+  line-height: calc(var(--ps-control-h) - 2px) !important;
 }
 
 .app-top-nav__search .ant-input-affix-wrapper .ant-input::placeholder {
-  color: #6a7b90;
-  font-weight: 500;
+  color: var(--ps-text-3);
+  font-weight: 400;
 }
 
 .app-top-nav__search .ant-input-prefix {
-  color: #6a7b90;
-  margin-inline-end: 10px;
+  color: var(--ps-text-3);
+  margin-inline-end: 8px;
 }
 
 .app-top-nav__search .ant-input-suffix .ant-btn {
   background: transparent !important;
   border: 0 !important;
-  color: #66788d !important;
+  color: var(--ps-text-3) !important;
   box-shadow: none !important;
 }
 

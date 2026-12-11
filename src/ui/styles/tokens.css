@@ -72,35 +72,21 @@
   --ps-info: #1b5bb8;
   --ps-info-bg: #e7effb;
 
-  /* Brand (tenant). -strong is darkened so brand text and indicators stay readable on light
-     surfaces whatever colour a tenant picks. Brand is for primary actions, active states and focus
-     only; -soft is for selected rows. */
+  /* Brand (tenant). Brand is for primary actions, active states and focus only; -soft marks
+     selected items. --brand-strong / --brand-focus are computed by applyTenantBranding so brand text
+     stays >= 4.5:1 on white whatever colour a tenant picks; the color-mix values are fallbacks. */
   --ps-brand: var(--app-brand-primary, #215e97);
-  --ps-brand-strong: color-mix(in srgb, var(--ps-brand) 78%, #000000);
+  --ps-brand-strong: var(--brand-strong, color-mix(in srgb, var(--ps-brand) 78%, #000000));
   --ps-brand-soft: color-mix(in srgb, var(--ps-brand) 12%, #ffffff);
+  --ps-brand-softer: color-mix(in srgb, var(--ps-brand) 6%, #ffffff);
+  --ps-brand-line: color-mix(in srgb, var(--ps-brand) 35%, #ffffff);
   --ps-brand-fg: var(--brand-on-primary, #ffffff);
-  --ps-ring: var(--ps-brand-strong);
+  --ps-ring: var(--brand-focus, var(--ps-brand-strong));
 
-  /* ---- Shell (Concept A layout, classic CRM look - owner, 2026-12-10) ----
-     The shell keeps its current look (brand gradient, dark side nav, Roboto) until changed. */
+  /* ---- Shell (Concept A layout, Refined Enterprise look) ---- */
   --ps-top: 56px;
   --ps-nav-w: 256px;
   --ps-rail-w: 64px;
-  --ps-shell-font: var(--font-family, "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif);
-  --ps-shell-shadow-pop: 0 1px 2px rgba(17, 24, 39, 0.06), 0 8px 24px rgba(17, 24, 39, 0.12);
-  --ps-shell-top-bg: var(--app-shell-gradient, linear-gradient(135deg, var(--ps-brand), var(--ps-brand)));
-  --ps-shell-nav-bg: var(--app-sidebar-gradient, linear-gradient(180deg, var(--app-brand-primary, #215e97) 0%, #123c63 100%));
-  --ps-shell-nav-edge: color-mix(in srgb, var(--app-brand-primary, #215e97) 34%, #ffffff);
-  --ps-shell-fg: var(--brand-on-primary, #ffffff);
-  --ps-shell-fg-2: rgba(255, 255, 255, 0.86);
-  --ps-shell-fg-3: rgba(255, 255, 255, 0.66);
-  --ps-shell-hover: rgba(255, 255, 255, 0.1);
-  --ps-shell-line: rgba(255, 255, 255, 0.2);
-  --ps-shell-chip: rgba(255, 255, 255, 0.16);
-  --ps-shell-selected: var(--app-selected-bg, var(--theme-color-surface, #eef2f6));
-  --ps-shell-selected-fg: var(--primary-color, var(--ps-brand));
-  --ps-shell-selected-line: var(--app-selected-border, color-mix(in srgb, var(--theme-color-secondary, #475569) 20%, transparent));
-  --ps-launcher-bg: linear-gradient(135deg, var(--theme-muted-bg, #f1f5f9) 0%, #e2e8f0 100%);
 }
 
 /* ---- Compact Productivity: density layer (tables) ---- */
