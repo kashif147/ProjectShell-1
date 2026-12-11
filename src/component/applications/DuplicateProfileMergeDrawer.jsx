@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Checkbox, Drawer, Radio, Spin, Tag, Typography, message } from "antd";
+import { Button, Checkbox, Drawer, Radio, Spin, Tag, Typography } from "antd";
+import { message } from "../../ui/feedback";
 import { MergeCellsOutlined } from "@ant-design/icons";
 import { useSelector } from "react-redux";
 import axios from "axios";

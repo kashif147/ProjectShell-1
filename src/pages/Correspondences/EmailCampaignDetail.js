@@ -8,8 +8,8 @@ import {
   Space,
   Table,
   Tag,
-  message,
 } from "antd";
+import { message } from "../../ui/feedback";
 import axios from "axios";
 import dayjs from "dayjs";
 import { useSearchParams } from "react-router-dom";

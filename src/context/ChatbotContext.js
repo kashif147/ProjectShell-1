@@ -14,8 +14,8 @@ import {
   Avatar,
   Space,
   Spin,
-  message,
 } from "antd";
+import { message } from "../ui/feedback";
 import {
   RobotOutlined,
   SendOutlined,

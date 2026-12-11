@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { Row, Col, message, Alert } from "antd";
+import { Row, Col, Alert } from "antd";
+import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import MyDrawer from "../common/MyDrawer";
 import MyInput from "../common/MyInput";

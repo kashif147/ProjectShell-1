@@ -8,8 +8,8 @@ import {
   Switch,
   Button,
   Space,
-  message,
 } from "antd";
+import { message } from "../../../ui/feedback";
 import { useAuthorization } from "../../../context/AuthorizationContext";
 import "../../../styles/PermissionManagement.css";
 import MyAlert from "../../../component/common/MyAlert";

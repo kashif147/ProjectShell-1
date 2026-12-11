@@ -4,7 +4,6 @@ import {
   Checkbox,
   Button,
   Space,
-  message,
   Card,
   Row,
   Col,
@@ -16,6 +15,7 @@ import {
   Tooltip,
   Drawer,
 } from "antd";
+import { message } from "../../../ui/feedback";
 import { SearchOutlined, QuestionCircleOutlined, SettingOutlined } from "@ant-design/icons";
 import { FaRegCircleQuestion } from "react-icons/fa6";
 import { getUnifiedPaginationConfig } from "../../../component/common/UnifiedPagination";

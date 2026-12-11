@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Card, Button, Space, Row, Col, message, Tag, Divider } from "antd";
+import { Card, Button, Space, Row, Col, Tag, Divider } from "antd";
+import { message } from "../../ui/feedback";
 import {
   PlusOutlined,
   DollarOutlined,

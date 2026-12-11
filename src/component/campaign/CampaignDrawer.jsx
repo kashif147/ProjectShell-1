@@ -10,8 +10,8 @@ import {
   Space,
   Typography,
   Divider,
-  message,
 } from "antd";
+import { message } from "../../ui/feedback";
 import axios from "axios";
 import dayjs from "dayjs";
 import { communicationServicePath } from "../../utils/communicationServiceUrl";

@@ -7,9 +7,9 @@ import {
   Select,
   Table,
   Space,
-  message,
   Switch,
 } from "antd";
+import { message } from "../../ui/feedback";
 import { ReloadOutlined } from "@ant-design/icons";
 import reportService from "../../features/shared/services/reportService";
 import "../../features/reports/cancelled-members/CancelledMembersReport.css";

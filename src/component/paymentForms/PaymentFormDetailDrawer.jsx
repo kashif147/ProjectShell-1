@@ -6,7 +6,6 @@ import {
   Upload,
   Input,
   Form,
-  message,
   Select,
   DatePicker,
   Checkbox,
@@ -17,6 +16,7 @@ import {
   Popconfirm,
   Radio,
 } from "antd";
+import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import {
   getPaymentForm,

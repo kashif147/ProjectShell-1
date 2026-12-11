@@ -5,7 +5,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Alert, Col, Row, Table, Tag, message } from "antd";
+import { Alert, Col, Row, Table, Tag } from "antd";
+import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import axios from "axios";
 import MyDrawer from "../common/MyDrawer";

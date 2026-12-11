@@ -11,11 +11,11 @@ import {
   Alert,
   Input,
   Space,
-  message,
   Spin,
   Modal,
   Popconfirm,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   MdCloudDownload,
   MdCloudUpload,

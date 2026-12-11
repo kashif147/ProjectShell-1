@@ -18,9 +18,9 @@ import {
   Card,
   Typography,
   Divider,
-  message,
   Button,
 } from "antd";
+import { message } from "../../ui/feedback";
 import * as XLSX from "xlsx";
 import dayjs from "dayjs";
 import { ExcelContext } from "../../context/ExcelContext";

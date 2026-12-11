@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Table, Tag, message } from "antd";
+import { Table, Tag } from "antd";
+import { message } from "../../ui/feedback";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import dayjs from "dayjs";

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { AutoComplete, Input, Button, message, Spin } from "antd";
+import { AutoComplete, Input, Button, Spin } from "antd";
+import { message } from "../../ui/feedback";
 import { SearchOutlined, LoadingOutlined, UserAddOutlined } from "@ant-design/icons";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";

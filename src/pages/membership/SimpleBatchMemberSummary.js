@@ -7,13 +7,13 @@ import {
   Button,
   Tabs,
   Table,
-  message,
   Tag,
   Space,
   Card,
   Input as AntInput,
   Spin,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   FileExcelOutlined,
   DownloadOutlined,

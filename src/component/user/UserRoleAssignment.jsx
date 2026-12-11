@@ -4,7 +4,6 @@ import {
   Checkbox,
   Button,
   Space,
-  message,
   Card,
   Row,
   Col,
@@ -15,6 +14,7 @@ import {
   Avatar,
   Tooltip,
 } from "antd";
+import { message } from "../../ui/feedback";
 // import { MyAlert } from "../../utils/Alert";
 import MyAlert from "../common/MyAlert";
 import { SearchOutlined, UserOutlined } from "@ant-design/icons";

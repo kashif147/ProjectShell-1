@@ -3,12 +3,12 @@ import {
   Dropdown,
   Button,
   Spin,
-  message,
   Popconfirm,
   Modal,
   Input,
   Divider,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   SettingOutlined,
   StarOutlined,

@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import { Alert, Spin } from "antd";
-import { message } from "antd";
+import { message } from "../../ui/feedback";
 import { useAuthorization } from "../../context/AuthorizationContext";
 import { useSelector } from "react-redux";
 import { useFilters } from "../../context/FilterContext";

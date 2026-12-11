@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Card, List, Typography, Button, Spin, message } from "antd";
+import { Card, List, Typography, Button, Spin } from "antd";
+import { message } from "../../ui/feedback";
 import { BellOutlined } from "@ant-design/icons";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";

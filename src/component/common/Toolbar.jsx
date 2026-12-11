@@ -70,7 +70,7 @@ import {
   markScreenChanged,
   resetScreenChanged,
 } from "../../features/views/ScreenFilterChangSlice";
-import { message } from "antd";
+import { message } from "../../ui/feedback";
 import { formatMembershipMovementLabel } from "../../utils/membershipMovementLabels";
 import {
   buildTemplateMetaWithVisibleFilters,

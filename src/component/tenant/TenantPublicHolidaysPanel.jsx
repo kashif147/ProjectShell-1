@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-import { Button, Col, Row, Table, Switch, message } from "antd";
+import { Button, Col, Row, Table, Switch } from "antd";
+import { message } from "../../ui/feedback";
 import { PlusOutlined, DeleteOutlined } from "@ant-design/icons";
 import CustomSelect from "../common/CustomSelect";
 import MyInput from "../common/MyInput";

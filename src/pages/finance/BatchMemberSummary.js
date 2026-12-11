@@ -5,7 +5,6 @@ import {
   Button,
   Tabs,
   Table,
-  message,
   Tag,
   Space,
   Card,
@@ -16,6 +15,7 @@ import {
   Modal,
   Tooltip,
 } from "antd";
+import { message } from "../../ui/feedback";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import axios from "axios";

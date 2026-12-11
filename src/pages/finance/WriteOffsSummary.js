@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Alert, Input, Modal, message, Space, Spin } from "antd";
+import { Alert, Input, Modal, Space, Spin } from "antd";
+import { message } from "../../ui/feedback";
 import { useLocation, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import TableComponent from "../../component/common/TableComponent";

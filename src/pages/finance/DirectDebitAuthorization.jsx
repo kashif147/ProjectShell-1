@@ -4,7 +4,7 @@ import { useTableColumns } from "../../context/TableColumnsContext ";
 import { filterPaymentForms } from "../../api/paymentFormApi";
 import PaymentFormDetailDrawer from "../../component/paymentForms/PaymentFormDetailDrawer";
 import { formatIbanDisplay } from "../../utils/iban";
-import { message } from "antd";
+import { message } from "../../ui/feedback";
 
 const DirectDebitAuthorization = () => {
   const { columns } = useTableColumns();

@@ -11,10 +11,10 @@ import {
   TimePicker,
   Input,
   Upload,
-  message,
   Tooltip,
   Modal,
 } from "antd";
+import { message } from "../../ui/feedback";
 import { EnvironmentOutlined, InfoCircleOutlined, UploadOutlined, LoadingOutlined } from "@ant-design/icons";
 import ImgCrop from "antd-img-crop";
 import ReactQuill from "react-quill-new";

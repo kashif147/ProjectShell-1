@@ -9,8 +9,8 @@ import {
   Button,
   Space,
   Spin,
-  message,
 } from "antd";
+import { message } from "../../../ui/feedback";
 import { FilePdfOutlined, FileExcelOutlined, ReloadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import "ag-grid-community/styles/ag-grid.css";

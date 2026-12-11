@@ -6,7 +6,8 @@ import React, { useEffect, useRef } from "react";
 import AuthProvider from "./pages/auth/AuthProvider";
 import { ChatbotProvider } from "./context/ChatbotContext";
 import { FCMProvider } from "./context/FCMContext";
-import { App as AntApp, notification } from "antd";
+import { App as AntApp } from "antd";
+import { AppToaster } from "./ui/components/toaster";
 import { ConfigProvider, theme as antdTheme } from "antd";
 import { useSelector, useDispatch } from "react-redux";
 import { getAllLookups } from "./features/LookupsSlice";
@@ -102,7 +103,6 @@ function BrandedAntTheme({ children }) {
 
 function App() {
   const dispatch = useDispatch();
-  const [api, contextHolder] = notification.useNotification();
   const bootstrapRef = useRef({ lookups: false, hierarchical: false, tenantId: null });
   // Phase A / A12: the signed-in session's tenant (token claim). Tenant-keyed metadata is reloaded
   // when it changes, and other tenants' cached entries are dropped.
@@ -116,12 +116,6 @@ function App() {
   const { lookups, lookupsloading: lookupsLoading } = useSelector(
     (state) => state.lookups,
   );
-
-  // Make AntD notification globally available for MyAlert.js
-  notification.success = api.success;
-  notification.error = api.error;
-  notification.info = api.info;
-  notification.warning = api.warning;
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -181,7 +175,7 @@ function App() {
 
   return (
     <AntApp>
-      {contextHolder}
+      <AppToaster />
       <AuthProvider>
         <FCMProvider>
           <NotificationProvider>

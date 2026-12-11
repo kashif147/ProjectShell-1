@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Button, Dropdown, message } from "antd";
+import { Button, Dropdown } from "antd";
+import { message } from "../../ui/feedback";
 import {
   FileExcelOutlined,
   FilePdfOutlined,

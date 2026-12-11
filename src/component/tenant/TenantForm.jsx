@@ -9,8 +9,8 @@ import {
   ConfigProvider,
   Divider,
   Switch,
-  message,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   isBankSectionComplete,
   isBicFieldComplete,

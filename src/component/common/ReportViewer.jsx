@@ -5,7 +5,6 @@ import {
   Space,
   Typography,
   Spin,
-  message,
   Drawer,
   Row,
   Col,
@@ -13,6 +12,7 @@ import {
   Tooltip,
   Badge,
 } from "antd";
+import { message } from "../../ui/feedback";
 import {
   FilePdfOutlined,
   FileExcelOutlined,

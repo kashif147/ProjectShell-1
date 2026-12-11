@@ -3,13 +3,13 @@ import {
   Card,
   Button,
   Space,
-  message,
   Table,
   Tag,
   Tooltip,
   Modal,
   Divider,
 } from "antd";
+import { message } from "../../ui/feedback";
 import MyAlert from "../../component/common/MyAlert";
 import MyTable from "../../component/common/MyTable";
 import ProductDrawer from "./components/PricingForm";

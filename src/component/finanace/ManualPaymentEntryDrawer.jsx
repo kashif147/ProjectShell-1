@@ -1,5 +1,6 @@
 import { useState, useContext, useEffect } from "react";
-import { Form, Row, Col, Typography, Drawer, Button, message } from "antd";
+import { Form, Row, Col, Typography, Drawer, Button } from "antd";
+import { message } from "../../ui/feedback";
 import axios from "axios";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
 import "../../styles/CreateBatchPayment.css";

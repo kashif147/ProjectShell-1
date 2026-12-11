@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { message, Spin } from "antd";
+import { Spin } from "antd";
+import { message } from "../../ui/feedback";
 import { useSelector } from "react-redux";
 import TableComponent from "../../component/common/TableComponent";
 import { useFilters } from "../../context/FilterContext";
