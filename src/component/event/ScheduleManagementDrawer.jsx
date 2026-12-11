@@ -8,8 +8,8 @@ import {
     TimePicker,
     Input,
     Checkbox,
-    Modal,
 } from 'antd';
+import { dialog } from "../../ui/dialogs";
 import { EnvironmentOutlined, PlusOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons';
 import MyDrawer from '../common/MyDrawer';
 import MyDatePicker1 from '../common/MyDatePicker1';
@@ -48,7 +48,7 @@ const ScheduleManagementDrawer = ({
     const handleMultipleDayEventCheckboxChange = (e) => {
         const checked = e.target.checked;
         if (!checked && (scheduleData?.length || 0) > 1) {
-            Modal.confirm({
+            dialog.confirm({
                 title: 'Remove additional days?',
                 content: 'Days other than Day 1 will be removed. Are you sure?',
                 okText: 'Yes, remove',

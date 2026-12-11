@@ -20,9 +20,9 @@ import {
   Divider,
   Checkbox,
   Button,
-  Modal,
   Spin,
 } from "antd";
+import { dialog } from "../ui/dialogs";
 import { SearchOutlined } from "@ant-design/icons";
 import {
   Map,
@@ -771,7 +771,7 @@ const Configuration = () => {
 
       // ✅ If refreshData flag is true, dispatch getAllLookups
       if (refreshData) {
-        Modal.destroyAll();
+        dialog.destroyAll();
         console.log("Refreshing data after delete...");
         await dispatch(getAllLookups()); // Assuming dispatch is available
       }
@@ -805,13 +805,13 @@ const Configuration = () => {
       );
 
       // ✅ Also close modals on error
-      Modal.destroyAll();
+      dialog.destroyAll();
 
       return null;
     } finally {
       setButtonLoading((prev) => ({ ...prev, delete: false }));
       // ✅ Ensure modal is always destroyed (double safety)
-      setTimeout(() => Modal.destroyAll(), 100);
+      setTimeout(() => dialog.destroyAll(), 100);
     }
   };
 

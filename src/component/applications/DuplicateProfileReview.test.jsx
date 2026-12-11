@@ -1,9 +1,9 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
-import { Modal } from "antd";
 import DuplicateProfileReview from "./DuplicateProfileReview";
 import { AppToaster } from "../../ui/components/toaster";
+import { dialog } from "../../ui/dialogs";
 import { APPLICATION_DUPLICATE_REVIEW_LOCKED_MESSAGE } from "../../utils/duplicateReviewApproval";
 
 jest.mock("axios");
@@ -170,21 +170,21 @@ describe("DuplicateProfileReview", () => {
     };
 
     afterEach(() => {
-      Modal.destroyAll();
+      act(() => dialog.destroyAll());
     });
 
     const clickCreateNewAndConfirm = async () => {
-      Modal.destroyAll();
+      act(() => dialog.destroyAll());
       await waitFor(() =>
-        expect(document.querySelectorAll(".ant-modal-confirm").length).toBe(0),
+        expect(screen.queryAllByRole("alertdialog", { hidden: true })).toHaveLength(0),
+      );
+      // The previous decision must have finished (the button ignores clicks while it is busy).
+      await waitFor(() =>
+        expect(document.querySelector(".duplicate-review-create-new-btn")).not.toHaveClass("ant-btn-loading"),
       );
       fireEvent.click(document.querySelector(".duplicate-review-create-new-btn"));
-      let ok;
-      await waitFor(() => {
-        ok = document.querySelector(".ant-modal-confirm .ant-modal-confirm-btns .ant-btn-primary");
-        expect(ok).toBeTruthy();
-      });
-      fireEvent.click(ok);
+      const confirm = await screen.findByRole("alertdialog");
+      fireEvent.click(within(confirm).getByRole("button", { name: "Create New Profile" }));
     };
 
     const conflict = (code, status = 409) =>

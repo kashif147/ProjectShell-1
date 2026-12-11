@@ -12,8 +12,8 @@ import {
   Input,
   Upload,
   Tooltip,
-  Modal,
 } from "antd";
+import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import { EnvironmentOutlined, InfoCircleOutlined, UploadOutlined, LoadingOutlined } from "@ant-design/icons";
 import ImgCrop from "antd-img-crop";
@@ -195,7 +195,7 @@ const TIMEZONE_OPTIONS = (() => {
 function promptScheduleChangeReason() {
   return new Promise((resolve) => {
     let text = "";
-    Modal.confirm({
+    dialog.confirm({
       title: "Reason for this schedule change",
       content: (
         <Input.TextArea

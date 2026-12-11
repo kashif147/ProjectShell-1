@@ -10,6 +10,7 @@ import {
   Select,
   Input,
 } from "antd";
+import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import {
   MailOutlined,
@@ -836,7 +837,7 @@ function resolveSendGapLetterDefault({ data, selectedMember, categoryData }) {
 
 function confirmReducedRateMembershipCategoryModal() {
   return new Promise((resolve) => {
-    Modal.confirm({
+    dialog.confirm({
       title: "Membership Category Confirmation",
       content:
         "You have selected a reduced-rate membership category. Please ensure you meet the eligibility criteria, as this category may provide different benefits and entitlements than a full membership.\n\nAre you sure you want to continue?",

@@ -56,6 +56,7 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | Radix versions are pinned exactly, one copy of each internal | `npm ls @radix-ui/react-dismissable-layer` (and `-focus-scope`, `-popper`, `-presence`, `-portal`) must show one version. Two copies break nested Escape / outside-click handling. Pick new Radix packages at the version that matches. |
 | Reduced motion is per element, never global | Each moving kit class carries `motion-reduce:tw-animate-none` / `tw-transition-none` (enforced by `src/ui/styles/reducedMotion.guard.test.js`). No blanket rules over `.ps-ui` descendants (#86). |
 | Tests that assert toast text render `<AppToaster />` | Toasts only appear through the app-level toaster, as in `App.js`. |
+| Confirmations use `dialog.confirm` from `src/ui/dialogs.jsx`, not `Modal.confirm` | Same options and handle (`update`, `destroy`). It mounts its own root, so no host is needed. Find dialogs in tests by role (`alertdialog`), not antd class names. Closing is immediate (no exit animation), so a test that relied on antd's close delay must wait for the real condition. |
 | Radix: Jest mapping in `package.json` | CRA's Jest 27 can't read package `exports`; `@radix-ui/primitive/is-development` is mapped explicitly. Add a mapping if a new Radix package fails the same way. |
 | New kit components: hand-ported shadcn/ui, JavaScript, relative imports, `cn()` from `src/ui/lib/cn.js` | No TypeScript or path aliases (CRA). |
 
@@ -69,6 +70,8 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | `CountBadge` | `src/ui/components/count-badge.jsx` | notifications bell |
 | `Avatar`, `initialsOf` | `src/ui/components/avatar.jsx` | top bar, account panel |
 | `AppToaster` + `message` / `notification` adapter (Sonner) | `src/ui/components/toaster.jsx`, `src/ui/feedback.js` | whole app (mounted once in `App.js`) |
+| `AlertDialog` (Refined modal: tone icon, title, description, close; footer Cancel then primary; S/M/L) | `src/ui/components/alert-dialog.jsx` | confirmation dialogs |
+| `dialog.confirm` / `dialog.info` / `dialog.destroyAll` adapter (Ant Design `Modal.confirm` API) | `src/ui/dialogs.jsx` | 13 files incl. `MyConfirm` and the unsaved-changes guard |
 
 ## Increments
 
@@ -77,7 +80,9 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | 0 | Foundation | Tailwind wiring, tokens, Inter, kit base; shell ported (old look) | - | header `Badge` | 179 tests, build, browser | #84 merged `2c120e9`, DEV verified |
 | 1 | Shell | Top bar, launcher, side nav, rail, mobile drawer; notification panel + `NotificationRow` (also used by the notifications page); account panel; top-bar search restyled | Concept A in Refined look | `List`, `Typography`, `Button`, `Avatar`, `Divider`, `Popover` + 6 icons in 4 files; `UserProfilePopover.css` deleted | 13 parity tests written against the antd panels first, green before and after; contrast + logo tests; 368 tests; build; browser at 1920/768/400 incl. keyboard focus and Escape; stubbed notification rows in panel and page | #85 merged `825e77f`; DEV verified 2026-12-11 (logo, tenant colour, nav, favourites, recents, launcher, panels, record/applications/dashboard pages). **Closed** |
 | 1a | Shell fix | Member search list off-screen with OS "Reduce motion" on (blanket `.ps-ui *` reduced-motion rule broke antd popup alignment; live since #84). Rule removed; kit uses `motion-reduce:` variants; guard test | - | - | guard test fails on the old CSS; local check with Reduce motion on + stub search | #86 merged `037a896`; DEV verified 2026-12-11 with Reduce motion on (top-bar search list under the box, result opens the right record; same search inside the credit-note drawer; launcher animation off). Reduce motion off not browser-tested: no reduced-motion rule applies then, so behaviour is as before #84. **Closed; Phase 1 closed** |
-| 2a | Phase 2: toasts | All `message` / `notification` callers (94 files, plus `MyAlert`) move to `src/ui/feedback.js`, an antd-compatible adapter on Sonner, shown by `<AppToaster />` in `App.js`. Messages top-centre, notifications top-right with close, both below the top bar. `App.js` notification mutation during render removed | Refined notices (8px radius, border, overlay shadow, Lucide tone icons) | `message`, `notification` (0 imports left), `notification.useNotification` | 9 parity tests written against antd first (durations in seconds, 0 = open, `loading` 3s default, `key` replaces in place, `destroy(key)`/`destroy()`, hide function, several at once, config objects, close, `MyAlert`), green on antd then on the kit; 5 kit tests (positions, close buttons, callbacks, icon switch, live region); reduced-motion guard (every moving `tw-` class needs a `motion-reduce:` pair; Sonner CSS scoped and motion-off under Reduce motion); 487 tests; build; browser with Reduce motion on | `feat/phase2-overlays` |
+| 2a | Phase 2: toasts | All `message` / `notification` callers (94 files, plus `MyAlert`) move to `src/ui/feedback.js`, an antd-compatible adapter on Sonner, shown by `<AppToaster />` in `App.js`. Messages top-centre, notifications top-right with close, both below the top bar. `App.js` notification mutation during render removed | Refined notices (8px radius, border, overlay shadow, Lucide tone icons) | `message`, `notification` (0 imports left), `notification.useNotification` | 9 parity tests written against antd first (durations in seconds, 0 = open, `loading` 3s default, `key` replaces in place, `destroy(key)`/`destroy()`, hide function, several at once, config objects, close, `MyAlert`), green on antd then on the kit; 5 kit tests (positions, close buttons, callbacks, icon switch, live region); reduced-motion guard (every moving `tw-` class needs a `motion-reduce:` pair; Sonner CSS scoped and motion-off under Reduce motion); 487 tests; build; browser with Reduce motion on | #87 merged `d74b517`; DEV verified 2026-12-11 with Reduce motion on, read-only triggers only (success: bookmark-field refresh; warning: empty AI filter; error: empty view name; warning notification with close: empty Add Permission form, closed without saving). All below the top bar (top 64px vs 56px bar), clear of search, bell and drawer/modal buttons; close removes the toast and leaves the drawer open; motion off. Info, loading and in-place update have no read-only trigger on DEV, so they were checked in headless Chrome against the shipped adapter with Reduce motion emulated off and on (see Known test coverage gaps). **Closed** |
+
+| 2b | Phase 2: confirmation dialogs | `Modal.confirm` (21 calls in 13 files, including `MyConfirm` with its 19 callers), `Modal.info` (1) and the unsaved-changes guard (`UnsavedFormContext`) move to `dialog.confirm` / `dialog.info` on the kit `AlertDialog`; `Modal.destroyAll` in `Configuration.js` and `MyConfirm` to `dialog.destroyAll`. Call sites change `Modal.` to `dialog.` only. `HeaderDetails` (two confirms with an antd DatePicker, `modalRef.update`, a confirm nested in one, `Modal.destroyAll`) stays on antd until modals (2e) | Refined modal: tone icon (danger for `okType: "danger"` / `okButtonProps.danger`), 18px title, description, close button, footer on surface-2 with Cancel then primary, 400/560/720 widths, 12px radius; below 600px no icon and stacked buttons (primary first). All centred: `MyConfirm`'s bottom placement and the custom confirm classes no longer apply; the batch-delete message is left-aligned (was justified) | `Modal.confirm` / `Modal.info` in 13 files (3 left in `HeaderDetails`) | 17 parity tests written against antd first, green on both (focus on OK so Enter confirms, `autoFocusButton: null`, sync/async `onOk`, rejection keeps it open, repeat clicks ignored, Cancel / Escape / close call `onCancel` once, outside click ignored, Cancel while pending, `update` object/function, `destroy`, `destroyAll`, stacked confirms and Escape on the top one, `info`, JSX content); `MyConfirm` (3) and unsaved-changes navigation guard (4) tests run on the antd original and the kit; 14 kit tests (tone, sizes, close button, focus return incl. stacked and close-then-open in one tick, busy state, one host, motion classes, closing does not wait on animation with Reduce motion off or on); headless Chrome over an antd Drawer and Modal with Reduce motion off and on (z-order, focus trap, Escape closes only the confirm, focus back to the opener, antd Select works before and after, error toast's close button clickable while the confirm is open, 390px layout, real contents with antd `Input.TextArea`; no swapped confirm holds an antd control with a body popup); 523 tests; build (no new warnings) | `feat/phase2b-confirms` |
 
 ## Remaining Ant Design dependencies
 
@@ -94,8 +99,10 @@ grep -rlE "@ant-design/icons" src | wc -l                      # files using ant
 | 0 (baseline) | 252 | 130 | 50 | - |
 | 1 | 248 | 128 | 50 | 139 |
 | 2a | 240 | 128 | 50 | 139 |
+| 2b | 236 | 128 | 50 | 139 |
 
-\* `grep -rlE "className=[\"'{][^\"'}]*\b(d-flex|d-none|d-block|row|col-[a-z0-9-]+|btn|btn-[a-z]+|form-control|form-label|m[tbsexy]?-[0-5]|p[tbsexy]?-[0-5]|justify-content-[a-z]+|align-items-[a-z]+|text-center|w-100|gap-[0-5])\b" src | wc -l`;
+\* `grep -rlE "className=[\"'{][^\"'}]*\b(d-flex|d-none|d-block|row|col-[a-z0-9-]+|btn|btn-[a-z]+|form-control|form-label|m[tbsexy]?-[0-5]|p[tbsexy]?-[0-5]|justify-content-[a-z]+|align-items-[a-z]+|text-center|w-100|gap-[0-5])\b" src | grep -v '^src/ui/' | wc -l`
+(kit files are excluded: `tw-px-6` matches the pattern);
 plus the Bootstrap 5.0.2 CSS/JS CDN links in `public/index.html`.
 
 Most-used Ant Design components (import count, baseline): Button 150, message 85, Row/Col 85, Space 82,
@@ -112,14 +119,34 @@ Alert 32, Typography 31, Divider 26, DatePicker 21, Dropdown 20, Switch 19, Radi
   selection parity tests.
 - **Notifications page** (`UserNotifications`) still wraps the kit `NotificationRow` in antd
   `Card`/`List`/`Spin`; ported with Phase 5 page layouts.
+- **`HeaderDetails` bulk-approval confirms** (Executive Council approval and processing date) hold an
+  antd DatePicker inside `Modal.confirm` and update their buttons through `modalRef.update`. A kit
+  modal blocks pointer events outside itself and traps focus, so an antd picker popup rendered on
+  `body` would not be usable inside it. They stay on antd `Modal.confirm` (with their nested
+  confirm and `Modal.destroyAll`) and move with modals (2e), after the overlay check below. Antd
+  and kit confirms share z-index 2000, so a kit confirm opened while one of these is open could sit
+  underneath; no such path exists (their `onOk` flows open no kit dialog and do not navigate).
 - **Bootstrap 5 (CDN)** must go before the `tw-` prefix can be dropped.
 - `react-icons` is still used outside the shell; switch to Lucide as each screen is migrated.
 - Legacy screens still use Roboto; they pick up Inter as they are modernised.
 
+## Known test coverage gaps
+
+- **Reduce motion off, on DEV.** The owner's browser runs with Reduce motion on and it can't be
+  switched from the automation session, so DEV checks run with it on. Covered instead by headless
+  Chrome with `prefers-reduced-motion` emulated (CDP `Emulation.setEmulatedMedia`) against a bundle of
+  the shipped kit code: for 2a, with it off toasts slide in (0.4s transitions) and the loading spinner
+  spins; with it on there is no transition and no spin; positions, icons, in-place update, close and
+  the 3s auto-close are the same in both. The same emulated check is run for each animated kit
+  component (dialogs, drawers, menus, tooltips) as they land.
+- **Toasts that need a write to trigger** (loading and in-place updates in batch, approval and
+  assignment flows) are not triggered on DEV; covered by the parity tests and the emulated check.
+
 ## Next increment
 
-Phase 2 continues, one PR each: **2b** confirms (`MyConfirm`, `Modal.confirm`, `Popconfirm` /
-`CommonPopConfirm`, `UnsavedFormContext`) on `AlertDialog`; **2c** `Tooltip` and `DropdownMenu`;
-**2d** `Dialog` then `Sheet` (drawer). Before 2d, a browser spike with a real `MyDrawer` body: Radix
-modal layers against antd popups (Select, DatePicker, MemberSearch, Popconfirm, `Modal.confirm`
-from inside, nested drawer) and `.ps-ui` base rules against legacy content.
+Phase 2 continues, one PR each: **2c** `Popconfirm` / `CommonPopConfirm` (about 12 uses, anchored
+pop-confirm on the kit Popover, including the `Radio` trigger inside `MyDrawer`); **2d** `Tooltip`
+and `DropdownMenu`; **2e** modals (`Dialog`), including the `HeaderDetails` confirms; **2f** drawers
+(`Sheet`). Before 2e, a browser check with a real `MyDrawer` body: Radix modal layers against antd
+popups (Select, DatePicker, MemberSearch, Popconfirm, a confirm from inside, nested drawer) and
+`.ps-ui` base rules against legacy content.

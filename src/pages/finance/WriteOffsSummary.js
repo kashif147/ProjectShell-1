@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Alert, Input, Modal, Space, Spin } from "antd";
+import { Alert, Input, Space, Spin } from "antd";
+import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import { useLocation, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -136,7 +137,7 @@ const WriteOffsSummary = () => {
       if (!docNo || docNo === "-") return;
 
       let recoveryNoteText = "";
-      Modal.confirm({
+      dialog.confirm({
         title: "Reverse write-off?",
         content: (
           <>

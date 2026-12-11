@@ -40,8 +40,9 @@
 }
 
 .batch-member-summary-delete-message {
-  text-align: justify;
-  margin-right: 12px !important;
+  /* left-aligned: justified text leaves wide gaps in the Refined confirm's narrower text column */
+  text-align: left;
+  margin-right: 0 !important;
   background-color: #fffbe6;
 
   border-radius: 8px;

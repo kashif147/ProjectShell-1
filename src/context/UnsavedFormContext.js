@@ -9,7 +9,7 @@ import {
   UNSAFE_NavigationContext as NavigationContext,
   useBeforeUnload,
 } from "react-router-dom";
-import { Modal } from "antd";
+import { dialog } from "../ui/dialogs";
 
 const UNSAVED_LEAVE_MESSAGE =
   "Unsaved information will be lost. Do you want to continue?";
@@ -18,7 +18,7 @@ const UnsavedFormContext = createContext(null);
 
 export function confirmUnsavedLeave() {
   return new Promise((resolve) => {
-    Modal.confirm({
+    dialog.confirm({
       title: "Unsaved changes",
       content: UNSAVED_LEAVE_MESSAGE,
       okText: "Yes, continue",

@@ -13,10 +13,10 @@ import {
   Tooltip,
   Segmented,
   Tag,
-  Modal,
   Alert,
   Input,
 } from "antd";
+import { dialog } from "../../ui/dialogs";
 import { notification } from "../../ui/feedback";
 import {
   MoreOutlined,
@@ -1618,7 +1618,7 @@ const TransactionHistory = () => {
         return;
       }
       if (invoiceRows.length > 1) {
-        Modal.confirm({
+        dialog.confirm({
           title: `Create ${invoiceRows.length} draft credit notes?`,
           content:
             "One draft credit note per invoice at the full invoice amount on each row. Amount is validated against remaining creditable balance (existing draft/approved CNs count toward the limit).",
@@ -2004,7 +2004,7 @@ const TransactionHistory = () => {
             record.reference,
           );
           if (!receiptDocNo) break;
-          Modal.confirm({
+          dialog.confirm({
             title: "Reverse receipt?",
             content: `Post a reversing journal for receipt ${receiptDocNo}.`,
             okText: "Reverse",
@@ -2091,7 +2091,7 @@ const TransactionHistory = () => {
           break;
         }
         case "retain-credit":
-          Modal.info({
+          dialog.info({
             title: "Credit retained on account",
             content:
               "No further action is required. Available credit remains on Payment on Account (2020) and can be applied to invoices or refunded when eligible.",
@@ -2102,7 +2102,7 @@ const TransactionHistory = () => {
           const woRef = pickFirstNonEmptyString(record.docNo, record.reference);
           if (!woRef) break;
           let recoveryNoteText = "";
-          Modal.confirm({
+          dialog.confirm({
             title: "Reverse Write-off?",
             content: (
               <>

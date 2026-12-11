@@ -3,13 +3,13 @@ import {
   Alert,
   Button,
   Drawer,
-  Modal,
   Space,
   Spin,
   Tag,
   Tooltip,
   Typography,
 } from "antd";
+import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import {
   EyeOutlined,
@@ -449,7 +449,7 @@ const DuplicateProfileReview = ({
       message.warning(APPLICATION_DUPLICATE_REVIEW_LOCKED_MESSAGE);
       return;
     }
-    Modal.confirm({
+    dialog.confirm({
       title: "Tag this Profile",
       content:
         "On approval, this application will be linked to the selected profile. Application details will override the existing profile data. Returning members get a new subscription; active members keep their current subscription.",
@@ -495,7 +495,7 @@ const DuplicateProfileReview = ({
       message.warning(APPLICATION_DUPLICATE_REVIEW_LOCKED_MESSAGE);
       return;
     }
-    Modal.confirm({
+    dialog.confirm({
       title: "Create New Profile",
       content:
         "Confirm this application is for a new member. All listed matches will be dismissed and a new profile will be created on approval.",
