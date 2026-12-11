@@ -71,7 +71,8 @@ rows, tabular figures for IDs and money, row actions on hover, a selection bar r
 | # | Phase | Components / screens | Gate 3 visible | Ant Design removed | Verification | PR / DEV |
 |---|---|---|---|---|---|---|
 | 0 | Foundation | Tailwind wiring, tokens, Inter, kit base; shell ported (old look) | - | header `Badge` | 179 tests, build, browser | #84 merged `2c120e9`, DEV verified |
-| 1 | Shell | Top bar, launcher, side nav, rail, mobile drawer; notification panel + `NotificationRow` (also used by the notifications page); account panel; top-bar search restyled | Concept A in Refined look | `List`, `Typography`, `Button`, `Avatar`, `Divider`, `Popover` + 6 icons in 4 files; `UserProfilePopover.css` deleted | 13 parity tests written against the antd panels first, green before and after; contrast tests; 318 tests; build; browser at 1920/768/400 incl. keyboard focus and Escape | `feat/shell-refined` |
+| 1 | Shell | Top bar, launcher, side nav, rail, mobile drawer; notification panel + `NotificationRow` (also used by the notifications page); account panel; top-bar search restyled | Concept A in Refined look | `List`, `Typography`, `Button`, `Avatar`, `Divider`, `Popover` + 6 icons in 4 files; `UserProfilePopover.css` deleted | 13 parity tests written against the antd panels first, green before and after; contrast + logo tests; 368 tests; build; browser at 1920/768/400 incl. keyboard focus and Escape; stubbed notification rows in panel and page | #85 merged `825e77f`; DEV verified 2026-12-11 (logo, tenant colour, nav, favourites, recents, launcher, panels, record/applications/dashboard pages). **Closed** |
+| 1a | Shell fix | Member search list off-screen with OS "Reduce motion" on (blanket `.ps-ui *` reduced-motion rule broke antd popup alignment; live since #84). Rule removed; kit uses `motion-reduce:` variants; guard test | - | - | guard test fails on the old CSS; local check with Reduce motion on + stub search | #86 |
 
 ## Remaining Ant Design dependencies
 
@@ -97,6 +98,8 @@ Alert 32, Typography 31, Divider 26, DatePicker 21, Dropdown 20, Switch 19, Radi
 
 ## Compatibility gaps (Ant Design kept for now)
 
+- **Ant Design inside kit areas:** don't apply blanket kit rules (reset, motion) to every `.ps-ui`
+  descendant in a way that changes antd behaviour; antd overlays need their animations (see 1a).
 - **Member search** (`MemberSearch`, antd `AutoComplete`): shared by the top bar and ~20 finance,
   case, application and event forms. Restyled to Refined in the top bar (App.css
   `.app-top-nav__search`); replaced in Phase 3 with the async searchable select, with request and

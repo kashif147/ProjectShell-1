@@ -158,7 +158,7 @@ export default function AppLauncher() {
         align="start"
         role="dialog"
         aria-label="Apps"
-        className="tw-w-[min(880px,calc(100vw-24px))] tw-animate-fade-in tw-overflow-hidden"
+        className="tw-w-[min(880px,calc(100vw-24px))] tw-animate-fade-in motion-reduce:tw-animate-none tw-overflow-hidden"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           const input = document.getElementById("ps-apps-q");
