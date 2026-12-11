@@ -2,6 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import * as MenuPrimitive from "@radix-ui/react-menu";
 import * as PopperPrimitive from "@radix-ui/react-popper";
+import { theme as antdTheme } from "antd";
 import { cn } from "./lib/cn";
 import { getPortalContainer } from "./lib/portal";
 import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
@@ -117,7 +118,11 @@ const TABBABLE =
  * - An outside click closes it only when `trigger` includes "click" (hover panels close on leave;
  *   `trigger={[]}` panels are closed by their owner). Escape closes it from anywhere.
  * - `popupRender(menuNode)` is called with null: no call site uses the rendered antd menu.
- * - `overlayStyle` (width, padding, radius...) applies to the panel box.
+ * - `overlayStyle` (width, padding, radius...) applies to the panel box, which is at least as wide
+ *   as the trigger (rc-dropdown's default `minOverlayWidthMatchTrigger`).
+ * - Text in the panel inherits antd's popup text style from the app's antd theme (font family,
+ *   14px, line height, colour), because the panels still hold legacy content. Compatibility
+ *   only: it goes when the panel contents move to kit components.
  *
  * Deliberate (accessibility, consistent with the kit pop-confirm and menus):
  * - Escape closes only the panel (not a surrounding antd Drawer / Modal) and returns focus to the
@@ -138,6 +143,7 @@ function DropdownPanel({
   children,
   rest,
 }) {
+  const { token } = antdTheme.useToken();
   const controlled = openProp !== undefined;
   const [innerOpen, setInnerOpen] = React.useState(false);
   const open = (controlled ? !!openProp : innerOpen) && !disabled;
@@ -356,8 +362,15 @@ function DropdownPanel({
             >
               <div
                 ref={panelRef}
-                className="tw-font-sans tw-animate-overlay-in motion-reduce:tw-animate-none"
-                style={overlayStyle}
+                className="tw-animate-overlay-in motion-reduce:tw-animate-none"
+                style={{
+                  minWidth: "var(--radix-popper-anchor-width)",
+                  fontFamily: token.fontFamily,
+                  fontSize: token.fontSize,
+                  lineHeight: token.lineHeight,
+                  color: token.colorText,
+                  ...overlayStyle,
+                }}
               >
                 {render(null)}
               </div>
@@ -571,7 +584,7 @@ function MenuDropdown({
                 hover ? () => later(false, mouseLeaveDelay) : undefined
               }
             >
-              <div className="tw-max-h-[min(440px,calc(100vh-24px))] tw-min-w-[216px] tw-max-w-[min(340px,calc(100vw-16px))] tw-overflow-auto tw-rounded-menu tw-border tw-border-border tw-bg-surface tw-p-1.5 tw-font-sans tw-text-foreground tw-shadow-overlay tw-animate-overlay-in motion-reduce:tw-animate-none">
+              <div className="tw-max-h-[min(440px,calc(100vh-24px))] tw-min-w-[max(216px,var(--radix-popper-anchor-width))] tw-max-w-[min(340px,calc(100vw-16px))] tw-overflow-auto tw-rounded-menu tw-border tw-border-border tw-bg-surface tw-p-1.5 tw-font-sans tw-text-foreground tw-shadow-overlay tw-animate-overlay-in motion-reduce:tw-animate-none">
                 <MenuItems items={menu.items} onItemClick={handleItemClick} />
               </div>
             </MenuPrimitive.Content>
