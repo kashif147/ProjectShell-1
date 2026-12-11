@@ -133,7 +133,7 @@ export default function ShellSideNav() {
           "tw-relative tw-z-20 tw-flex tw-min-h-0 tw-flex-col tw-border-r tw-border-border tw-bg-surface tw-text-left tw-font-sans tw-text-ps-base tw-text-foreground",
           collapsed ? "tw-w-rail" : "tw-w-nav",
           isMobile &&
-            "tw-fixed tw-bottom-0 tw-left-0 tw-top-[var(--ps-top)] tw-z-30 tw-w-[min(300px,86vw)] tw-shadow-overlay tw-transition-[transform,visibility] tw-duration-200",
+            "tw-fixed tw-bottom-0 tw-left-0 tw-top-[var(--ps-top)] tw-z-30 tw-w-[min(300px,86vw)] tw-shadow-overlay tw-transition-[transform,visibility] tw-duration-200 motion-reduce:tw-transition-none",
           isMobile && (mobileOpen ? "tw-visible tw-translate-x-0" : "tw-invisible -tw-translate-x-[102%]")
         )}
       >
@@ -251,7 +251,7 @@ export default function ShellSideNav() {
                 <span className="tw-min-w-0 tw-truncate">{m.label}</span>
                 <ChevronDownIcon
                   aria-hidden="true"
-                  className={cn("tw-ml-auto tw-size-4 tw-flex-none tw-text-foreground-3 tw-transition-transform tw-duration-150", isOpen && "tw-rotate-180")}
+                  className={cn("tw-ml-auto tw-size-4 tw-flex-none tw-text-foreground-3 tw-transition-transform tw-duration-150 motion-reduce:tw-transition-none", isOpen && "tw-rotate-180")}
                 />
               </button>
               {isOpen ? (

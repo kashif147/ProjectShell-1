@@ -63,9 +63,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :where(.ps-ui) :where(*, *::before, *::after) {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+/* Reduced motion: no blanket `.ps-ui *` rule. Ant Design controls rendered inside kit areas (e.g.
+   the top-bar member search) never position their popups when their entry animation is cut to
+   ~0ms, so the list renders off-screen. Kit components opt out per element instead, with
+   Tailwind's motion-reduce: variant (motion-reduce:tw-animate-none / tw-transition-none). */
