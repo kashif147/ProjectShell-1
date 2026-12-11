@@ -10,9 +10,9 @@ import {
   Switch,
   Tag,
   Tooltip,
-  Modal,
   Alert,
 } from "antd";
+import { dialog } from "../../../ui/dialogs";
 import { EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import MyInput from "../../../component/common/MyInput";
 import CustomSelect from "../../../component/common/CustomSelect";
@@ -218,7 +218,7 @@ const PricingDrawer = ({ open, onClose, product, productType, onSubmit }) => {
   const confirmDeletePricingRecord = (record) => {
     const id = record._id || record.id;
     if (!id || isPricingPeriodFullyEnded(record)) return;
-    Modal.confirm({
+    dialog.confirm({
       title: "Delete this pricing period?",
       content:
         "Current or future periods can be deleted. Past periods must be deactivated (set status to Inactive) instead.",
@@ -238,7 +238,7 @@ const PricingDrawer = ({ open, onClose, product, productType, onSubmit }) => {
 
   const handleDeleteEditing = () => {
     if (editingPastOnly || !editingPricingId) return;
-    Modal.confirm({
+    dialog.confirm({
       title: "Delete this pricing period?",
       content:
         "Current or future periods can be deleted. Past periods must be deactivated instead.",

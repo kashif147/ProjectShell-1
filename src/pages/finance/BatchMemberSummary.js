@@ -12,9 +12,9 @@ import {
   Select,
   Spin,
   Dropdown,
-  Modal,
   Tooltip,
 } from "antd";
+import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -1428,7 +1428,7 @@ export default function BatchMemberSummary() {
 
   const confirmDeleteBatch = () => {
     const openDeleteModal = () => {
-      Modal.confirm({
+      dialog.confirm({
         wrapClassName: "batch-member-summary-delete-confirm",
         icon: <ExclamationCircleFilled />,
         title: "Delete batch",

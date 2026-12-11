@@ -6,9 +6,9 @@ import {
   Table,
   Tag,
   Tooltip,
-  Modal,
   Divider,
 } from "antd";
+import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import MyAlert from "../../component/common/MyAlert";
 import MyTable from "../../component/common/MyTable";
@@ -126,7 +126,7 @@ const ProductTypesManagement = () => {
   };
 
   const handleDeleteProductType = (productTypeId) => {
-    Modal.confirm({
+    dialog.confirm({
       title: "Delete Product Type",
       content:
         "Are you sure you want to delete this product type? This action cannot be undone.",
@@ -184,7 +184,7 @@ const ProductTypesManagement = () => {
   };
 
   const handleDeleteProduct = (productTypeId) => {
-    Modal.confirm({
+    dialog.confirm({
       title: "Delete Product Type",
       content:
         "Are you sure you want to delete this product type? This action cannot be undone.",

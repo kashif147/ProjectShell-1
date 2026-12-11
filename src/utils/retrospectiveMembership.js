@@ -1,4 +1,4 @@
-import { Modal } from "antd";
+import { dialog } from "../ui/dialogs";
 import dayjs from "dayjs";
 
 const RETROSPECTIVE_LAG_DAYS = 90;
@@ -172,7 +172,7 @@ export function confirmRetrospectiveMembershipModal(submissionLike) {
   if (!isRetrospectivePricingScenario(anchors, ref)) return Promise.resolve(true);
 
   return new Promise((resolve) => {
-    Modal.confirm({
+    dialog.confirm({
       title: "Delayed application / membership pricing",
       content:
         "Date joined, submission, or application date is either more than 90 days before today or falls in a previous calendar year. Billing may use catalogue pricing for that membership period, including rows marked inactive (e.g. prior-year fees). Continue?",

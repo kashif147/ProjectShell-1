@@ -5,7 +5,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Button, Input, Modal, Space, Spin } from "antd";
+import { Button, Input, Space, Spin } from "antd";
+import { dialog } from "../../ui/dialogs";
 import { notification } from "../../ui/feedback";
 import axios from "axios";
 import { useSearchParams } from "react-router-dom";
@@ -328,7 +329,7 @@ const Reconciliation = () => {
   const moveSuspense = useCallback(
     (recordId) => {
       let reason = "";
-      Modal.confirm({
+      dialog.confirm({
         title: "Move to suspense",
         content: (
           <Input.TextArea
@@ -358,7 +359,7 @@ const Reconciliation = () => {
       const ids = (recordIds || []).filter(Boolean);
       if (!ids.length) return;
       let reason = "";
-      Modal.confirm({
+      dialog.confirm({
         title:
           ids.length > 1
             ? `Move ${ids.length} records to suspense`
@@ -397,7 +398,7 @@ const Reconciliation = () => {
   const manualMatch = useCallback(
     (recordId) => {
       let glDocNo = "";
-      Modal.confirm({
+      dialog.confirm({
         title: "Manual match",
         content: (
           <Input
@@ -427,7 +428,7 @@ const Reconciliation = () => {
       const ids = (recordIds || []).filter(Boolean);
       if (!ids.length) return;
       let glDocNo = "";
-      Modal.confirm({
+      dialog.confirm({
         title: ids.length > 1 ? `Match ${ids.length} records` : "Manual match",
         content: (
           <Input

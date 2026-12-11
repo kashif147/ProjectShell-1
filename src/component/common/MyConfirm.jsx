@@ -1,7 +1,7 @@
-import { Modal } from "antd";
+import { dialog } from "../../ui/dialogs";
 
 const MyConfirm = ({ title, message, onConfirm }) => {
-  const modal = Modal.confirm({
+  const modal = dialog.confirm({
     title: title || "Confirm",
     content: message || "Are you sure?",
     okText: "Yes",
@@ -27,7 +27,7 @@ const MyConfirm = ({ title, message, onConfirm }) => {
     },
     
     onCancel: () => {
-      Modal.destroyAll();
+      dialog.destroyAll();
     },
     
     // Your existing styles
