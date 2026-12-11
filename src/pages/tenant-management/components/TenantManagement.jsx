@@ -79,6 +79,7 @@ const TenantManagement = ({ onClose }) => {
   const handleDelete = (tenantId) => {
     MyConfirm({
       title: "Confirm Deletion",
+      danger: true,
       message:
         "Are you sure you want to delete this tenant? This action cannot be undone.",
       onConfirm: async () => {

@@ -1119,6 +1119,7 @@ const CreateEventDrawer = ({ open, onClose, eventId, onDeleted, cloneFromEventId
   const handleDeleteEvent = () => {
     MyConfirm({
       title: "Delete Event",
+      danger: true,
       message: "This will permanently remove this draft event. This cannot be undone. Continue?",
       onConfirm: async () => {
         setDeleting(true);
@@ -1147,6 +1148,7 @@ const CreateEventDrawer = ({ open, onClose, eventId, onDeleted, cloneFromEventId
   const handleUnpublishEvent = () => {
     MyConfirm({
       title: "Unpublish Event",
+      danger: true,
       message:
         "This will move the event back to Draft so you can make changes. Existing registrations are kept - you can publish it again once you're done. Continue?",
       onConfirm: async () => {
@@ -1168,6 +1170,7 @@ const CreateEventDrawer = ({ open, onClose, eventId, onDeleted, cloneFromEventId
   const handleCancelEvent = () => {
     MyConfirm({
       title: "Cancel Event",
+      danger: true,
       message:
         "This will cancel the event, notify every registered attendee by email, and automatically refund anyone who paid. This cannot be undone. Are you sure you want to cancel?",
       onConfirm: async () => {

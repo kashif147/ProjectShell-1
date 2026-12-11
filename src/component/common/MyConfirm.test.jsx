@@ -57,3 +57,19 @@ test("a failing onConfirm keeps the dialog open; No then closes it without calli
   await gone();
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
+
+test("danger marks a destructive confirm (red Yes, warning tone) without changing focus or buttons", async () => {
+  const d = await open({ title: "Confirm Deletion", message: "Delete this item?", danger: true });
+  const yes = within(d).getByRole("button", { name: "Yes" });
+  expect(yes.className).toContain("tw-bg-danger");
+  expect(d.querySelector("[data-tone]").getAttribute("data-tone")).toBe("danger");
+  await waitFor(() => expect(yes).toHaveFocus());
+  fireEvent.click(within(d).getByRole("button", { name: "No" }));
+  await gone();
+
+  const plain = await open({ title: "Assign officer", message: "Assign?" });
+  expect(within(plain).getByRole("button", { name: "Yes" }).className).not.toContain("tw-bg-danger");
+  expect(plain.querySelector("[data-tone]").getAttribute("data-tone")).toBe("default");
+  fireEvent.click(within(plain).getByRole("button", { name: "No" }));
+  await gone();
+});

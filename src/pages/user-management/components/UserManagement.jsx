@@ -114,6 +114,7 @@ const UserManagement = ({ onClose }) => {
     const newStatus = !user.isActive;
     MyConfirm({
       title: `Confirm ${newStatus ? "Activation" : "Deactivation"}`,
+      danger: !newStatus,
       message: `Are you sure you want to ${newStatus ? "activate" : "deactivate"
         } ${user.userFullName}?`,
       onConfirm: async () => {
