@@ -1,0 +1,311 @@
+import React from "react";
+import * as MenuPrimitive from "@radix-ui/react-menu";
+import { cn } from "./lib/cn";
+import { getPortalContainer } from "./lib/portal";
+import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
+
+/**
+ * Dropdown: drop-in replacement for antd's <Dropdown menu={...}> (action menus), on Radix Menu.
+ *
+ * Supported antd API: `menu.items` ({ key, label, icon, danger, disabled, onClick, title },
+ * { type: "divider" }, { type: "group", label, children }), `menu.onClick`, `trigger`
+ * ("click" / "hover", antd's default is hover; [] = only `open` controls it), `placement`,
+ * `open` / `onOpenChange`, `disabled`, `mouseEnterDelay` (0.15) / `mouseLeaveDelay` (0.1).
+ * Custom panels (`popupRender` / `dropdownRender`) are not supported here: those dropdowns stay on
+ * antd until they move to the kit popover.
+ *
+ * Behaviour kept from antd: the child is cloned (any element can be the trigger, no ref needed)
+ * and a click toggles the menu; clicking an item calls item.onClick then menu.onClick with
+ * { key, keyPath, item, domEvent } and closes the menu (onOpenChange(false, { source: "menu" }));
+ * disabled items do nothing and leave it open; clicks bubble through the React tree as before.
+ *
+ * Differences, deliberate (Gate 3 / accessibility):
+ * - role=menu with arrow-key, Home/End and type-ahead navigation; a keyboard-opened menu focuses
+ *   its first item; focus returns to the trigger when the menu closes (not after an outside click).
+ * - Escape closes only the menu, not also a surrounding antd Drawer or Modal (as PopConfirm).
+ * - Refined look: 8px radius, border, overlay shadow, 36px items, danger items in red. `arrow`,
+ *   overlayStyle / overlayClassName / getPopupContainer are ignored (kit portal).
+ *
+ * z-index: 1050 (antd's Dropdown) at page level, 50 above the layer it opens from.
+ */
+
+const BASE_Z_INDEX = 1050;
+const toArray = (v) => (Array.isArray(v) ? v : [v]);
+
+function MenuItems({ items, onItemClick }) {
+  return (items || []).filter(Boolean).map((item, index) => {
+    const key = item.key ?? `ps-menu-${index}`;
+    if (item.type === "divider") {
+      return (
+        <MenuPrimitive.Separator
+          key={key}
+          className="tw-my-1.5 tw-mx-1 tw-h-px tw-bg-border"
+        />
+      );
+    }
+    if (item.type === "group") {
+      return (
+        <MenuPrimitive.Group key={key}>
+          {item.label != null ? (
+            <MenuPrimitive.Label className="tw-px-2.5 tw-pb-1 tw-pt-2 tw-text-[11.5px] tw-font-semibold tw-uppercase tw-tracking-[0.05em] tw-text-foreground-2">
+              {item.label}
+            </MenuPrimitive.Label>
+          ) : null}
+          <MenuItems items={item.children} onItemClick={onItemClick} />
+        </MenuPrimitive.Group>
+      );
+    }
+    const disabled = item.disabled === true;
+    return (
+      <MenuPrimitive.Item
+        key={key}
+        disabled={disabled}
+        title={item.title}
+        data-menu-id={String(key)}
+        data-tone={item.danger ? "danger" : undefined}
+        // Runs before Radix's own select, which then closes the menu. No preventDefault, so a
+        // link inside a label still navigates.
+        onClick={(event) => {
+          if (!disabled) onItemClick(item, String(key), event);
+        }}
+        className={cn(
+          "tw-flex tw-min-h-9 tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-gap-2.5 tw-rounded-control tw-px-2.5 tw-py-[7px] tw-text-left tw-font-sans tw-text-ps-base tw-leading-[1.3] tw-outline-none",
+          "data-[highlighted]:tw-bg-surface-3 focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-ring",
+          item.danger ? "tw-text-danger" : "tw-text-foreground",
+          // Disabled items keep pointer events, so a tooltip on the label still explains why.
+          "data-[disabled]:tw-cursor-not-allowed data-[disabled]:tw-text-foreground-3 data-[disabled]:hover:tw-bg-transparent",
+          item.className,
+        )}
+        style={item.style}
+      >
+        {item.icon ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "tw-inline-grid tw-w-[18px] tw-flex-none tw-place-items-center",
+              item.danger ? "tw-text-danger" : "tw-text-foreground-2",
+              disabled && "tw-opacity-70",
+            )}
+          >
+            {item.icon}
+          </span>
+        ) : null}
+        <span className="tw-min-w-0 tw-flex-1">{item.label}</span>
+        {item.extra != null ? (
+          <span className="tw-ml-auto tw-text-ps-xs tw-text-foreground-2">
+            {item.extra}
+          </span>
+        ) : null}
+      </MenuPrimitive.Item>
+    );
+  });
+}
+
+export function Dropdown({
+  menu = {},
+  trigger = "hover",
+  placement = "bottomLeft",
+  open: openProp,
+  onOpenChange,
+  disabled = false,
+  mouseEnterDelay = 0.15,
+  mouseLeaveDelay = 0.1,
+  children,
+  // antd styling / container props: accepted and ignored (kit look, kit portal).
+  arrow,
+  overlayStyle,
+  overlayClassName,
+  rootClassName,
+  getPopupContainer,
+  destroyPopupOnHide,
+  destroyOnHidden,
+  autoAdjustOverflow,
+  autoFocus,
+  forceRender,
+  align,
+  ...rest
+}) {
+  const controlled = openProp !== undefined;
+  const [innerOpen, setInnerOpen] = React.useState(false);
+  const open = controlled ? !!openProp : innerOpen;
+  const [zIndex, setZIndex] = React.useState(BASE_Z_INDEX);
+  const triggerRef = React.useRef(null);
+  const timerRef = React.useRef(null);
+  const openedBy = React.useRef("pointer");
+  const outsideRef = React.useRef(false);
+  const closeSourceRef = React.useRef(null);
+  const triggers = toArray(trigger);
+  const hover = triggers.includes("hover");
+  const virtualRef = React.useRef({
+    getBoundingClientRect: () =>
+      triggerRef.current
+        ? triggerRef.current.getBoundingClientRect()
+        : new DOMRect(),
+    get contextElement() {
+      return triggerRef.current || undefined;
+    },
+  });
+
+  const clearTimer = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+  };
+  React.useEffect(() => clearTimer, []);
+
+  const setOpen = (value, source) => {
+    clearTimer();
+    if (value === open) return;
+    if (value) {
+      if (triggerRef.current)
+        setZIndex(stackedZIndex(triggerRef.current, BASE_Z_INDEX, 50));
+      outsideRef.current = false;
+      closeSourceRef.current = null;
+    }
+    if (!controlled) setInnerOpen(value);
+    if (onOpenChange) onOpenChange(value, { source });
+  };
+  const remember = (event) => {
+    if (event && event.currentTarget instanceof Element)
+      triggerRef.current = event.currentTarget;
+  };
+  const later = (value, seconds) => {
+    clearTimer();
+    timerRef.current = setTimeout(
+      () => setOpen(value, "trigger"),
+      Math.max(0, seconds * 1000),
+    );
+  };
+
+  const ours = {};
+  if (triggers.includes("click")) {
+    ours.onClick = (event) => {
+      if (disabled) return;
+      remember(event);
+      // A click from the keyboard (Enter / Space on a button) has detail 0.
+      openedBy.current = event.detail === 0 ? "keyboard" : "pointer";
+      setOpen(!open, "trigger");
+    };
+  }
+  if (hover) {
+    const enter = (event) => {
+      if (disabled) return;
+      remember(event);
+      openedBy.current = "hover";
+      later(true, mouseEnterDelay);
+    };
+    const leave = () => later(false, mouseLeaveDelay);
+    ours.onMouseEnter = enter;
+    ours.onPointerEnter = enter;
+    ours.onMouseLeave = leave;
+    ours.onPointerLeave = leave;
+  }
+
+  const child = React.isValidElement(children) ? (
+    children
+  ) : (
+    <span>{children}</span>
+  );
+  const cloned = React.cloneElement(child, {
+    ...mergeHandlers(child.props, rest, ours),
+    "aria-haspopup": "menu",
+    "aria-expanded": open,
+  });
+
+  const handleItemClick = (item, key, domEvent) => {
+    const info = { key, keyPath: [key], item, domEvent };
+    if (item.onClick) item.onClick(info);
+    if (menu.onClick) menu.onClick(info);
+    // Radix closes the menu right after this; report it the way antd does.
+    closeSourceRef.current = "menu";
+  };
+
+  const [side, alignment] = placementToSide(placement, "bottomLeft");
+
+  return (
+    <>
+      {cloned}
+      {/* Mounted only while open: grids render hundreds of row menus. */}
+      {open && !disabled ? (
+        <MenuPrimitive.Root
+          open
+          modal={false}
+          onOpenChange={(value) => {
+            if (!value) setOpen(false, closeSourceRef.current || "trigger");
+          }}
+        >
+          <MenuPrimitive.Anchor virtualRef={virtualRef} />
+          <MenuPrimitive.Portal container={getPortalContainer()}>
+            <MenuPrimitive.Content
+              data-ps-menu=""
+              // Plain class names only on the element Radix measures (jsdom selector bug, tests only).
+              className="ps-menu"
+              style={{ zIndex }}
+              side={side}
+              align={alignment}
+              sideOffset={4}
+              collisionPadding={8}
+              loop
+              onOpenAutoFocus={(event) => {
+                if (openedBy.current === "hover") {
+                  event.preventDefault();
+                  return;
+                }
+                if (openedBy.current === "keyboard") {
+                  event.preventDefault();
+                  const first = event.currentTarget.querySelector(
+                    "[role=menuitem]:not([data-disabled])",
+                  );
+                  if (first) first.focus();
+                }
+              }}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                if (outsideRef.current || openedBy.current === "hover") return;
+              // Something the item opened (a drawer, an input) already took focus: leave it there.
+              const active = document.activeElement;
+              if (active && active !== document.body && !event.currentTarget.contains(active)) return;
+                if (triggerRef.current && triggerRef.current.isConnected) {
+                  try {
+                    triggerRef.current.focus({ preventScroll: true });
+                  } catch (e) {
+                    // not focusable
+                  }
+                }
+              }}
+              onInteractOutside={(event) => {
+                const target = event.target;
+                if (
+                  triggerRef.current &&
+                  target instanceof Node &&
+                  triggerRef.current.contains(target)
+                ) {
+                  // The trigger's own click toggles it.
+                  event.preventDefault();
+                  return;
+                }
+                outsideRef.current = true;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") event.stopPropagation();
+              }}
+              onMouseEnter={hover ? clearTimer : undefined}
+              onPointerEnter={hover ? clearTimer : undefined}
+              onMouseLeave={
+                hover ? () => later(false, mouseLeaveDelay) : undefined
+              }
+              onPointerLeave={
+                hover ? () => later(false, mouseLeaveDelay) : undefined
+              }
+            >
+              <div className="tw-max-h-[min(440px,calc(100vh-24px))] tw-min-w-[216px] tw-max-w-[min(340px,calc(100vw-16px))] tw-overflow-auto tw-rounded-menu tw-border tw-border-border tw-bg-surface tw-p-1.5 tw-font-sans tw-text-foreground tw-shadow-overlay tw-animate-overlay-in motion-reduce:tw-animate-none">
+                <MenuItems items={menu.items} onItemClick={handleItemClick} />
+              </div>
+            </MenuPrimitive.Content>
+          </MenuPrimitive.Portal>
+        </MenuPrimitive.Root>
+      ) : null}
+    </>
+  );
+}
+
+export default Dropdown;

@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from 'react';
-import { Dropdown } from 'antd';
+import { Dropdown } from '../../ui/dropdown';
 import { BsThreeDots } from 'react-icons/bs';
 
 function withIconColor(icon, iconColor) {

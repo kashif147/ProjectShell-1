@@ -9,12 +9,12 @@ import React, {
 import {
   Button,
   Empty,
-  Dropdown,
   Segmented,
   Tag,
   Alert,
   Input,
 } from "antd";
+import { Dropdown } from "../../ui/dropdown";
 import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
 import { notification } from "../../ui/feedback";

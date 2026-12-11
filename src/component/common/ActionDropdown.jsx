@@ -1,5 +1,6 @@
 import React from "react";
-import { Dropdown, Button } from "antd";
+import { Button } from "antd";
+import { Dropdown } from "../../ui/dropdown";
 import { BsThreeDots } from "react-icons/bs";
 
 const ActionDropdown = ({ items = [] }) => {
