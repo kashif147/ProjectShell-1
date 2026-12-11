@@ -323,11 +323,291 @@ describe(`dropdown menus (${IMPL})`, () => {
 
 test(`only event handlers reach the trigger; a Dropdown style prop is ignored (${IMPL})`, async () => {
   render(
-    <Dropdown style={{ cursor: "pointer" }} menu={{ items: [{ key: "a", label: "Alpha" }] }}>
+    <Dropdown
+      style={{ cursor: "pointer" }}
+      menu={{ items: [{ key: "a", label: "Alpha" }] }}
+    >
       {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
       <a style={{ color: "rgb(105, 105, 105)" }}>Title</a>
-    </Dropdown>
+    </Dropdown>,
   );
   expect(screen.getByText("Title").style.color).toBe("rgb(105, 105, 105)");
   expect(screen.getByText("Title").style.cursor).toBe("");
+});
+
+describe(`custom-content dropdowns: popupRender / dropdownRender (${IMPL})`, () => {
+  const { Select, Input: AntInput } = require("antd");
+  const { PopConfirm } = require("./popconfirm");
+  // antd keeps a closed panel mounted but hidden; the kit does the same (display: none).
+  const panelShown = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return false;
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (
+        n.classList.contains("ant-dropdown-hidden") ||
+        n.style.display === "none"
+      )
+        return false;
+    }
+    return true;
+  };
+
+  function Filter({ onOpenChange, children = null }) {
+    const [open, setOpen] = React.useState(false);
+    const [text, setText] = React.useState("");
+    return (
+      <Dropdown
+        trigger={["click"]}
+        open={open}
+        onOpenChange={(o, info) => {
+          setOpen(o);
+          if (onOpenChange) onOpenChange(o, info);
+        }}
+        placement="bottomLeft"
+        popupRender={() => (
+          <div id="filter-panel">
+            <AntInput
+              aria-label="contains"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <button type="button" onClick={() => setOpen(false)}>
+              Apply
+            </button>
+            {children}
+          </div>
+        )}
+      >
+        <div role="button" tabIndex={0}>
+          Status filter
+        </div>
+      </Dropdown>
+    );
+  }
+
+  test("a click opens the panel; clicks and typing inside keep it open; its own Apply closes it", async () => {
+    const onOpenChange = jest.fn();
+    render(
+      <>
+        <Filter onOpenChange={onOpenChange} />
+        <button type="button">elsewhere</button>
+      </>,
+    );
+    await click(screen.getByRole("button", { name: "Status filter" }));
+    await wait(200);
+    expect(panelShown("filter-panel")).toBe(true);
+    await click(screen.getByRole("textbox", { name: "contains" }));
+    await act(async () =>
+      fireEvent.change(screen.getByRole("textbox", { name: "contains" }), {
+        target: { value: "act" },
+      }),
+    );
+    await wait(100);
+    expect(panelShown("filter-panel")).toBe(true);
+    await click(screen.getByRole("button", { name: "Apply" }));
+    await wait(300);
+    expect(panelShown("filter-panel")).toBe(false);
+    expect(onOpenChange.mock.calls.map((c) => c[0])).toEqual([true]);
+  });
+
+  test("an outside click closes it with onOpenChange(false); state inside survives reopening", async () => {
+    const onOpenChange = jest.fn();
+    render(
+      <>
+        <Filter onOpenChange={onOpenChange} />
+        <button type="button">elsewhere</button>
+      </>,
+    );
+    await click(screen.getByRole("button", { name: "Status filter" }));
+    await wait(200);
+    await act(async () =>
+      fireEvent.change(screen.getByRole("textbox", { name: "contains" }), {
+        target: { value: "kept" },
+      }),
+    );
+    await click(screen.getByRole("button", { name: "elsewhere" }));
+    await wait(300);
+    expect(panelShown("filter-panel")).toBe(false);
+    expect(onOpenChange.mock.calls.map((c) => c[0])).toEqual([true, false]);
+    await click(screen.getByRole("button", { name: "Status filter" }));
+    await wait(200);
+    expect(screen.getByRole("textbox", { name: "contains" })).toHaveValue(
+      "kept",
+    );
+  });
+
+  test("the trigger toggles it; Escape closes it", async () => {
+    render(<Filter />);
+    const trigger = screen.getByRole("button", { name: "Status filter" });
+    await click(trigger);
+    await wait(200);
+    await click(trigger);
+    await wait(300);
+    expect(panelShown("filter-panel")).toBe(false);
+    await click(trigger);
+    await wait(200);
+    expect(panelShown("filter-panel")).toBe(true);
+    await act(async () =>
+      fireEvent.keyDown(document.activeElement || document.body, {
+        key: "Escape",
+        keyCode: 27,
+      }),
+    );
+    await wait(300);
+    expect(panelShown("filter-panel")).toBe(false);
+  });
+
+  test("an antd Select inside: choosing an option keeps the panel open and sets the value", async () => {
+    function SelectFilter() {
+      const [value, setValue] = React.useState();
+      return (
+        <Dropdown
+          trigger={["click"]}
+          popupRender={() => (
+            <div id="select-panel">
+              <Select
+                aria-label="county"
+                value={value}
+                onChange={setValue}
+                options={[
+                  { value: "dublin", label: "Dublin" },
+                  { value: "cork", label: "Cork" },
+                ]}
+              />
+              <span data-testid="chosen">{value || "none"}</span>
+            </div>
+          )}
+        >
+          <Button>Region</Button>
+        </Dropdown>
+      );
+    }
+    render(<SelectFilter />);
+    await openMenu("Region");
+    await act(async () =>
+      fireEvent.mouseDown(
+        document.querySelector("#select-panel .ant-select-selector"),
+      ),
+    );
+    await wait(300);
+    const option = [
+      ...document.querySelectorAll(".ant-select-item-option"),
+    ].find((el) => el.textContent === "Cork");
+    await click(option);
+    await wait(300);
+    expect(screen.getByTestId("chosen")).toHaveTextContent("cork");
+    expect(panelShown("select-panel")).toBe(true);
+  });
+
+  test("a pop-confirm inside (Save View delete): Cancel and confirm keep the panel open", async () => {
+    const onConfirm = jest.fn();
+    render(
+      <Filter>
+        <PopConfirm
+          title="Delete this view?"
+          okText="Delete"
+          onConfirm={onConfirm}
+        >
+          <button type="button">Delete view</button>
+        </PopConfirm>
+      </Filter>,
+    );
+    await click(screen.getByRole("button", { name: "Status filter" }));
+    await wait(200);
+    await click(screen.getByRole("button", { name: "Delete view" }));
+    await wait(200);
+    await click(screen.getByRole("button", { name: "Cancel" }));
+    await wait(300);
+    expect(panelShown("filter-panel")).toBe(true);
+    await click(screen.getByRole("button", { name: "Delete view" }));
+    await wait(200);
+    await click(screen.getByRole("button", { name: /^Delete$/ }));
+    await wait(300);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(panelShown("filter-panel")).toBe(true);
+  });
+
+  test("hover panel (column chooser in SimpleMenu): opens on hover, stays while used, closes after leaving", async () => {
+    const onChange = jest.fn();
+    render(
+      <Dropdown
+        trigger={["hover"]}
+        placement="bottomLeft"
+        overlayStyle={{ width: 220, padding: "0px" }}
+        popupRender={() => (
+          <div id="hover-panel">
+            <label>
+              <input type="checkbox" onChange={onChange} /> Email
+            </label>
+          </div>
+        )}
+      >
+        <span>Columns</span>
+      </Dropdown>,
+    );
+    await act(async () => fireEvent.mouseEnter(screen.getByText("Columns")));
+    await wait(400);
+    expect(panelShown("hover-panel")).toBe(true);
+    await act(async () => fireEvent.mouseLeave(screen.getByText("Columns")));
+    const panel = document.getElementById("hover-panel");
+    await act(async () => fireEvent.mouseEnter(panel.parentElement));
+    await click(screen.getByRole("checkbox", { name: "Email" }));
+    await wait(400);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(panelShown("hover-panel")).toBe(true);
+    await act(async () => fireEvent.mouseLeave(panel.parentElement));
+    await wait(400);
+    expect(panelShown("hover-panel")).toBe(false);
+  });
+
+  test("owner-controlled panel, trigger={[]} (Associate Member search): only `open` shows it; outside clicks leave it; Escape asks to close", async () => {
+    const onOpenChange = jest.fn();
+    function MemberPicker() {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <>
+          <Dropdown
+            menu={{ items: [] }}
+            trigger={[]}
+            open={open}
+            onOpenChange={(o) => {
+              onOpenChange(o);
+              if (!o) setOpen(false);
+            }}
+            placement="bottomLeft"
+            dropdownRender={() => (
+              <div id="member-panel">B00003 — Jane Doe</div>
+            )}
+          >
+            <div style={{ width: "100%" }}>
+              <AntInput
+                aria-label="member"
+                onChange={(e) => setOpen(e.target.value.length > 1)}
+              />
+            </div>
+          </Dropdown>
+          <button type="button">elsewhere</button>
+        </>
+      );
+    }
+    render(<MemberPicker />);
+    const input = screen.getByRole("textbox", { name: "member" });
+    await click(input);
+    await wait(200);
+    expect(panelShown("member-panel")).toBe(false);
+    await act(async () => fireEvent.change(input, { target: { value: "B0" } }));
+    await wait(300);
+    expect(panelShown("member-panel")).toBe(true);
+    await click(screen.getByRole("button", { name: "elsewhere" }));
+    await wait(300);
+    expect(panelShown("member-panel")).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await act(async () => input.focus());
+    await act(async () =>
+      fireEvent.keyDown(input, { key: "Escape", keyCode: 27 }),
+    );
+    await wait(300);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(panelShown("member-panel")).toBe(false);
+  });
 });
