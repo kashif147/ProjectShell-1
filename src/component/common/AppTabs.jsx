@@ -20,7 +20,8 @@ import {
 import { getApplicationById } from "../../features/ApplicationDetailsSlice";
 import { buildApplicationMgtSearch } from "../../utils/applicationMgtRoute";
 import { getProfileApplications } from "../../features/profiles/profileApplicationsSlice";
-import { Tabs, Spin, Drawer, Button, Dropdown } from "antd";
+import { Tabs, Spin, Drawer, Button } from "antd";
+import { Dropdown } from "../../ui/dropdown";
 import axios from "axios";
 import { MoreOutlined } from "@ant-design/icons";
 import { formatMembershipMovementLabel } from "../../utils/membershipMovementLabels";

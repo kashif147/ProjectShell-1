@@ -1,6 +1,7 @@
 import React from "react";
 import { DownOutlined } from "@ant-design/icons";
-import { Button, Dropdown, Space } from "antd";
+import { Button, Space } from "antd";
+import { Dropdown } from "../../ui/dropdown";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 

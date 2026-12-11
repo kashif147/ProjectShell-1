@@ -6,7 +6,8 @@ import React, {
   useMemo,
   useCallback,
 } from "react";
-import { Tag, Button, Space, Dropdown } from "antd";
+import { Tag, Button, Space } from "antd";
+import { Dropdown } from "../ui/dropdown";
 import { MoreOutlined, WarningOutlined, TeamOutlined } from "@ant-design/icons";
 import { tableData } from "../Data";
 import { useLocation, useNavigate, Link } from "react-router-dom";
