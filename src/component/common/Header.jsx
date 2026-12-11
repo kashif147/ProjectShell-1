@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { Popover, Badge } from "antd";
-import { FiBell } from "react-icons/fi";
+import { Popover } from "antd";
+import { BellIcon } from "lucide-react";
+import { Button, CountBadge } from "../../ui";
 import NotificationPopover from "./NotificationPopover";
 import UserProfilePopover from "./UserProfilePopover";
 import { useAuthorization } from "../../context/AuthorizationContext";
@@ -15,7 +16,6 @@ import MemberSearch from "../profile/MemberSearch";
 import { useNotifications } from "../../context/NotificationContext";
 import { useTenantBranding } from "../../context/TenantBrandingContext";
 import AppLauncher from "../shell/AppLauncher";
-import "../../styles/AppShell.css";
 
 // The launcher lives in ../shell/AppLauncher.jsx; re-exported so existing imports keep working.
 export { AppLauncher };
@@ -123,84 +123,94 @@ function Header() {
   const showOrgLine = organisationName && organisationName !== brandTitle;
 
   return (
-    <header className="ps-topbar bg">
-      <AppLauncher />
-      <div className="ps-topbar__brand">
-        {headerLogo ? (
-          <span className="ps-topbar__logo">
-            <img src={headerLogo} alt={brandTitle || "Organisation logo"} />
-          </span>
-        ) : (
-          <span className="ps-tenant-mark" aria-hidden="true">
-            {initialsOf(brandTitle) || "PS"}
-          </span>
-        )}
-        {brandTitle ? (
-          <span className="ps-topbar__titles">
-            <span className="ps-topbar__portal">{brandTitle}</span>
-            {showOrgLine ? <span className="ps-topbar__tenant">{organisationName}</span> : null}
-          </span>
-        ) : null}
-      </div>
-      <span className="ps-topbar__divider" aria-hidden="true" />
-      <div className="ps-topbar__search app-top-nav__search" role="search">
-        <MemberSearch headerStyle={true} showStatus={false} />
-      </div>
+    // `.ps-ui` scopes the UI kit's Tailwind utilities; it is styled through its child.
+    <header className="ps-ui" style={{ flex: "none", position: "relative", zIndex: 30 }}>
+      <div className="tw-flex tw-h-topbar tw-w-full tw-items-center tw-gap-3 tw-bg-shell-top tw-font-shell tw-pl-3 tw-pr-4 tw-text-sm tw-text-shell-fg">
+        <AppLauncher />
+        <div className="tw-flex tw-min-w-0 tw-flex-[0_1_auto] tw-items-center tw-gap-2.5 tw-overflow-hidden">
+          {headerLogo ? (
+            <span className="tw-inline-flex tw-h-[34px] tw-max-w-[160px] tw-flex-none tw-items-center">
+              <img src={headerLogo} alt={brandTitle || "Organisation logo"} className="tw-max-h-[34px] tw-max-w-[160px] tw-w-auto tw-object-contain" />
+            </span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="tw-grid tw-size-8 tw-flex-none tw-place-items-center tw-rounded-lg tw-border tw-border-white/45 tw-bg-shell-chip tw-text-[13px] tw-font-bold tw-tracking-[0.02em]"
+            >
+              {initialsOf(brandTitle) || "PS"}
+            </span>
+          )}
+          {brandTitle ? (
+            <span className="tw-flex tw-min-w-0 tw-flex-col tw-leading-[1.15]">
+              <span className="tw-max-w-[240px] tw-truncate tw-text-[15px] tw-font-bold">{brandTitle}</span>
+              {showOrgLine ? <span className="tw-max-w-[240px] tw-truncate tw-text-xs tw-text-shell-fg-3">{organisationName}</span> : null}
+            </span>
+          ) : null}
+        </div>
+        <span className="tw-h-6 tw-w-px tw-flex-none tw-bg-shell-line" aria-hidden="true" />
+        {/* Member search is still Ant Design (AutoComplete); App.css .app-top-nav__search styles it. */}
+        <div className="app-top-nav__search tw-relative tw-mx-auto tw-min-w-[200px] tw-max-w-[560px] tw-flex-1" role="search">
+          <MemberSearch headerStyle={true} showStatus={false} />
+        </div>
 
-      <div className="ps-topbar__actions">
-        <Popover
-          content={
-            <NotificationPopover
-              isOpen={notificationOpen}
-              onNavigateToAll={() => {
-                setNotificationOpen(false);
-                navigate("/UserNotifications");
-              }}
-              onClose={() => setNotificationOpen(false)}
-            />
-          }
-          trigger="click"
-          placement="bottomRight"
-          open={notificationOpen}
-          onOpenChange={(open) => setNotificationOpen(open)}
-          styles={{ body: { padding: 0 } }}
-        >
-          <button
-            type="button"
-            className="ps-iconbtn"
-            aria-label={badge ? `Notifications, ${badge} unread` : "Notifications"}
-            aria-expanded={notificationOpen}
-            title="Notifications"
+        <div className="tw-ml-auto tw-flex tw-flex-none tw-items-center tw-gap-1">
+          {/* Notifications and account panels are still Ant Design popovers (their content is). */}
+          <Popover
+            content={
+              <NotificationPopover
+                isOpen={notificationOpen}
+                onNavigateToAll={() => {
+                  setNotificationOpen(false);
+                  navigate("/UserNotifications");
+                }}
+                onClose={() => setNotificationOpen(false)}
+              />
+            }
+            trigger="click"
+            placement="bottomRight"
+            open={notificationOpen}
+            onOpenChange={(open) => setNotificationOpen(open)}
+            styles={{ body: { padding: 0 } }}
           >
-            <Badge count={badge} size="small" offset={[2, -2]}>
-              <FiBell aria-hidden="true" className="ps-iconbtn__glyph" />
-            </Badge>
-          </button>
-        </Popover>
+            <Button
+              variant="shell"
+              size="icon"
+              className="tw-relative"
+              aria-label={badge ? `Notifications, ${badge} unread` : "Notifications"}
+              aria-expanded={notificationOpen}
+              title="Notifications"
+            >
+              <BellIcon aria-hidden="true" />
+              <CountBadge count={badge} />
+            </Button>
+          </Popover>
 
-        <Popover
-          content={
-            <UserProfilePopover
-              onLogout={logout}
-              onClose={() => setProfileOpen(false)}
-            />
-          }
-          trigger="click"
-          open={profileOpen}
-          onOpenChange={(open) => setProfileOpen(open)}
-          placement="bottomRight"
-          styles={{ body: { padding: 0 } }}
-        >
-          <button
-            type="button"
-            className="ps-iconbtn"
-            aria-label={displayName ? `Account: ${displayName}` : "Account"}
-            aria-expanded={profileOpen}
-            title="Account and sign out"
+          <Popover
+            content={
+              <UserProfilePopover
+                onLogout={logout}
+                onClose={() => setProfileOpen(false)}
+              />
+            }
+            trigger="click"
+            open={profileOpen}
+            onOpenChange={(open) => setProfileOpen(open)}
+            placement="bottomRight"
+            styles={{ body: { padding: 0 } }}
           >
-            <span className="ps-avatar">{userInitials}</span>
-          </button>
-        </Popover>
+            <Button
+              variant="shell"
+              size="icon"
+              aria-label={displayName ? `Account: ${displayName}` : "Account"}
+              aria-expanded={profileOpen}
+              title="Account and sign out"
+            >
+              <span className="tw-grid tw-size-8 tw-place-items-center tw-rounded-full tw-border tw-border-white/45 tw-bg-shell-chip tw-text-xs tw-font-semibold tw-text-shell-fg">
+                {userInitials}
+              </span>
+            </Button>
+          </Popover>
+        </div>
       </div>
     </header>
   );

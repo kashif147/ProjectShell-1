@@ -1,0 +1,71 @@
+/* Tailwind entry for the ProjectShell UI kit. Imported once, from src/index.js.
+ * Utilities only apply inside `.ps-ui` (see tailwind.config.js for why). */
+@import "./tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Minimal reset for migrated UI, standing in for Tailwind's preflight (which is off so it can't
+ * restyle Ant Design and legacy screens). Mostly zero specificity (:where), so Ant Design rules
+ * still win for antd components rendered inside a migrated area. */
+@layer base {
+  :where(.ps-ui) {
+    font-family: var(--ps-font);
+    -webkit-font-smoothing: antialiased;
+  }
+  :where(.ps-ui) :where(*, *::before, *::after) {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: var(--ps-line);
+  }
+  :where(.ps-ui) :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+  }
+  :where(.ps-ui) :where(button) {
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+  /* Bootstrap's reboot (global, from public/index.html) styles these with element selectors, which
+     beat :where(). One class of specificity is enough to win; kit utilities (.ps-ui .tw-*) still
+     override these. */
+  .ps-ui :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, figure) {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+  .ps-ui :where(ul, ol) {
+    padding: 0;
+    list-style: none;
+  }
+  .ps-ui :where(a),
+  .ps-ui.ps-ui :where(a:hover) {
+    /* the doubled class outranks Bootstrap's a:hover; base layer, so equal-specificity utilities win */
+    color: inherit;
+    text-decoration: inherit;
+  }
+  .ps-ui :where(label) {
+    display: inline;
+    margin: 0;
+  }
+  :where(.ps-ui) :where(img, svg) {
+    display: block;
+    vertical-align: middle;
+  }
+  :where(.ps-ui) :where(img) {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.ps-ui) :where(*, *::before, *::after) {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
