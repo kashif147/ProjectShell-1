@@ -4,7 +4,7 @@ import * as MenuPrimitive from "@radix-ui/react-menu";
 import * as PopperPrimitive from "@radix-ui/react-popper";
 import { theme as antdTheme } from "antd";
 import { cn } from "./lib/cn";
-import { getPortalContainer } from "./lib/portal";
+import { getLegacyPortalContainer, getPortalContainer } from "./lib/portal";
 import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
 
 /**
@@ -140,6 +140,7 @@ function DropdownPanel({
   mouseEnterDelay,
   mouseLeaveDelay,
   overlayStyle,
+  autoAdjustOverflow = true,
   children,
   rest,
 }) {
@@ -321,6 +322,27 @@ function DropdownPanel({
 
   const [side, alignment] = placementToSide(placement, "bottomLeft");
 
+  // antd flips the alignment when the panel would overflow the viewport (a bottomLeft panel by the
+  // right edge opens right-aligned to its trigger, e.g. Save View); Radix would only shift it.
+  const [alignOverride, setAlignOverride] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!open || !autoAdjustOverflow) {
+      setAlignOverride(null);
+      return;
+    }
+    const t = triggerRef.current;
+    const p = panelRef.current;
+    if (!t || !p) return;
+    const r = t.getBoundingClientRect();
+    const w = p.offsetWidth;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    if (alignment === "start" && r.left + w > vw - 8 && r.right - w >= 8)
+      setAlignOverride("end");
+    else if (alignment === "end" && r.right - w < 8 && r.left + w <= vw - 8)
+      setAlignOverride("start");
+    else setAlignOverride(null);
+  }, [open, mounted, alignment, autoAdjustOverflow]);
+
   return (
     <>
       {cloned}
@@ -330,7 +352,7 @@ function DropdownPanel({
           {createPortal(
             <PopperPrimitive.Content
               side={side}
-              align={alignment}
+              align={alignOverride || alignment}
               sideOffset={4}
               collisionPadding={8}
               data-ps-dropdown-panel=""
@@ -362,7 +384,8 @@ function DropdownPanel({
             >
               <div
                 ref={panelRef}
-                className="tw-animate-overlay-in motion-reduce:tw-animate-none"
+                // Styled in tailwind.css (`ps-legacy-panel`): the panel lives outside `.ps-ui`.
+                className="ps-legacy-panel"
                 style={{
                   minWidth: "var(--radix-popper-anchor-width)",
                   fontFamily: token.fontFamily,
@@ -375,7 +398,9 @@ function DropdownPanel({
                 {render(null)}
               </div>
             </PopperPrimitive.Content>,
-            getPortalContainer(),
+            // Panel content is legacy markup (antd controls, Bootstrap-era HTML): keep it out of
+            // the kit's `.ps-ui` reset, as tooltips do.
+            getLegacyPortalContainer(),
           )}
         </PopperPrimitive.Root>
       ) : null}
@@ -635,6 +660,7 @@ export function Dropdown(props) {
       mouseEnterDelay={mouseEnterDelay}
       mouseLeaveDelay={mouseLeaveDelay}
       overlayStyle={overlayStyle}
+      autoAdjustOverflow={autoAdjustOverflow}
       rest={rest}
     >
       {children}

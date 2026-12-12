@@ -428,13 +428,42 @@ describe("custom-content panel (popupRender / dropdownRender)", () => {
     expect(Number(panelEl().style.zIndex)).toBe(1250);
   });
 
-  test("motion: entry fade with a Reduce motion opt-out", async () => {
+  test("motion: entry fade with a Reduce motion opt-out (legacy-portal box)", async () => {
     render(<Panel />);
     await mouseOpen("Filter");
     const box = panelEl().firstElementChild;
-    expect(box.getAttribute("class")).toContain("tw-animate-overlay-in");
-    expect(box.getAttribute("class")).toContain(
-      "motion-reduce:tw-animate-none",
+    expect(box).toHaveClass("ps-legacy-panel");
+    const css = require("fs").readFileSync(
+      require("path").join(__dirname, "styles", "tailwind.css"),
+      "utf8",
     );
+    expect(css).toMatch(
+      /\[data-ps-dropdown-panel\] > \.ps-legacy-panel \{[^}]*animation: ps-legacy-overlay-in/,
+    );
+    const reduce = css.match(
+      /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\}\s*\}/,
+    );
+    expect(reduce && reduce[1]).toMatch(
+      /\[data-ps-dropdown-panel\] > \.ps-legacy-panel[\s\S]*animation: none/,
+    );
+  });
+
+  test("legacy content renders outside the kit .ps-ui scope (lists, margins, antd controls keep their look)", async () => {
+    render(
+      <Dropdown
+        trigger={["click"]}
+        popupRender={() => (
+          <ul style={{ paddingLeft: 18 }}>
+            <li>Legacy bullet</li>
+          </ul>
+        )}
+      >
+        <button type="button">Legacy</button>
+      </Dropdown>,
+    );
+    await mouseOpen("Legacy");
+    const li = screen.getByText("Legacy bullet");
+    expect(li.closest(".ps-ui")).toBeNull();
+    expect(li.closest("[data-ps-legacy-portal]")).not.toBeNull();
   });
 });
