@@ -259,5 +259,16 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
       selectedValues: [`${day} 00:00:00`],
     });
     expect(panelOpen()).toBe(false);
+
+    // Reopen shows the date; Reset clears it, and the next reopen shows an empty date on both.
+    // (While closed, antd's popup skips re-rendering, so its hidden input briefly keeps the old
+    // date; the kit's hidden panel re-renders. Not visible: the panel is closed.)
+    await open("Created At");
+    expect(inPanel('input[placeholder="Start date"]').value).toBe(day);
+    await act(async () => fireEvent.click(button("Reset")));
+    await wait(50);
+    expect(panelOpen()).toBe(false);
+    await open("Created At");
+    expect(inPanel('input[placeholder="Start date"]').value).toBe("");
   });
 });

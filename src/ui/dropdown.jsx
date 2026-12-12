@@ -205,17 +205,54 @@ function DropdownPanel({
   const hover = triggers.includes("hover");
   const clickToHide =
     triggers.includes("click") || triggers.includes("contextMenu");
+  // antd re-aligns an open popup on scroll, window resize and a change in the trigger's or the
+  // popup's size, but not when the trigger merely moves (e.g. a toolbar filter added in front of
+  // it). Floating UI follows every move, which slid hover panels ("More") out from under the
+  // pointer. So the anchor rect is kept until one of antd's re-align events happens.
+  const anchorRef = React.useRef({ el: null, rect: null, w: 0, h: 0, stale: true });
   const virtualRef = React.useRef({
-    getBoundingClientRect: () =>
-      triggerRef.current
-        ? triggerRef.current.getBoundingClientRect()
-        : new DOMRect(),
+    getBoundingClientRect: () => {
+      const el = triggerRef.current;
+      if (!el) return new DOMRect();
+      const live = el.getBoundingClientRect();
+      const a = anchorRef.current;
+      const panel = panelRef.current;
+      const w = panel ? panel.offsetWidth : 0;
+      const h = panel ? panel.offsetHeight : 0;
+      if (
+        a.stale ||
+        !a.rect ||
+        a.el !== el ||
+        !openRef.current ||
+        a.rect.width !== live.width ||
+        a.rect.height !== live.height ||
+        a.w !== w ||
+        a.h !== h
+      ) {
+        anchorRef.current = { el, rect: live, w, h, stale: false };
+        return live;
+      }
+      return a.rect;
+    },
     get contextElement() {
       return triggerRef.current || undefined;
     },
   });
+  React.useEffect(() => {
+    // Registered at mount, so these run before Floating UI's own listeners.
+    const markStale = () => {
+      anchorRef.current.stale = true;
+    };
+    window.addEventListener("scroll", markStale, true);
+    window.addEventListener("resize", markStale);
+    return () => {
+      window.removeEventListener("scroll", markStale, true);
+      window.removeEventListener("resize", markStale);
+    };
+  }, []);
   const openRef = React.useRef(open);
   openRef.current = open;
+  if (!open) anchorRef.current.stale = true;
 
   const clearTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
