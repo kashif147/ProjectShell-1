@@ -1,7 +1,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import * as PopperPrimitive from "@radix-ui/react-popper";
-import { getPortalContainer } from "./lib/portal";
+import { getLegacyPortalContainer } from "./lib/portal";
 import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
 
 /**
@@ -18,7 +18,11 @@ import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
  * - open / defaultOpen / onOpenChange.
  *
  * Differences, deliberate:
- * - Refined look (dark surface, 13px, 6px radius); color / overlayStyle / classNames are ignored.
+ * - Refined look (dark surface, 13px, 6px radius). `color` sets the background, as in antd (the
+ *   title's own text colour then applies, e.g. dark notes on a white tooltip); overlayStyle /
+ *   classNames are ignored.
+ * - Titles are legacy content, so the tooltip renders outside the kit's `.ps-ui` scope
+ *   (getLegacyPortalContainer): lists, paragraphs and inline styles inside keep their antd look.
  * - Escape hides a showing tooltip without consuming the key, so the same press still closes a
  *   surrounding pop-confirm, dialog or drawer. It has no dismiss layer of its own.
  * - The tooltip is linked to its trigger with aria-describedby while shown.
@@ -41,8 +45,8 @@ export function Tooltip({
   mouseEnterDelay = 0.1,
   mouseLeaveDelay = 0.1,
   children,
-  // antd styling / container props: accepted and ignored (kit look, kit portal).
   color,
+  // antd styling / container props: accepted and ignored (kit look, kit portal).
   overlayStyle,
   overlayInnerStyle,
   overlayClassName,
@@ -190,11 +194,14 @@ export function Tooltip({
                   : undefined
               }
             >
-              <div className="tw-max-w-[min(250px,calc(100vw-16px))] tw-break-words tw-rounded-control tw-bg-foreground tw-px-2 tw-py-1.5 tw-font-sans tw-text-ps-sm tw-leading-[18px] tw-text-white tw-shadow-overlay tw-animate-overlay-in motion-reduce:tw-animate-none">
+              <div
+                className="ps-legacy-tooltip"
+                style={color ? { background: color } : undefined}
+              >
                 {typeof content === "function" ? content() : content}
               </div>
             </PopperPrimitive.Content>,
-            getPortalContainer(),
+            getLegacyPortalContainer(),
           )}
         </PopperPrimitive.Root>
       ) : null}
