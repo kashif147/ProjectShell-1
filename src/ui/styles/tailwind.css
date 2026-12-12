@@ -67,3 +67,40 @@
    the top-bar member search) never position their popups when their entry animation is cut to
    ~0ms, so the list renders off-screen. Kit components opt out per element instead, with
    Tailwind's motion-reduce: variant (motion-reduce:tw-animate-none / tw-transition-none). */
+
+/* Kit overlays that host legacy content render outside .ps-ui (src/ui/lib/portal.js,
+ * getLegacyPortalContainer), so their boxes are styled here rather than with tw- utilities.
+ * Scoped to the kit's own data attributes: nothing else on the page matches. */
+@keyframes ps-legacy-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-ps-tooltip] > .ps-legacy-tooltip {
+  box-sizing: border-box;
+  max-width: min(250px, calc(100vw - 16px));
+  overflow-wrap: break-word;
+  border-radius: var(--ps-radius-control);
+  background: var(--ps-text);
+  padding: 6px 8px;
+  font-family: var(--ps-font);
+  font-size: var(--ps-fs-sm);
+  line-height: 18px;
+  color: #fff;
+  text-align: start;
+  box-shadow: var(--ps-shadow-overlay);
+  -webkit-font-smoothing: antialiased;
+  animation: ps-legacy-overlay-in 0.18s ease-out;
+}
+[data-ps-dropdown-panel] > .ps-legacy-panel {
+  animation: ps-legacy-overlay-in 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ps-tooltip] > .ps-legacy-tooltip,
+  [data-ps-dropdown-panel] > .ps-legacy-panel {
+    animation: none;
+  }
+}
