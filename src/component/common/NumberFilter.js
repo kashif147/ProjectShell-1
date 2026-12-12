@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Badge, Button, Dropdown, InputNumber, Menu, Radio, Space } from "antd";
+import { Badge, Button, InputNumber, Radio, Space } from "antd";
+import { Dropdown } from "../../ui/dropdown";
+import { Menu } from "../../ui/menu";
 import { DownOutlined } from "@ant-design/icons";
 import { NUMERIC_FILTER_OPERATORS } from "../../utils/filterOperatorConstants";
 

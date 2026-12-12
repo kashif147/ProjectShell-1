@@ -104,3 +104,108 @@
     animation: none;
   }
 }
+
+/* Compat Menu (src/ui/menu.jsx) inside kit dropdown panels: antd 5.29's dropdown-menu look, from
+ * the app's antd theme tokens (CSS variables the Menu sets on itself). The selectors match the
+ * specificity of antd's own rules, so the app's existing CSS for the ant-dropdown-menu* classes
+ * (App.css, Theme.css, MyMenu, print) wins or loses against them exactly as it did against antd. */
+[data-ps-dropdown-panel] .ps-legacy-menu {
+  position: relative;
+  margin: 0;
+  padding: var(--ps-am-pad);
+  list-style-type: none;
+  background-color: var(--ps-am-bg);
+  background-clip: padding-box;
+  border-radius: var(--ps-am-radius);
+  outline: none;
+  box-shadow: var(--ps-am-shadow);
+}
+/* One class of specificity, as antd's own rule: app rules such as .filter-dropdown-menu's 300px
+ * cap override it, as they did antd's. */
+.ps-legacy-menu:where([data-ps-dropdown-panel] *) {
+  max-height: 100vh;
+  overflow-y: auto;
+}
+[data-ps-dropdown-panel] .ps-legacy-menu:empty {
+  padding: 0;
+  box-shadow: none;
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-group-title {
+  padding: var(--ps-am-item-pad);
+  color: var(--ps-am-description);
+  transition: all var(--ps-am-motion);
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-group-list {
+  margin: 0 var(--ps-am-margin-xs);
+  padding: 0;
+  list-style: none;
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: var(--ps-am-item-pad);
+  color: var(--ps-am-text);
+  font-weight: normal;
+  font-size: var(--ps-am-font-size);
+  line-height: var(--ps-am-line-height);
+  cursor: pointer;
+  transition: all var(--ps-am-motion);
+  border-radius: var(--ps-am-item-radius);
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item:hover {
+  background-color: var(--ps-am-hover);
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item:focus-visible {
+  outline: 2px solid var(--ps-ring, #4096ff);
+  outline-offset: -2px;
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-icon {
+  min-width: var(--ps-am-font-size);
+  margin-inline-end: var(--ps-am-margin-xs);
+  font-size: var(--ps-am-font-size-sm);
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-title-content {
+  flex: auto;
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-title-content > a {
+  color: inherit;
+  transition: all var(--ps-am-motion);
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-title-content > a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-disabled,
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-disabled:hover {
+  color: var(--ps-am-disabled);
+  cursor: not-allowed;
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-disabled:hover {
+  background-color: var(--ps-am-bg);
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-disabled a {
+  pointer-events: none;
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled) {
+  color: var(--ps-am-error);
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled):hover {
+  color: var(--ps-am-on-error);
+  background-color: var(--ps-am-error);
+}
+[data-ps-dropdown-panel] .ps-legacy-menu .ant-dropdown-menu-item-divider {
+  height: 1px;
+  margin: var(--ps-am-margin-xxs) 0;
+  overflow: hidden;
+  line-height: 0;
+  background-color: var(--ps-am-split);
+}
+
+/* Kit Dropdown trigger (antd's .ant-dropdown-trigger rule): a ▾ icon in a Button trigger is 12px. */
+.ant-btn.ps-dropdown-trigger > .anticon-down,
+.ant-btn.ps-dropdown-trigger > .ant-btn-icon > .anticon-down {
+  font-size: 12px;
+}

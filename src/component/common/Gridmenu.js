@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import {
-  Dropdown,
-  Menu,
   Input,
   Row,
   Col,
@@ -10,6 +8,8 @@ import {
   Button,
   Divider,
 } from "antd";
+import { Dropdown } from "../../ui/dropdown";
+import { Menu } from "../../ui/menu";
 import { message } from "../../ui/feedback";
 import {
   SearchOutlined,

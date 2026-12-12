@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  Dropdown,
-  Menu,
   Input,
   Row,
   Col,
@@ -14,6 +12,8 @@ import {
   Select,
   Badge,
 } from "antd";
+import { Dropdown } from "../../ui/dropdown";
+import { Menu } from "../../ui/menu";
 import MySelect from "./MySelect";
 import { DownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";

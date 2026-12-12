@@ -467,3 +467,74 @@ describe("custom-content panel (popupRender / dropdownRender)", () => {
     expect(li.closest("[data-ps-legacy-portal]")).not.toBeNull();
   });
 });
+
+describe("viewport edge (antd autoAdjustOverflow): flips to the trigger's other edge", () => {
+  // jsdom has no layout: place the trigger by hand and give overlays a width.
+  const rect = (x, w) => ({ x, y: 10, left: x, right: x + w, top: 10, bottom: 42, width: w, height: 32, toJSON() {} });
+  let rectSpy;
+  let widthSpy;
+  beforeEach(() => {
+    const original = Element.prototype.getBoundingClientRect;
+    rectSpy = jest.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
+      if (this.textContent === "Edge") return rect(window.innerWidth - 70, 60);
+      if (this.textContent === "Middle") return rect(100, 60);
+      return original.call(this);
+    });
+    widthSpy = jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(216);
+  });
+  afterEach(() => {
+    rectSpy.mockRestore();
+    widthSpy.mockRestore();
+  });
+
+  test("action menu by the right edge opens end-aligned; elsewhere start-aligned", async () => {
+    render(
+      <>
+        <Dropdown trigger={["click"]} menu={{ items }}>
+          <Button>Edge</Button>
+        </Dropdown>
+        <Dropdown trigger={["click"]} menu={{ items }}>
+          <Button>Middle</Button>
+        </Dropdown>
+      </>,
+    );
+    await mouseOpen("Edge");
+    expect(menuEl().getAttribute("data-align")).toBe("end");
+    await act(async () => fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" }));
+    await wait(50);
+    await mouseOpen("Middle");
+    expect(menuEl().getAttribute("data-align")).toBe("start");
+  });
+
+  test("custom panel by the right edge opens end-aligned", async () => {
+    render(
+      <Dropdown trigger={["click"]} popupRender={() => <div>panel body</div>}>
+        <Button>Edge</Button>
+      </Dropdown>,
+    );
+    await mouseOpen("Edge");
+    expect(
+      document.querySelector("[data-ps-dropdown-panel]").getAttribute("data-align"),
+    ).toBe("end");
+  });
+});
+
+test("trigger keeps its own class and gets ps-dropdown-trigger (antd's 12px ▾ icon rule)", () => {
+  render(
+    <>
+      <Dropdown trigger={["click"]} menu={{ items }}>
+        <Button className="me-1 gray-btn">Actions</Button>
+      </Dropdown>
+      <Dropdown trigger={["click"]} popupRender={() => <div />}>
+        <Button className="transparent-bg">Columns</Button>
+      </Dropdown>
+    </>,
+  );
+  const actions = screen.getByRole("button", { name: "Actions" });
+  expect(actions.className).toMatch(/\bme-1\b/);
+  expect(actions.className).toMatch(/\bgray-btn\b/);
+  expect(actions.className).toMatch(/\bps-dropdown-trigger\b/);
+  expect(screen.getByRole("button", { name: "Columns" }).className).toMatch(
+    /\btransparent-bg\b.*\bps-dropdown-trigger\b/,
+  );
+});

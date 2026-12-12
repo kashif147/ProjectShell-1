@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import {
-  Menu,
-  Dropdown,
   Button,
   Divider,
   Checkbox,
   Row,
   Col,
 } from "antd";
+import { Dropdown } from "../../ui/dropdown";
+import { Menu } from "../../ui/menu";
 import { DownOutlined } from "@ant-design/icons";
 import MySelect from "./MySelect";
 import { useTableColumns } from "../../context/TableColumnsContext ";
