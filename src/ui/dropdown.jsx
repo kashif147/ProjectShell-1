@@ -1,7 +1,10 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import * as MenuPrimitive from "@radix-ui/react-menu";
+import * as PopperPrimitive from "@radix-ui/react-popper";
+import { theme as antdTheme } from "antd";
 import { cn } from "./lib/cn";
-import { getPortalContainer } from "./lib/portal";
+import { getLegacyPortalContainer, getPortalContainer } from "./lib/portal";
 import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
 
 /**
@@ -11,8 +14,8 @@ import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
  * { type: "divider" }, { type: "group", label, children }), `menu.onClick`, `trigger`
  * ("click" / "hover", antd's default is hover; [] = only `open` controls it), `placement`,
  * `open` / `onOpenChange`, `disabled`, `mouseEnterDelay` (0.15) / `mouseLeaveDelay` (0.1).
- * Custom panels (`popupRender` / `dropdownRender`) are not supported here: those dropdowns stay on
- * antd until they move to the kit popover.
+ * Custom panels (`popupRender` / `dropdownRender`) render in a plain positioned panel instead of a
+ * menu (see DropdownPanel below): filters, column choosers and Save View hold antd form controls.
  *
  * Behaviour kept from antd: the child is cloned (any element can be the trigger, no ref needed)
  * and a click toggles the menu; clicking an item calls item.onClick then menu.onClick with
@@ -101,7 +104,311 @@ function MenuItems({ items, onItemClick }) {
   });
 }
 
-export function Dropdown({
+const TABBABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Custom-content dropdown (antd `popupRender` / `dropdownRender`), positioned with Radix Popper.
+ *
+ * Kept from antd 5.29 (rc-trigger / rc-dropdown):
+ * - The panel mounts on first open and stays mounted (hidden) after closing, so state inside it
+ *   (typed search text, uncontrolled antd inputs, scroll position) survives, as antd's does.
+ * - Clicks inside the panel never close it, including clicks in antd Select / DatePicker popups and
+ *   kit overlays opened from it: "inside" follows the React tree, so portals count as inside.
+ * - An outside click closes it only when `trigger` includes "click" (hover panels close on leave;
+ *   `trigger={[]}` panels are closed by their owner). Escape closes it from anywhere.
+ * - `popupRender(menuNode)` is called with null: no call site uses the rendered antd menu.
+ * - `overlayStyle` (width, padding, radius...) applies to the panel box, which is at least as wide
+ *   as the trigger (rc-dropdown's default `minOverlayWidthMatchTrigger`).
+ * - Text in the panel inherits antd's popup text style from the app's antd theme (font family,
+ *   14px, line height, colour), because the panels still hold legacy content. Compatibility
+ *   only: it goes when the panel contents move to kit components.
+ *
+ * Deliberate (accessibility, consistent with the kit pop-confirm and menus):
+ * - Escape closes only the panel (not a surrounding antd Drawer / Modal) and returns focus to the
+ *   trigger; an open antd Select inside keeps Escape for itself.
+ * - A keyboard-opened panel (Enter / Space on the trigger), or Tab on the trigger while open,
+ *   moves focus to the first control in the panel. A mouse-opened panel leaves focus alone (antd).
+ */
+function DropdownPanel({
+  render,
+  trigger,
+  placement,
+  open: openProp,
+  onOpenChange,
+  disabled,
+  mouseEnterDelay,
+  mouseLeaveDelay,
+  overlayStyle,
+  autoAdjustOverflow = true,
+  children,
+  rest,
+}) {
+  const { token } = antdTheme.useToken();
+  const controlled = openProp !== undefined;
+  const [innerOpen, setInnerOpen] = React.useState(false);
+  const open = (controlled ? !!openProp : innerOpen) && !disabled;
+  const [mounted, setMounted] = React.useState(open);
+  const [zIndex, setZIndex] = React.useState(BASE_Z_INDEX);
+  const triggerRef = React.useRef(null);
+  const panelRef = React.useRef(null);
+  const timerRef = React.useRef(null);
+  const insideRef = React.useRef(false);
+  const focusFirstRef = React.useRef(false);
+  const triggers = toArray(trigger);
+  const hover = triggers.includes("hover");
+  const clickToHide =
+    triggers.includes("click") || triggers.includes("contextMenu");
+  const virtualRef = React.useRef({
+    getBoundingClientRect: () =>
+      triggerRef.current
+        ? triggerRef.current.getBoundingClientRect()
+        : new DOMRect(),
+    get contextElement() {
+      return triggerRef.current || undefined;
+    },
+  });
+  const openRef = React.useRef(open);
+  openRef.current = open;
+
+  const clearTimer = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+  };
+  React.useEffect(() => clearTimer, []);
+
+  if (open && !mounted) setMounted(true);
+
+  const setOpen = (value, source = "trigger") => {
+    clearTimer();
+    if (value === openRef.current) return;
+    if (value && triggerRef.current)
+      setZIndex(stackedZIndex(triggerRef.current, BASE_Z_INDEX, 50));
+    if (!controlled) setInnerOpen(value);
+    if (onOpenChange) onOpenChange(value, { source });
+  };
+  const later = (value, seconds) => {
+    clearTimer();
+    timerRef.current = setTimeout(
+      () => setOpen(value),
+      Math.max(0, seconds * 1000),
+    );
+  };
+  const remember = (event) => {
+    if (event && event.currentTarget instanceof Element)
+      triggerRef.current = event.currentTarget;
+  };
+  const focusTrigger = () => {
+    if (triggerRef.current && triggerRef.current.isConnected) {
+      try {
+        triggerRef.current.focus({ preventScroll: true });
+      } catch (e) {
+        // not focusable
+      }
+    }
+  };
+  const focusFirst = () => {
+    const first = panelRef.current && panelRef.current.querySelector(TABBABLE);
+    if (first) first.focus();
+  };
+  // Escape from inside the panel: an expanded antd Select / combobox closes itself first.
+  const escapeTargetsOwnPopup = (target) =>
+    target instanceof Element &&
+    !!target.closest('[aria-expanded="true"]') &&
+    !(triggerRef.current && triggerRef.current.contains(target));
+
+  // Outside click (click-triggered panels only) and Escape while focus is outside the panel.
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => {
+      if (insideRef.current) {
+        insideRef.current = false;
+        return;
+      }
+      if (
+        triggerRef.current &&
+        event.target instanceof Node &&
+        triggerRef.current.contains(event.target)
+      )
+        return;
+      if (clickToHide) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape" || escapeTargetsOwnPopup(event.target)) return;
+      setOpen(false);
+      if (
+        triggerRef.current &&
+        triggerRef.current.contains(document.activeElement)
+      )
+        focusTrigger();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  });
+
+  React.useEffect(() => {
+    if (open && focusFirstRef.current) {
+      focusFirstRef.current = false;
+      const id = requestAnimationFrame(focusFirst);
+      return () => cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, [open]);
+
+  const ours = {};
+  if (triggers.includes("click")) {
+    ours.onClick = (event) => {
+      if (disabled) return;
+      remember(event);
+      if (!openRef.current) focusFirstRef.current = event.detail === 0;
+      setOpen(!openRef.current);
+    };
+  }
+  if (hover) {
+    const enter = (event) => {
+      if (disabled) return;
+      remember(event);
+      later(true, mouseEnterDelay);
+    };
+    const leave = () => later(false, mouseLeaveDelay);
+    ours.onMouseEnter = enter;
+    ours.onPointerEnter = enter;
+    ours.onMouseLeave = leave;
+    ours.onPointerLeave = leave;
+  }
+  ours.onKeyDown = (event) => {
+    if (!openRef.current) return;
+    if (event.key === "Escape") {
+      // Only the panel closes, not a surrounding antd Drawer / Modal.
+      event.stopPropagation();
+      setOpen(false);
+    } else if (
+      event.key === "Tab" &&
+      !event.shiftKey &&
+      panelRef.current &&
+      panelRef.current.querySelector(TABBABLE)
+    ) {
+      event.preventDefault();
+      focusFirst();
+    }
+  };
+
+  const child = React.isValidElement(children) ? (
+    children
+  ) : (
+    <span>{children}</span>
+  );
+  const cloned = React.cloneElement(child, {
+    ...mergeHandlers(child.props, rest, ours),
+    // Any element can be the trigger; remember it even when it opens from `open` alone.
+    ref: (node) => {
+      if (node instanceof Element) triggerRef.current = node;
+      const { ref } = child;
+      if (typeof ref === "function") ref(node);
+      else if (ref && typeof ref === "object") ref.current = node;
+    },
+    "aria-expanded": open,
+  });
+
+  // Controlled panels opened from outside (AssociateMemberModal): stack them when they open.
+  React.useLayoutEffect(() => {
+    if (open && triggerRef.current)
+      setZIndex(stackedZIndex(triggerRef.current, BASE_Z_INDEX, 50));
+  }, [open]);
+
+  const [side, alignment] = placementToSide(placement, "bottomLeft");
+
+  // antd flips the alignment when the panel would overflow the viewport (a bottomLeft panel by the
+  // right edge opens right-aligned to its trigger, e.g. Save View); Radix would only shift it.
+  const [alignOverride, setAlignOverride] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!open || !autoAdjustOverflow) {
+      setAlignOverride(null);
+      return;
+    }
+    const t = triggerRef.current;
+    const p = panelRef.current;
+    if (!t || !p) return;
+    const r = t.getBoundingClientRect();
+    const w = p.offsetWidth;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    if (alignment === "start" && r.left + w > vw - 8 && r.right - w >= 8)
+      setAlignOverride("end");
+    else if (alignment === "end" && r.right - w < 8 && r.left + w <= vw - 8)
+      setAlignOverride("start");
+    else setAlignOverride(null);
+  }, [open, mounted, alignment, autoAdjustOverflow]);
+
+  return (
+    <>
+      {cloned}
+      {mounted ? (
+        <PopperPrimitive.Root>
+          <PopperPrimitive.Anchor virtualRef={virtualRef} />
+          {createPortal(
+            <PopperPrimitive.Content
+              side={side}
+              align={alignOverride || alignment}
+              sideOffset={4}
+              collisionPadding={8}
+              data-ps-dropdown-panel=""
+              data-state={open ? "open" : "closed"}
+              // Plain class names only on the element Radix measures (jsdom selector bug, tests only).
+              className="ps-dropdown-panel"
+              style={{ zIndex, display: open ? undefined : "none" }}
+              onPointerDownCapture={() => {
+                insideRef.current = true;
+              }}
+              onKeyDown={(event) => {
+                if (
+                  event.key !== "Escape" ||
+                  escapeTargetsOwnPopup(event.target)
+                )
+                  return;
+                event.stopPropagation();
+                setOpen(false);
+                focusTrigger();
+              }}
+              onMouseEnter={hover ? clearTimer : undefined}
+              onPointerEnter={hover ? clearTimer : undefined}
+              onMouseLeave={
+                hover ? () => later(false, mouseLeaveDelay) : undefined
+              }
+              onPointerLeave={
+                hover ? () => later(false, mouseLeaveDelay) : undefined
+              }
+            >
+              <div
+                ref={panelRef}
+                // Styled in tailwind.css (`ps-legacy-panel`): the panel lives outside `.ps-ui`.
+                className="ps-legacy-panel"
+                style={{
+                  minWidth: "var(--radix-popper-anchor-width)",
+                  fontFamily: token.fontFamily,
+                  fontSize: token.fontSize,
+                  lineHeight: token.lineHeight,
+                  color: token.colorText,
+                  ...overlayStyle,
+                }}
+              >
+                {render(null)}
+              </div>
+            </PopperPrimitive.Content>,
+            // Panel content is legacy markup (antd controls, Bootstrap-era HTML): keep it out of
+            // the kit's `.ps-ui` reset, as tooltips do.
+            getLegacyPortalContainer(),
+          )}
+        </PopperPrimitive.Root>
+      ) : null}
+    </>
+  );
+}
+
+function MenuDropdown({
   menu = {},
   trigger = "hover",
   placement = "bottomLeft",
@@ -261,9 +568,14 @@ export function Dropdown({
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 if (outsideRef.current || openedBy.current === "hover") return;
-              // Something the item opened (a drawer, an input) already took focus: leave it there.
-              const active = document.activeElement;
-              if (active && active !== document.body && !event.currentTarget.contains(active)) return;
+                // Something the item opened (a drawer, an input) already took focus: leave it there.
+                const active = document.activeElement;
+                if (
+                  active &&
+                  active !== document.body &&
+                  !event.currentTarget.contains(active)
+                )
+                  return;
                 if (triggerRef.current && triggerRef.current.isConnected) {
                   try {
                     triggerRef.current.focus({ preventScroll: true });
@@ -297,7 +609,7 @@ export function Dropdown({
                 hover ? () => later(false, mouseLeaveDelay) : undefined
               }
             >
-              <div className="tw-max-h-[min(440px,calc(100vh-24px))] tw-min-w-[216px] tw-max-w-[min(340px,calc(100vw-16px))] tw-overflow-auto tw-rounded-menu tw-border tw-border-border tw-bg-surface tw-p-1.5 tw-font-sans tw-text-foreground tw-shadow-overlay tw-animate-overlay-in motion-reduce:tw-animate-none">
+              <div className="tw-max-h-[min(440px,calc(100vh-24px))] tw-min-w-[max(216px,var(--radix-popper-anchor-width))] tw-max-w-[min(340px,calc(100vw-16px))] tw-overflow-auto tw-rounded-menu tw-border tw-border-border tw-bg-surface tw-p-1.5 tw-font-sans tw-text-foreground tw-shadow-overlay tw-animate-overlay-in motion-reduce:tw-animate-none">
                 <MenuItems items={menu.items} onItemClick={handleItemClick} />
               </div>
             </MenuPrimitive.Content>
@@ -305,6 +617,54 @@ export function Dropdown({
         </MenuPrimitive.Root>
       ) : null}
     </>
+  );
+}
+
+export function Dropdown(props) {
+  if (!(props.popupRender || props.dropdownRender))
+    return <MenuDropdown {...props} />;
+  const {
+    popupRender,
+    dropdownRender,
+    menu,
+    trigger = "hover",
+    placement = "bottomLeft",
+    open,
+    onOpenChange,
+    disabled = false,
+    mouseEnterDelay = 0.15,
+    mouseLeaveDelay = 0.1,
+    overlayStyle,
+    children,
+    // antd styling / container props: accepted and ignored (kit portal).
+    arrow,
+    overlayClassName,
+    rootClassName,
+    getPopupContainer,
+    destroyPopupOnHide,
+    destroyOnHidden,
+    autoAdjustOverflow,
+    autoFocus,
+    forceRender,
+    align,
+    ...rest
+  } = props;
+  return (
+    <DropdownPanel
+      render={popupRender || dropdownRender}
+      trigger={trigger}
+      placement={placement}
+      open={open}
+      onOpenChange={onOpenChange}
+      disabled={disabled}
+      mouseEnterDelay={mouseEnterDelay}
+      mouseLeaveDelay={mouseLeaveDelay}
+      overlayStyle={overlayStyle}
+      autoAdjustOverflow={autoAdjustOverflow}
+      rest={rest}
+    >
+      {children}
+    </DropdownPanel>
   );
 }
 

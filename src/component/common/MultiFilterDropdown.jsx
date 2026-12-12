@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Dropdown, Checkbox, Badge, Space, Select, Divider, Button, Alert } from "antd";
+import { Checkbox, Badge, Space, Select, Divider, Button, Alert } from "antd";
+import { Dropdown } from "../../ui/dropdown";
 import { DownOutlined } from "@ant-design/icons";
 
 const { Option } = Select;

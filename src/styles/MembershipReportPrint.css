@@ -50,6 +50,7 @@
   html.membership-report-print-active .ant-dropdown,
   html.membership-report-print-active .ant-dropdown-menu,
   html.membership-report-print-active [data-ps-menu],
+  html.membership-report-print-active [data-ps-dropdown-panel],
   html.membership-report-print-active .chatbot-widget,
   html.membership-report-print-active .exec-dashboard-header-controls,
   body.membership-report-print-active .sidebar-container,
@@ -63,6 +64,7 @@
   body.membership-report-print-active .ant-dropdown,
   body.membership-report-print-active .ant-dropdown-menu,
   body.membership-report-print-active [data-ps-menu],
+  body.membership-report-print-active [data-ps-dropdown-panel],
   body.membership-report-print-active .chatbot-widget,
   body.membership-report-print-active .exec-dashboard-header-controls {
     display: none !important;
@@ -147,6 +149,7 @@
   body:has(#statistics-report-print-root) .ant-dropdown,
   body:has(#statistics-report-print-root) .ant-dropdown-menu,
   body:has(#statistics-report-print-root) [data-ps-menu],
+  body:has(#statistics-report-print-root) [data-ps-dropdown-panel],
   body:has(#statistics-report-print-root) .ant-select-dropdown {
     display: none !important;
     width: 0 !important;
