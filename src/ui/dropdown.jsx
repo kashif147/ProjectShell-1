@@ -6,6 +6,7 @@ import { theme as antdTheme } from "antd";
 import { cn } from "./lib/cn";
 import { getLegacyPortalContainer, getPortalContainer } from "./lib/portal";
 import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
+import { MenuPanelContext } from "./lib/menuPanel";
 
 /**
  * Dropdown: drop-in replacement for antd's <Dropdown menu={...}> (action menus), on Radix Menu.
@@ -21,6 +22,10 @@ import { mergeHandlers, placementToSide, stackedZIndex } from "./lib/overlay";
  * and a click toggles the menu; clicking an item calls item.onClick then menu.onClick with
  * { key, keyPath, item, domEvent } and closes the menu (onOpenChange(false, { source: "menu" }));
  * disabled items do nothing and leave it open; clicks bubble through the React tree as before.
+ * Near the viewport edge the menu (and a custom panel) flips to the trigger's other edge, as antd's
+ * `autoAdjustOverflow` does, instead of only shifting to stay on screen.
+ * A custom panel holding an antd-style <Menu> uses the compat Menu from ./menu (same import pair:
+ * kit Dropdown + kit Menu); its item clicks close the panel as antd's did.
  *
  * Differences, deliberate (Gate 3 / accessibility):
  * - role=menu with arrow-key, Home/End and type-ahead navigation; a keyboard-opened menu focuses
@@ -103,6 +108,47 @@ function MenuItems({ items, onItemClick }) {
     );
   });
 }
+
+/**
+ * antd flips the alignment when the overlay would overflow the viewport (a bottomLeft overlay by
+ * the right edge opens right-aligned to its trigger, e.g. Save View, row menus in the last
+ * column); Radix would only shift it along the edge. Returns the Radix `align` to use.
+ */
+function useEdgeAlignment(open, alignment, enabled, triggerRef, panelRef, deps) {
+  const [alignOverride, setAlignOverride] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!open || !enabled) {
+      setAlignOverride(null);
+      return;
+    }
+    const t = triggerRef.current;
+    const p = panelRef.current;
+    const w = p ? p.offsetWidth : 0;
+    // Not laid out (no layout engine, or display: none): leave Radix's placement alone.
+    if (!t || !w) {
+      setAlignOverride(null);
+      return;
+    }
+    const r = t.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    if (alignment === "start" && r.left + w > vw - 8 && r.right - w >= 8)
+      setAlignOverride("end");
+    else if (alignment === "end" && r.right - w < 8 && r.left + w <= vw - 8)
+      setAlignOverride("start");
+    else setAlignOverride(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, alignment, enabled, ...deps]);
+  return alignOverride || alignment;
+}
+
+/**
+ * antd adds `ant-dropdown-trigger` to the trigger child; its only visual effect is a 12px ▾ icon in
+ * a Button trigger. The kit adds `ps-dropdown-trigger` for the same rule (tailwind.css).
+ */
+const triggerClassName = (child) =>
+  [child.props && child.props.className, "ps-dropdown-trigger"]
+    .filter(Boolean)
+    .join(" ");
 
 const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -312,6 +358,7 @@ function DropdownPanel({
       else if (ref && typeof ref === "object") ref.current = node;
     },
     "aria-expanded": open,
+    className: triggerClassName(child),
   });
 
   // Controlled panels opened from outside (AssociateMemberModal): stack them when they open.
@@ -322,26 +369,22 @@ function DropdownPanel({
 
   const [side, alignment] = placementToSide(placement, "bottomLeft");
 
-  // antd flips the alignment when the panel would overflow the viewport (a bottomLeft panel by the
-  // right edge opens right-aligned to its trigger, e.g. Save View); Radix would only shift it.
-  const [alignOverride, setAlignOverride] = React.useState(null);
-  React.useLayoutEffect(() => {
-    if (!open || !autoAdjustOverflow) {
-      setAlignOverride(null);
-      return;
-    }
-    const t = triggerRef.current;
-    const p = panelRef.current;
-    if (!t || !p) return;
-    const r = t.getBoundingClientRect();
-    const w = p.offsetWidth;
-    const vw = document.documentElement.clientWidth || window.innerWidth;
-    if (alignment === "start" && r.left + w > vw - 8 && r.right - w >= 8)
-      setAlignOverride("end");
-    else if (alignment === "end" && r.right - w < 8 && r.left + w <= vw - 8)
-      setAlignOverride("start");
-    else setAlignOverride(null);
-  }, [open, mounted, alignment, autoAdjustOverflow]);
+  const align = useEdgeAlignment(
+    open,
+    alignment,
+    autoAdjustOverflow,
+    triggerRef,
+    panelRef,
+    [mounted],
+  );
+
+  // A compat Menu (ui/menu.jsx) in the panel closes it on an item click, as antd's Dropdown does.
+  const setOpenRef = React.useRef(setOpen);
+  setOpenRef.current = setOpen;
+  const menuPanel = React.useMemo(
+    () => ({ onMenuClick: () => setOpenRef.current(false, "menu") }),
+    [],
+  );
 
   return (
     <>
@@ -352,7 +395,7 @@ function DropdownPanel({
           {createPortal(
             <PopperPrimitive.Content
               side={side}
-              align={alignOverride || alignment}
+              align={align}
               sideOffset={4}
               collisionPadding={8}
               data-ps-dropdown-panel=""
@@ -395,7 +438,9 @@ function DropdownPanel({
                   ...overlayStyle,
                 }}
               >
-                {render(null)}
+                <MenuPanelContext.Provider value={menuPanel}>
+                  {render(null)}
+                </MenuPanelContext.Provider>
               </div>
             </PopperPrimitive.Content>,
             // Panel content is legacy markup (antd controls, Bootstrap-era HTML): keep it out of
@@ -426,7 +471,7 @@ function MenuDropdown({
   getPopupContainer,
   destroyPopupOnHide,
   destroyOnHidden,
-  autoAdjustOverflow,
+  autoAdjustOverflow = true,
   autoFocus,
   forceRender,
   align,
@@ -516,6 +561,7 @@ function MenuDropdown({
     ...mergeHandlers(child.props, rest, ours),
     "aria-haspopup": "menu",
     "aria-expanded": open,
+    className: triggerClassName(child),
   });
 
   const handleItemClick = (item, key, domEvent) => {
@@ -527,6 +573,20 @@ function MenuDropdown({
   };
 
   const [side, alignment] = placementToSide(placement, "bottomLeft");
+  const contentRef = React.useRef(null);
+  const [measured, setMeasured] = React.useState(0);
+  const setContentNode = React.useCallback((node) => {
+    contentRef.current = node;
+    setMeasured(node ? 1 : 0);
+  }, []);
+  const menuAlign = useEdgeAlignment(
+    open && !disabled,
+    alignment,
+    autoAdjustOverflow,
+    triggerRef,
+    contentRef,
+    [measured],
+  );
 
   return (
     <>
@@ -548,7 +608,7 @@ function MenuDropdown({
               className="ps-menu"
               style={{ zIndex }}
               side={side}
-              align={alignment}
+              align={menuAlign}
               sideOffset={4}
               collisionPadding={8}
               loop
@@ -609,7 +669,9 @@ function MenuDropdown({
                 hover ? () => later(false, mouseLeaveDelay) : undefined
               }
             >
-              <div className="tw-max-h-[min(440px,calc(100vh-24px))] tw-min-w-[max(216px,var(--radix-popper-anchor-width))] tw-max-w-[min(340px,calc(100vw-16px))] tw-overflow-auto tw-rounded-menu tw-border tw-border-border tw-bg-surface tw-p-1.5 tw-font-sans tw-text-foreground tw-shadow-overlay tw-animate-overlay-in motion-reduce:tw-animate-none">
+              <div
+                ref={setContentNode}
+                className="tw-max-h-[min(440px,calc(100vh-24px))] tw-min-w-[max(216px,var(--radix-popper-anchor-width))] tw-max-w-[min(340px,calc(100vw-16px))] tw-overflow-auto tw-rounded-menu tw-border tw-border-border tw-bg-surface tw-p-1.5 tw-font-sans tw-text-foreground tw-shadow-overlay tw-animate-overlay-in motion-reduce:tw-animate-none">
                 <MenuItems items={menu.items} onItemClick={handleItemClick} />
               </div>
             </MenuPrimitive.Content>

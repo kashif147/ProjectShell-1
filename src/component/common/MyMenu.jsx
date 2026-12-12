@@ -1,5 +1,6 @@
 import React from "react";
-import { Dropdown, Menu } from "antd";
+import { Dropdown } from "../../ui/dropdown";
+import { Menu } from "../../ui/menu";
 import { EllipsisOutlined } from "@ant-design/icons";
 import styled from "styled-components";
 

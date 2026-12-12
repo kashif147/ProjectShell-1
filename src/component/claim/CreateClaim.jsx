@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
-import {  Space,Input, Checkbox,Menu,Dropdown,Button,Table } from 'antd'
+import { Space, Input, Checkbox, Button, Table } from 'antd'
+import { Dropdown } from '../../ui/dropdown';
+import { Menu } from '../../ui/menu';
 import { DownOutlined } from "@ant-design/icons";
 import moment from 'moment'
 import { FaRegCircleQuestion } from "react-icons/fa6";
