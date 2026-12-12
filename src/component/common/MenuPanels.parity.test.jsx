@@ -347,7 +347,7 @@ describe(`Menu-based panels on ${ANTD ? "antd" : "the kit"}`, () => {
     expect(menuOpen()).toBe(false);
   });
 
-  test("JiraLikeMenu: ticking a lookup keeps it open and updates it", async () => {
+  test("JiraLikeMenu: clicking a lookup's checkbox input updates it and keeps it open", async () => {
     mockTable.searchFilters = {
       Profile: [{ titleColumn: "Grade", lookups: { Senior: false, Junior: false }, comp: "=" }],
     };

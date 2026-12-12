@@ -281,6 +281,56 @@ describe(`compat Menu in a dropdown panel on ${ANTD ? "antd" : "the kit"}`, () =
     expect(isOpen()).toBe(false);
   });
 
+  test("Enter in a search box inside a disabled item also closes it (rc-menu has no disabled check on Enter)", async () => {
+    const menu = (
+      <Menu>
+        <Menu.Item key="search" disabled>
+          <Input placeholder="Search columns..." onClick={(e) => e.stopPropagation()} />
+        </Menu.Item>
+        <Menu.Item key="a">Alpha</Menu.Item>
+      </Menu>
+    );
+    render(<Harness menu={menu} />);
+    await openIt();
+    const input = screen
+      .getAllByPlaceholderText("Search columns...")
+      .find((el) => !el.closest('[aria-hidden="true"]') && !el.closest('[style*="display: none"]'));
+    await act(async () => fireEvent.click(input));
+    await wait(30);
+    expect(isOpen()).toBe(true);
+    await act(async () =>
+      fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13, which: 13 }),
+    );
+    await wait(50);
+    expect(isOpen()).toBe(false);
+  });
+
+  test("arrow / Home / End keys in a text box inside the menu: antd swallows them, the kit leaves them to the input", async () => {
+    const menu = (
+      <Menu>
+        <Menu.Item key="search">
+          <Input placeholder="in item" onClick={(e) => e.stopPropagation()} />
+        </Menu.Item>
+        <div>
+          <Input placeholder="plain" />
+        </div>
+      </Menu>
+    );
+    render(<Harness menu={menu} />);
+    await openIt();
+    for (const ph of ["in item", "plain"]) {
+      const input = screen
+        .getAllByPlaceholderText(ph)
+        .find((el) => !el.closest('[aria-hidden="true"]') && !el.closest('[style*="display: none"]'));
+      for (const [key, keyCode] of [["ArrowLeft", 37], ["ArrowRight", 39], ["ArrowUp", 38], ["ArrowDown", 40], ["Home", 36], ["End", 35]]) {
+        const notPrevented = fireEvent.keyDown(input, { key, keyCode, which: keyCode });
+        // Deliberate kit difference (caret keys work in filter / search boxes); antd's baseline kept here.
+        expect(notPrevented).toBe(!ANTD);
+      }
+    }
+    expect(isOpen()).toBe(true);
+  });
+
   test("hover-opened panel: item click closes it", async () => {
     const onItem = jest.fn();
     const menu = (
