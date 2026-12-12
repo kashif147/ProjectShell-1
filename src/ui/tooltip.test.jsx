@@ -151,8 +151,12 @@ describe("motion", () => {
     );
     await hoverOpen(screen.getByText("fade"));
     const box = tip().firstElementChild;
-    expect(box.getAttribute("class")).toContain("tw-animate-overlay-in");
-    expect(box.getAttribute("class")).toContain("motion-reduce:tw-animate-none");
+    expect(box).toHaveClass("ps-legacy-tooltip");
+    // The box is styled in tailwind.css (outside .ps-ui); its fade must stop under Reduce motion.
+    const css = require("fs").readFileSync(require("path").join(__dirname, "styles", "tailwind.css"), "utf8");
+    expect(css).toMatch(/\[data-ps-tooltip\] > \.ps-legacy-tooltip \{[^}]*animation: ps-legacy-overlay-in/);
+    const reduce = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\}\s*\}/);
+    expect(reduce && reduce[1]).toMatch(/\[data-ps-tooltip\] > \.ps-legacy-tooltip[\s\S]*animation: none/);
   });
 
   test.each([
@@ -193,4 +197,46 @@ test("a wrapper's non-handler props (style, className) never reach the child", (
   expect(span.style.fontWeight).toBe("600");
   expect(span.style.color).toBe("");
   expect(span).not.toHaveAttribute("data-x");
+});
+
+describe("legacy titles (BatchMemberSummary row notes)", () => {
+  test("render outside the kit .ps-ui scope, so lists and inline styles keep their antd look", async () => {
+    render(
+      <Tooltip
+        color="#fff"
+        title={
+          <div style={{ color: "rgba(0, 0, 0, 0.88)" }}>
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              <li>Amount differs from the expected subscription</li>
+            </ul>
+          </div>
+        }
+      >
+        <span>notes</span>
+      </Tooltip>
+    );
+    await hoverOpen(screen.getByText("notes"));
+    const li = screen.getByText("Amount differs from the expected subscription");
+    expect(li.closest(".ps-ui")).toBeNull();
+    expect(tip().closest("[data-ps-legacy-portal]")).not.toBeNull();
+  });
+
+  test("`color` sets the tooltip background, as in antd; no color keeps the kit surface", async () => {
+    render(
+      <>
+        <Tooltip color="#fff" title="white">
+          <span>light</span>
+        </Tooltip>
+        <Tooltip title="dark">
+          <span>default</span>
+        </Tooltip>
+      </>
+    );
+    await hoverOpen(screen.getByText("light"));
+    expect(tip().firstElementChild.style.background).toMatch(/rgb\(255, 255, 255\)|#fff/);
+    await act(async () => fireEvent.mouseLeave(screen.getByText("light")));
+    await wait(250);
+    await hoverOpen(screen.getByText("default"));
+    expect(tip().firstElementChild.style.background).toBe("");
+  });
 });
