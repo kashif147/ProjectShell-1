@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Drawer, Button, Row, Col, Space } from "antd";
+import { Button, Row, Col } from "antd";
+import { Drawer } from "../../ui/drawer";
 import MyInput from "../../component/common/MyInput";
 import MyDatePicker1 from "../../component/common/MyDatePicker1";
 import axios from "axios";
@@ -296,14 +297,14 @@ const SimpleBatch = ({ open, onClose, onSubmit }) => {
       onClose={onClose}
       open={open}
       width={800}
-      extra={
-        <Space>
+      footer={
+        <>
           <Button
             className="butn secoundry-btn"
             onClick={onClose}
             style={{ color: "var(--app-brand-primary)", borderColor: "var(--app-brand-primary)" }}
           >
-            Close
+            Cancel
           </Button>
           <Button
             className="butn primary-btn"
@@ -313,7 +314,7 @@ const SimpleBatch = ({ open, onClose, onSubmit }) => {
           >
             Create
           </Button>
-        </Space>
+        </>
       }
     >
       <div
