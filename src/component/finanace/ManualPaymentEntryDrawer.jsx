@@ -1,5 +1,6 @@
 import { useState, useContext, useEffect } from "react";
-import { Form, Row, Col, Typography, Drawer, Button } from "antd";
+import { Form, Row, Col, Typography, Button } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import axios from "axios";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
@@ -165,9 +166,13 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
     <Drawer
       open={open}
       onClose={handleClose}
-      title={
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '4px 0' }}>
-          <span style={{ fontSize: '18px', fontWeight: '600', color: '#0f172a' }}>Manual Payment Entry</span>
+      title="Manual Payment Entry"
+      footer={
+        <>
+          {/* Cancel runs handleClose (resets the form), as the close button does. */}
+          <Button className="butn secoundry-btn" onClick={handleClose}>
+            Cancel
+          </Button>
           <Button
             className="btn primary-btn"
             onClick={handleSubmit}
@@ -176,11 +181,12 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
           >
             Submit
           </Button>
-        </div>
+        </>
       }
-      width={720}
+      // 880, not the mapped 640: three-column read-only member card (name / no. / payroll) would
+      // narrow each field below its 720 size; no DEV batch to measure it on (2f-2).
+      width={880}
       styles={{
-        header: { borderBottom: '1px solid #e2e8f0', padding: '16px 24px' },
         body: { padding: '0', backgroundColor: '#ffffff' }
       }}
     >
