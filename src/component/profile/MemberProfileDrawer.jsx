@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from "react";
-import { Drawer, Spin } from "antd";
+import { Spin } from "antd";
+import { Drawer } from "../../ui/drawer";
 import "./MemberProfileDrawer.css";
 
 const AppTabs = lazy(() => import("../common/AppTabs"));

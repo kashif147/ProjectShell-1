@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Drawer, Empty, Table, Row, Col } from "antd";
+import { Empty, Table, Row, Col } from "antd";
+import { Drawer } from "../../ui/drawer";
 import {
   IdcardOutlined,
   CalendarOutlined,
@@ -615,7 +616,9 @@ function SubscriptionHistoryDetail({ open, onClose, subscription }) {
       title="Subscription Details"
       open={open}
       onClose={onClose}
-      width={750}
+      // 880, not the mapped 640: rows of three detail columns would narrow below their 750 size;
+      // no subscription history on DEV to measure it on (2f-4).
+      width={880}
       destroyOnClose
       maskClosable
       placement="right"
@@ -624,7 +627,6 @@ function SubscriptionHistoryDetail({ open, onClose, subscription }) {
           padding: 0,
           background: "#FFFFFF",
         },
-        header: { fontWeight: 600 },
       }}
     >
       {!subscription ? (

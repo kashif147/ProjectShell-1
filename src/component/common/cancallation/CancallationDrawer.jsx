@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Drawer, Input, Table, Tabs } from 'antd';
+import { Button, Input, Table, Tabs } from 'antd';
+import { Drawer } from '../../../ui/drawer';
 import { Modal } from '../../../ui/modal';
 import { BsFiletypeXls } from "react-icons/bs";
 import '../../../styles/TrigerReminderDrawer.css'
@@ -173,10 +174,10 @@ function CancallationDrawer({ isOpen, onClose, }) {
       width={1200}
       onClose={onClose}
       open={isOpen}
-      extra={
+      footer={
         <>
-          <Button onClick={onClose} className="butn secoundry-btn me-2">
-            Close
+          <Button onClick={onClose} className="butn secoundry-btn">
+            Cancel
           </Button>
           <Button className="butn primary-btn">Process Batch</Button>
         </>

@@ -1,8 +1,13 @@
-.member-profile-drawer .ant-drawer-body {
-  padding: 0 !important;
+/* Kit Drawer (2f-4): the body is a flex column under the header; the profile tabs fill it. */
+[data-ps-drawer] .member-profile-drawer .ps-drawer__body {
+  padding: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+[data-ps-drawer] .member-profile-drawer .member-profile-drawer-content {
+  height: auto;
 }
 
 .member-profile-drawer-content {

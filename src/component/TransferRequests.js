@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Drawer, Button, Space } from "antd";
+import { Button } from "antd";
+import { Drawer } from "../ui/drawer";
 import MyInput from "./common/MyInput";
 import CustomSelect from "./common/CustomSelect";
 import MyTable from "./common/MyTable";
@@ -242,8 +243,11 @@ function TransferRequests({ open, onClose }) {
       open={drawerOpen}
       onClose={oncloseftn}
       width={1000}
-      extra={
-        <Space>
+      footer={
+        <>
+          <Button className="butn secoundry-btn" onClick={oncloseftn}>
+            Cancel
+          </Button>
           <Button
             type="primary"
             onClick={() => updateStatusftn(requestId)}
@@ -260,7 +264,7 @@ function TransferRequests({ open, onClose }) {
           >
             Approve
           </Button>
-        </Space>
+        </>
       }
     >
       <div className="drawer-main-cntainer p-4">

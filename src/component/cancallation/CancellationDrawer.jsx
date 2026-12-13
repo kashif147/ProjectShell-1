@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Drawer, Button, Tabs, Card, Row, Col, Tag, Table, Checkbox, Progress } from "antd";
+import { Button, Tabs, Card, Row, Col, Tag, Table, Checkbox, Progress } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { Modal } from "../../ui/modal";
 import CustomSelect from "../common/CustomSelect";
 import { CalendarOutlined, UserOutlined } from "@ant-design/icons";
@@ -193,7 +194,14 @@ const CancellationDrawer = ({ open, onClose }) => {
             width={1000}
             open={open}
             onClose={onClose}
-            extra={<Button className="btun primary-btn">Trigger Batch</Button>}
+            footer={
+                <>
+                    <Button className="butn secoundry-btn" onClick={onClose}>
+                        Cancel
+                    </Button>
+                    <Button className="btun primary-btn">Trigger Batch</Button>
+                </>
+            }
         >
             <div className="p-4">
                 {/* Header Info */}
