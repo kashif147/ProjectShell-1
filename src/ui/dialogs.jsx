@@ -14,6 +14,8 @@
  * - OK has focus on open, so Enter confirms (autoFocusButton "ok" | "cancel" | null).
  * - The returned handle has update(object | prev => object) and destroy(); destroy and destroyAll
  *   close without calling onOk or onCancel. Dialogs opened from another dialog stack on top.
+ * Kit-only option: `allowOverflow: true` for short content holding a popup that renders inside the
+ * dialog (MyDatePicker1's calendar), so it shows over the dialog edge instead of being clipped.
  * Differences (Refined Enterprise standard): every dialog is centred (className, wrapClassName,
  * style and centered are ignored), the icon follows the tone (danger when okType is "danger" or
  * okButtonProps.danger; icon: null hides it), width maps to S/M/L 400/560/720, and button style /
@@ -221,6 +223,7 @@ function ConfirmDialog({ entry, onDone }) {
       <AlertDialogContent
         ref={contentRef}
         size={SIZE_FOR_WIDTH(config.width)}
+        allowOverflow={!!config.allowOverflow}
         data-ps-dialog={kind}
         data-ps-dialog-id={entry.id}
         {...(hasContent ? {} : { "aria-describedby": undefined })}
@@ -250,6 +253,7 @@ function ConfirmDialog({ entry, onDone }) {
         <AlertDialogHeader
           tone={tone}
           showIcon={config.icon !== null}
+          allowOverflow={!!config.allowOverflow}
           title={config.title}
           onClose={handleCancel}
         >

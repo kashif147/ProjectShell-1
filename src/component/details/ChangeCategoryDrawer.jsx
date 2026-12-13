@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Input, Modal } from 'antd';
+import { Input } from 'antd';
+import { Modal } from '../../ui/modal';
 import MyDrawer from '../common/MyDrawer';
 import CustomSelect from '../common/CustomSelect';
 import MyInput from '../common/MyInput';

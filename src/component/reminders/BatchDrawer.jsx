@@ -8,8 +8,8 @@ import {
   Col,
   Progress,
   Tag,
-  Modal
 } from "antd";
+import { Modal } from "../../ui/modal";
 import {
   CalendarOutlined,
   UserOutlined,

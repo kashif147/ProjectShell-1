@@ -2,15 +2,15 @@ import React, { useMemo, useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-    Button,
-    Card,
-    Row,
-    Col,
-    Tag,
-    Modal,
-    Table,
-    Empty,
+  Button,
+  Card,
+  Row,
+  Col,
+  Tag,
+  Table,
+  Empty,
 } from "antd";
+import { Modal } from "../../ui/modal";
 import { message } from "../../ui/feedback";
 import {
     CalendarOutlined,

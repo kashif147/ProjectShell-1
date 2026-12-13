@@ -2,16 +2,16 @@ import React, { useMemo, useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-    Button,
-    Card,
-    Row,
-    Col,
-    Tag,
-    Modal,
-    Table,
-    Checkbox,
-    Empty,
+  Button,
+  Card,
+  Row,
+  Col,
+  Tag,
+  Table,
+  Checkbox,
+  Empty,
 } from "antd";
+import { Modal } from "../../ui/modal";
 import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 import {

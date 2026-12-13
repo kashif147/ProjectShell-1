@@ -2,10 +2,10 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Button,
   Spin,
-  Modal,
   Input,
   Divider,
 } from "antd";
+import { Modal } from "../../ui/modal";
 import { Dropdown } from "../../ui/dropdown";
 import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";

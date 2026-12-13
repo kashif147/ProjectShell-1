@@ -4,11 +4,11 @@ import {
   Radio,
   Button,
   Spin,
-  Modal,
   Flex,
   Select,
   Input,
 } from "antd";
+import { Modal } from "../../ui/modal";
 import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";

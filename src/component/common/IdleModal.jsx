@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useIdleTimer } from "react-idle-timer";
 import { ExclamationCircleOutlined } from "@ant-design/icons";
-import { Modal, Button, Typography } from "antd";
+import { Button, Typography } from "antd";
+import { Modal } from "../../ui/modal";
 import { redirectToMicrosoftLogout } from "../../utils/microsoftLogout";
 import { clearTenantStorage } from "../../utils/tenantStorage";
 

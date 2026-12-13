@@ -10,7 +10,6 @@ import {
   Table,
   Checkbox,
   DatePicker,
-  Modal,
   TimePicker,
   Radio,
   Select,
@@ -18,6 +17,8 @@ import {
   Switch,
 } from "antd";
 import { message } from "../../ui/feedback";
+import { dialog } from "../../ui/dialogs";
+import { Modal } from "../../ui/modal";
 import {
   Link,
   useLocation,
@@ -683,10 +684,12 @@ function HeaderDetails({
       });
     };
 
-    modalRef = Modal.confirm({
+    modalRef = dialog.confirm({
       title: "Executive Council Approval",
       icon: null,
       width: 500,
+      // MyDatePicker1 renders its calendar inside the dialog: let it show over the edge.
+      allowOverflow: true,
       content: (
         <div style={{ padding: "10px 0 20px 0" }}>
           <MyDatePicker1
@@ -794,7 +797,7 @@ function HeaderDetails({
               limit: 500,
             }),
           );
-          Modal.destroyAll();
+          dialog.destroyAll();
           return Promise.resolve();
         } catch (error) {
           message.destroy(processingKey);
@@ -878,10 +881,11 @@ function HeaderDetails({
       };
 
       // Create the modal
-      modalRef = Modal.confirm({
+      modalRef = dialog.confirm({
         title: "Select Processing Date",
         icon: null,
         width: 500,
+        allowOverflow: true,
         className: "bulk-approval-modal",
         content: (
           <div style={{ padding: "10px 0 20px 0" }}>
@@ -964,7 +968,7 @@ function HeaderDetails({
               )
             ) {
               const proceed = await new Promise((resolve) => {
-                Modal.confirm({
+                dialog.confirm({
                   title: "Delayed application / membership pricing",
                   content:
                     "One or more selected rows have date joined, submission, or application date either more than 90 days before the processing date or in a previous calendar year. Fees may use catalogue pricing for that membership period (including rows marked inactive). Continue?",
@@ -1101,7 +1105,7 @@ function HeaderDetails({
                 dispatch(getAllApplications());
               }
 
-              Modal.destroyAll();
+              dialog.destroyAll();
               return Promise.resolve();
             } else {
               MyAlert(
@@ -1109,7 +1113,7 @@ function HeaderDetails({
                 "Partial Success",
                 `Processing completed but with status: ${response.status}`,
               );
-              Modal.destroyAll();
+              dialog.destroyAll();
               return Promise.resolve();
             }
           } catch (error) {
