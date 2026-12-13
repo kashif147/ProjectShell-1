@@ -45,6 +45,7 @@ import { LoaderCircle, X } from "lucide-react";
 import { Button } from "./components/button";
 import { getLegacyPortalContainer } from "./lib/portal";
 import { stackedZIndex } from "./lib/overlay";
+import { lockScroll, trapTab, unlockScroll } from "./lib/scroll-lock";
 
 const BASE_Z_INDEX = 1000;
 const NEST_OFFSET = 100;
@@ -59,36 +60,6 @@ export function modalWidth(width) {
   if (n <= 600) return WIDTHS.m;
   if (n <= 760) return WIDTHS.l;
   return n;
-}
-
-const TABBABLE =
-  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
-
-function tabbables(root) {
-  return [...root.querySelectorAll(TABBABLE)].filter(
-    (el) => !el.closest("[hidden]") && (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0),
-  );
-}
-
-// Page scroll lock shared by all open kit modals (antd locks <body> the same way).
-let lockCount = 0;
-let savedBodyStyle = null;
-function lockScroll() {
-  lockCount += 1;
-  if (lockCount > 1 || typeof document === "undefined") return;
-  const body = document.body;
-  const scrollbar = window.innerWidth - document.documentElement.clientWidth;
-  savedBodyStyle = { overflowY: body.style.overflowY, width: body.style.width };
-  body.style.overflowY = "hidden";
-  if (scrollbar > 0) body.style.width = `calc(100% - ${scrollbar}px)`;
-}
-function unlockScroll() {
-  if (lockCount === 0) return;
-  lockCount -= 1;
-  if (lockCount > 0 || !savedBodyStyle) return;
-  document.body.style.overflowY = savedBodyStyle.overflowY;
-  document.body.style.width = savedBodyStyle.width;
-  savedBodyStyle = null;
 }
 
 let uid = 0;
@@ -222,24 +193,7 @@ export function Modal({
       handleCancel(event);
       return;
     }
-    if (event.key === "Tab" && box.contains(event.target)) {
-      const items = tabbables(box);
-      if (!items.length) {
-        event.preventDefault();
-        box.focus();
-        return;
-      }
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (event.shiftKey && (active === first || active === box)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+    trapTab(event, box);
   };
 
   const okDanger = !!okButtonProps.danger || okType === "danger";

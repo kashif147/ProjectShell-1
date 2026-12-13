@@ -368,3 +368,194 @@
     transition: none;
   }
 }
+
+/* ---- Kit Drawer (src/ui/drawer.jsx, Phase 2f): Refined Enterprise drawer chrome around legacy
+   content. Plain CSS (the drawer lives in the legacy portal, outside .ps-ui), all scoped to
+   [data-ps-drawer]; the content keeps the app's antd text style through --ps-drawer-* variables.
+   The body has no padding: legacy contents bring their own (see drawer.jsx). */
+[data-ps-drawer] {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+[data-ps-drawer][hidden] {
+  display: none;
+}
+[data-ps-drawer] .ps-drawer-mask {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(16, 24, 40, 0.44);
+  animation: ps-drawer-fade 0.22s ease-out;
+}
+[data-ps-drawer] .ps-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 100vw;
+  box-sizing: border-box;
+  pointer-events: auto;
+  background: var(--ps-surface);
+  border-left: 1px solid var(--ps-line);
+  box-shadow: var(--ps-shadow-overlay);
+  outline: none;
+  font-family: var(--ps-drawer-font);
+  font-size: var(--ps-drawer-font-size);
+  line-height: var(--ps-drawer-line-height);
+  color: var(--ps-drawer-text);
+  text-align: start;
+  transition: transform 0.22s ease-out;
+  animation: ps-drawer-in-right 0.22s ease-out;
+}
+[data-ps-drawer] .ps-drawer[data-side="left"] {
+  right: auto;
+  left: 0;
+  border-left: 0;
+  border-right: 1px solid var(--ps-line);
+  animation-name: ps-drawer-in-left;
+}
+[data-ps-drawer] .ps-drawer__header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 20px 16px 24px;
+  border-bottom: 1px solid var(--ps-line);
+  background: var(--ps-surface);
+}
+[data-ps-drawer] .ps-drawer__heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 4px;
+}
+[data-ps-drawer] .ps-drawer__title {
+  margin: 0;
+  font-family: var(--ps-font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  color: var(--ps-text);
+  overflow-wrap: anywhere;
+}
+[data-ps-drawer] .ps-drawer__subtitle {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ps-text-2);
+}
+[data-ps-drawer] .ps-drawer__extra {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+}
+[data-ps-drawer] .ps-drawer__close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ps-radius-control);
+  background: transparent;
+  color: var(--ps-text-2);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+[data-ps-drawer] .ps-drawer__close svg {
+  width: 20px;
+  height: 20px;
+}
+[data-ps-drawer] .ps-drawer__close:hover {
+  background: var(--ps-surface-3);
+  color: var(--ps-text);
+}
+[data-ps-drawer] .ps-drawer__close:focus-visible {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: 2px;
+}
+[data-ps-drawer] .ps-drawer__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+[data-ps-drawer] .ps-drawer__pad {
+  padding: 24px;
+}
+[data-ps-drawer] .ps-drawer__loading {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  color: var(--ps-text-2);
+}
+[data-ps-drawer] .ps-drawer__loading svg {
+  width: 24px;
+  height: 24px;
+  animation: ps-drawer-spin 0.8s linear infinite;
+}
+[data-ps-drawer] .ps-drawer__footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--ps-line);
+  background: var(--ps-surface);
+}
+[data-ps-drawer] .ps-drawer__note {
+  margin-right: auto;
+  color: var(--ps-text-2);
+  font-size: 13px;
+}
+@media (max-width: 599px) {
+  [data-ps-drawer] .ps-drawer {
+    width: 100vw !important;
+  }
+  [data-ps-drawer] .ps-drawer__header {
+    padding: 16px 12px 12px 16px;
+  }
+  [data-ps-drawer] .ps-drawer__footer {
+    padding: 12px 16px;
+  }
+}
+@keyframes ps-drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ps-drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes ps-drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes ps-drawer-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ps-drawer] .ps-drawer-mask,
+  [data-ps-drawer] .ps-drawer,
+  [data-ps-drawer] .ps-drawer__loading svg {
+    animation: none;
+  }
+  [data-ps-drawer] .ps-drawer,
+  [data-ps-drawer] .ps-drawer__close {
+    transition: none;
+  }
+}

@@ -480,7 +480,8 @@ export default function ReassignPaymentDrawer({
       title="Reassign Payment"
       open={open}
       onClose={onClose}
-      width={720}
+      // 880, not the mapped 640: the allocation table (6 fixed columns) wraps the date at 640 (DEV, 2f-1).
+      width={880}
       isPagination={false}
       add={handleSubmit}
       isLoading={loading}
