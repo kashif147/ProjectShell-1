@@ -713,9 +713,27 @@ function MyDrawer({
       {isEdit ? "Update" : "Submit"}
     </Button>
   );
+  const pagination = isPagination ? (
+    <UnifiedPagination
+      total={total}
+      current={1}
+      showSizeChanger={showSizeChanger}
+      showQuickJumper={showQuickJumper}
+      onChange={onChange}
+      pageSize={pageSize}
+      itemName="items"
+    />
+  ) : null;
   // A caller's own `extra` replaces the whole action area (it carries its own buttons), as before.
+  // With the standard footer, pagination sits at its left: App.css `.bottom-div` pins it to the
+  // panel's bottom edge, where it overlapped the footer buttons on narrow screens (DEV, 2f-1).
   const footerActions = extra ? undefined : (
     <>
+      {pagination && (
+        <div className="ps-drawer__footer-meta" style={{ marginRight: "auto" }}>
+          {pagination}
+        </div>
+      )}
       <Button className="butn secoundry-btn" onClick={onClose}>
         Cancel
       </Button>
@@ -857,19 +875,9 @@ function MyDrawer({
         style={{ backgroundColor: "var(--theme-page-bg)" }}
       >
         {children}
-        {isPagination && (
+        {pagination && extra && (
           <div style={{ width: "100%" }}>
-            <div className="bottom-div">
-              <UnifiedPagination
-                total={total}
-                current={1}
-                showSizeChanger={showSizeChanger}
-                showQuickJumper={showQuickJumper}
-                onChange={onChange}
-                pageSize={pageSize}
-                itemName="items"
-              />
-            </div>
+            <div className="bottom-div">{pagination}</div>
           </div>
         )}
       </div>
