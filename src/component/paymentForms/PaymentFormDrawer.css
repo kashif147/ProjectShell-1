@@ -1,21 +1,7 @@
 /* Payment form drawers — CRM professional layout */
 
-.payment-form-drawer .ant-drawer-header {
-  border-bottom: 1px solid #e8ecf1;
-  padding: 8px 24px;
-}
-
-.payment-form-drawer .ant-drawer-header-title {
-  flex-direction: row-reverse;
-}
-
-.payment-form-drawer .ant-drawer-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #1a2b42;
-  line-height: 1.35;
-  padding-right: 8px;
-}
+/* Header and footer chrome come from the kit Drawer (Gate 3, 2f-3); title in its title slot,
+   member and "Received via" lines in its subtitle slot. */
 
 .payment-form-drawer__header {
   display: flex;
@@ -38,15 +24,9 @@
   line-height: 1.4;
 }
 
-.payment-form-drawer .ant-drawer-body {
+[data-ps-drawer] .payment-form-drawer .ps-drawer__body {
   padding: 10px 24px 12px;
   background: #f4f6f9;
-}
-
-.payment-form-drawer .ant-drawer-footer {
-  border-top: 1px solid #e8ecf1;
-  padding: 7px 24px;
-  background: #fff;
 }
 
 .payment-form-drawer__notice {
@@ -300,8 +280,16 @@
 }
 
 .payment-form-drawer__footer-actions {
+  display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+.payment-form-drawer__footer-danger {
+  margin-right: auto;
 }
 
 .payment-form-drawer__footer-actions .ant-btn-primary {
@@ -521,7 +509,7 @@
 }
 
 @media (max-width: 768px) {
-  .payment-form-drawer .ant-drawer-body {
+  [data-ps-drawer] .payment-form-drawer .ps-drawer__body {
     padding: 8px 16px;
   }
 
