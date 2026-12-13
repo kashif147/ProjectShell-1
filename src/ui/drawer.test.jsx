@@ -146,6 +146,23 @@ describe("kit Drawer", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  test("Escape from another field while a picker is open (opened from an icon) closes the drawer, as before", async () => {
+    const onClose = jest.fn();
+    render(
+      <Drawer open title="T" onClose={onClose}>
+        <input aria-label="Name" />
+        <DatePicker placeholder="When" open />
+      </Drawer>,
+    );
+    await wait(50);
+    expect(document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")).toBeTruthy();
+    const name = screen.getByLabelText("Name");
+    await act(async () =>
+      fireEvent.keyDown(name, { key: "Escape", code: "Escape", keyCode: 27, which: 27 }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   test("loading shows a status spinner instead of the content", async () => {
     render(
       <Drawer open loading title="T" onClose={() => {}}>
