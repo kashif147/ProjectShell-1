@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Drawer,
   Button,
   Space,
   Upload,
@@ -16,6 +15,7 @@ import {
   Radio,
 } from "antd";
 import { PopConfirm } from "../../ui/popconfirm";
+import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import {
@@ -972,9 +972,10 @@ export default function PaymentFormDetailDrawer({
   return (
     <Drawer
       className="payment-form-drawer"
-      title={
+      title={drawerTitle}
+      subtitle={
+        memberHeaderLabel || (sourceLabel && !isCompose) ? (
         <div className="payment-form-drawer__header">
-          <div className="payment-form-drawer__header-title">{drawerTitle}</div>
           {memberHeaderLabel ? (
             <div className="payment-form-drawer__header-member">
               {memberHeaderLabel}
@@ -986,6 +987,7 @@ export default function PaymentFormDetailDrawer({
             </div>
           ) : null}
         </div>
+        ) : null
       }
       open={open}
       onClose={handleClose}
@@ -994,8 +996,9 @@ export default function PaymentFormDetailDrawer({
       destroyOnClose
       footer={
         <div className="payment-form-drawer__footer-actions">
-          <Space wrap size="middle">
+            {/* Destructive action on its own at the left; Cancel and the workflow actions at the right (Gate 3). */}
             {canDeletePaymentForm && (
+              <span className="payment-form-drawer__footer-danger">
               <PopConfirm
                 title="Delete this payment form?"
                 description="This cannot be undone."
@@ -1008,10 +1011,9 @@ export default function PaymentFormDetailDrawer({
                   Delete
                 </Button>
               </PopConfirm>
+              </span>
             )}
-            <Button onClick={handleClose}>
-              {isCompose ? "Cancel" : "Close"}
-            </Button>
+            <Button onClick={handleClose}>Cancel</Button>
             {!isFormReadOnly && (
               <>
                 <Button
@@ -1056,7 +1058,6 @@ export default function PaymentFormDetailDrawer({
                 )}
               </>
             )}
-          </Space>
         </div>
       }
     >
