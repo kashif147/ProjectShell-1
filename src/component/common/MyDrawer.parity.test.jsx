@@ -129,4 +129,21 @@ describe(`MyDrawer on ${ANTD ? "antd" : "the kit"} Drawer`, () => {
     await act(async () => fireEvent.click(button("Cancel")));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  test("kit only: pagination sits in the footer before Cancel (no overlap with the actions)", async () => {
+    if (ANTD) return;
+    renderDrawer({ add: jest.fn(), onClose: () => {}, isPagination: true, total: 3 });
+    await wait(50);
+    const footer = document.querySelector(".ps-drawer__footer");
+    const nav = screen.getByRole("navigation", { name: "Pagination" });
+    expect(footer.contains(nav)).toBe(true);
+    expect(nav.compareDocumentPosition(button("Cancel")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelectorAll(".bottom-div")).toHaveLength(0);
+  });
+
+  test("pagination stays in the body when a caller's own extra replaces the actions", async () => {
+    renderDrawer({ add: jest.fn(), onClose: () => {}, isPagination: true, total: 3, extra: <span>x</span> });
+    await wait(50);
+    expect(screen.getByRole("navigation", { name: "Pagination" }).closest(".bottom-div")).toBeTruthy();
+  });
 });

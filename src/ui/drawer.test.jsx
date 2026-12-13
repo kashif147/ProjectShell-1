@@ -1,5 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { DatePicker } from "antd";
 import { Drawer, drawerWidth } from "./drawer";
 
 const wait = (ms) => act(() => new Promise((r) => setTimeout(r, ms)));
@@ -119,6 +120,30 @@ describe("kit Drawer", () => {
     await wait(0);
     expect(document.querySelector(".ps-drawer-mask")).toBeNull();
     expect(document.body.style.overflowY).toBe("");
+  });
+
+  test("an open antd date picker takes the first Escape; the next one closes the drawer", async () => {
+    const onClose = jest.fn();
+    render(
+      <Drawer open title="T" onClose={onClose}>
+        <DatePicker placeholder="When" />
+      </Drawer>,
+    );
+    await wait(0);
+    const input = screen.getByPlaceholderText("When");
+    await act(async () => {
+      fireEvent.mouseDown(input);
+      fireEvent.click(input);
+    });
+    await wait(50);
+    expect(document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")).toBeTruthy();
+    const esc = () => fireEvent.keyDown(input, { key: "Escape", code: "Escape", keyCode: 27, which: 27 });
+    await act(async () => esc());
+    await wait(400);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")).toBeNull();
+    await act(async () => esc());
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test("loading shows a status spinner instead of the content", async () => {
