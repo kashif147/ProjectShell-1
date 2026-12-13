@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Drawer, Button, Tabs, Card, Row, Col, Tag, Table, Checkbox, Modal,Progress } from "antd";
+import { Drawer, Button, Tabs, Card, Row, Col, Tag, Table, Checkbox, Progress } from "antd";
+import { Modal } from "../../ui/modal";
 import CustomSelect from "../common/CustomSelect";
 import { CalendarOutlined, UserOutlined } from "@ant-design/icons";
 import MyMenu from "../common/MyMenu";

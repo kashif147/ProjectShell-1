@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Drawer, Input, Modal, Table, Tabs } from 'antd';
+import { Button, Drawer, Input, Table, Tabs } from 'antd';
+import { Modal } from '../../ui/modal';
 import '../../styles/TrigerReminderDrawer.css';
 import MySelect from '../common/MySelect';
 import MyMenu from '../common/MyMenu';

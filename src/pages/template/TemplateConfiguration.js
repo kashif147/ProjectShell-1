@@ -12,9 +12,9 @@ import {
   Col,
   Typography,
   Button,
-  Modal,
   Tag,
 } from "antd";
+import { Modal } from "../../ui/modal";
 import { Tooltip } from "../../ui/tooltip";
 import { message, notification } from "../../ui/feedback";
 import { useNavigate, useSearchParams } from "react-router-dom";

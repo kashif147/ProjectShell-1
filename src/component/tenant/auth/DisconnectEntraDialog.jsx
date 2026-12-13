@@ -1,5 +1,6 @@
 import React from "react";
-import { Button, Modal } from "antd";
+import { Button } from "antd";
+import { Modal } from "../../../ui/modal";
 
 /**
  * Confirmation for "Disconnect Microsoft Entra". Nothing is sent until the destructive button is

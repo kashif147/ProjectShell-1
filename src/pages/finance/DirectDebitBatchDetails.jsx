@@ -12,8 +12,8 @@ import {
   Input,
   Space,
   Spin,
-  Modal,
 } from "antd";
+import { Modal } from "../../ui/modal";
 import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import {

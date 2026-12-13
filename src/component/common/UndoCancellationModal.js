@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Modal, Button } from "antd";
+import { Button } from "antd";
+import { Modal } from "../../ui/modal";
 import CustomSelect from "./CustomSelect";
 import MyAlert from "./MyAlert";
 import axios from "axios";

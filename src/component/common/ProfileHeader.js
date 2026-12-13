@@ -7,7 +7,8 @@ import React, {
   useImperativeHandle,
 } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { Modal, Button } from "antd";
+import { Button } from "antd";
+import { Modal } from "../../ui/modal";
 import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 import {

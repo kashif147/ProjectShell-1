@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Drawer, Input, Modal, Table, Tabs } from 'antd';
+import { Button, Drawer, Input, Table, Tabs } from 'antd';
+import { Modal } from '../../ui/modal';
 import { BsFiletypeXls } from "react-icons/bs";
 // import '../../../styles/TrigerReminderDrawer.css';
 import '../../styles/TrigerReminderDrawer.css'
