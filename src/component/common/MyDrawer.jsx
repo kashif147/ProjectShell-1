@@ -1,7 +1,6 @@
 import { React, useState, useEffect, useContext, useMemo } from "react";
 import {
   Button,
-  Drawer,
   Space,
   Pagination,
   Input,
@@ -12,6 +11,7 @@ import {
   Col,
 } from "antd";
 import MySelect from "./MySelect";
+import { Drawer } from "../../ui/drawer";
 
 import { FaRegCircleQuestion } from "react-icons/fa6";
 import { AiFillDelete } from "react-icons/ai";
@@ -692,6 +692,36 @@ function MyDrawer({
       }));
     }
   }, [contacts]);
+  // Primary action (Gate 3: in the sticky footer, after Cancel). Same buttons and handlers as before.
+  const primaryAction = isDisable ? (
+    <Button className="butn primary-btn" onClick={() => disableFtn(false)}>
+      Add
+    </Button>
+  ) : (
+    <Button
+      className="butn primary-btn"
+      loading={isLoading}
+      disabled={isLoading}
+      onClick={() => {
+        if (!isEdit) {
+          add();
+        } else {
+          update();
+        }
+      }}
+    >
+      {isEdit ? "Update" : "Submit"}
+    </Button>
+  );
+  // A caller's own `extra` replaces the whole action area (it carries its own buttons), as before.
+  const footerActions = extra ? undefined : (
+    <>
+      <Button className="butn secoundry-btn" onClick={onClose}>
+        Cancel
+      </Button>
+      {primaryAction}
+    </>
+  );
   return (
     <Drawer
       width={width}
@@ -702,6 +732,7 @@ function MyDrawer({
       className={className}
       rootClassName={rootClassName}
       {...(antdDrawerStyles ? { styles: antdDrawerStyles } : {})}
+      footer={footerActions}
       extra={
         extra || (
           <div className="d-flex flex-wrap align-items-center gap-3">
@@ -798,31 +829,6 @@ function MyDrawer({
                   <Radio value="rejected">Reject</Radio>
                 </CommonPopConfirm>
               </Radio.Group>
-            )}
-
-            {/* Add / Update / Submit */}
-            {isDisable ? (
-              <Button
-                className="butn primary-btn"
-                onClick={() => disableFtn(false)}
-              >
-                Add
-              </Button>
-            ) : (
-              <Button
-                className="butn primary-btn"
-                loading={isLoading}
-                disabled={isLoading}
-                onClick={() => {
-                  if (!isEdit) {
-                    add();
-                  } else {
-                    update();
-                  }
-                }}
-              >
-                {isEdit ? "Update" : "Submit"}
-              </Button>
             )}
 
             {/* Prev / Next Navigation */}
