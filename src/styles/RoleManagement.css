@@ -154,25 +154,7 @@
 }
 
 /* Role Form Drawer */
-.role-form-drawer .ant-drawer-header {
-  background: var(--secoundry-bg-color);
-  border-bottom: none;
-}
-
-.role-form-drawer .ant-drawer-title {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-
-.role-form-drawer .ant-drawer-close {
-  color: var(--primary-color);
-}
-
-.role-form-drawer .ant-drawer-close:hover {
-  color: rgba(33, 94, 151, 0.8);
-}
-
-.role-form-drawer .ant-drawer-body {
+[data-ps-drawer] .role-form-drawer .ps-drawer__body {
   padding: 0px;
   background-color: var(--theme-page-bg);
 }
@@ -226,25 +208,7 @@
 }
 
 /* Role Permissions Drawer */
-.role-permissions-drawer .ant-drawer-header {
-  background: var(--secoundry-bg-color);
-  border-bottom: none;
-}
-
-.role-permissions-drawer .ant-drawer-title {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-
-.role-permissions-drawer .ant-drawer-close {
-  color: var(--primary-color);
-}
-
-.role-permissions-drawer .ant-drawer-close:hover {
-  color: rgba(33, 94, 151, 0.8);
-}
-
-.role-permissions-drawer .ant-drawer-body {
+[data-ps-drawer] .role-permissions-drawer .ps-drawer__body {
   padding: 0px;
   background-color: var(--theme-page-bg);
 }

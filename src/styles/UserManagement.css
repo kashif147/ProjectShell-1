@@ -211,25 +211,7 @@
 }
 
 /* User Role Assignment Drawer */
-.user-role-assignment-drawer .ant-drawer-header {
-  background: var(--secoundry-bg-color);
-  border-bottom: none;
-}
-
-.user-role-assignment-drawer .ant-drawer-title {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-
-.user-role-assignment-drawer .ant-drawer-close {
-  color: var(--primary-color);
-}
-
-.user-role-assignment-drawer .ant-drawer-close:hover {
-  color: rgba(33, 94, 151, 0.8);
-}
-
-.user-role-assignment-drawer .ant-drawer-body {
+[data-ps-drawer] .user-role-assignment-drawer .ps-drawer__body {
   padding: 0px;
   background-color: var(--theme-page-bg);
 }
@@ -331,25 +313,7 @@
 }
 
 /* User Details Drawer */
-.user-details-drawer .ant-drawer-header {
-  background: var(--secoundry-bg-color);
-  border-bottom: none;
-}
-
-.user-details-drawer .ant-drawer-title {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-
-.user-details-drawer .ant-drawer-close {
-  color: var(--primary-color);
-}
-
-.user-details-drawer .ant-drawer-close:hover {
-  color: rgba(33, 94, 151, 0.8);
-}
-
-.user-details-drawer .ant-drawer-body {
+[data-ps-drawer] .user-details-drawer .ps-drawer__body {
   padding: 0px;
   background-color: var(--theme-page-bg);
 }

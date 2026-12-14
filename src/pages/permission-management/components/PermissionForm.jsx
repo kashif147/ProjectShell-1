@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  Drawer,
   Form,
   Input,
   Select,
@@ -9,6 +8,7 @@ import {
   Button,
   Space,
 } from "antd";
+import { Drawer } from "../../../ui/drawer";
 import { message } from "../../../ui/feedback";
 import { useAuthorization } from "../../../context/AuthorizationContext";
 import "../../../styles/PermissionManagement.css";
@@ -117,12 +117,13 @@ const PermissionForm = ({ permission, onClose, onSubmit }) => {
   return (
     <Drawer
       title={permission ? "Edit Permission" : "Add New Permission"}
-      width="33%"
+      // Small: single-column permission form.
+      width={480}
       placement="right"
       onClose={handleClose}
       open={true}
       className="permission-form-drawer configuration-main"
-      extra={
+      footer={
         <Space>
           <Button onClick={handleClose}>Cancel</Button>
           <Button

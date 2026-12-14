@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  Drawer,
   Checkbox,
   Button,
   Space,
@@ -12,6 +11,7 @@ import {
   Divider,
   Badge,
 } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import {
   SearchOutlined,
@@ -150,12 +150,13 @@ const RolePermissions = ({ role, onClose }) => {
   return (
     <Drawer
       title={`Manage Permissions 001- ${role?.name}`}
-      width="50%"
+      // Large: three-column permission checkbox grid (not mounted; kept per owner).
+      width={880}
       placement="right"
       onClose={onClose}
       open={true}
       className="role-permissions-drawer configuration-main"
-      extra={
+      footer={
         <Space>
           <Button onClick={onClose}>Cancel</Button>
           <Button

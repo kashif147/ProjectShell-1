@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Drawer, Form, Input, Select, Button, Space } from "antd";
+import { Form, Input, Select, Button, Space } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import { getTenantsList, ROLE_CATEGORIES } from "../../constants/Roles";
 import CustomSelect from "../common/CustomSelect";
@@ -183,12 +184,13 @@ const RoleForm = ({ isEdit, onClose, role }) => {
   return (
     <Drawer
       title={isEdit ? "Edit Role" : "Add New Role"}
-      width="33%"
+      // Small: single-column role form.
+      width={480}
       placement="right"
       onClose={handleCancel}
       open={true}
       className="role-form-drawer configuration-main"
-      extra={
+      footer={
         <Space>
           <Button onClick={handleCancel}>Cancel</Button>
           <Button

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  Drawer,
   Checkbox,
   Button,
   Space,
@@ -13,6 +12,7 @@ import {
   Badge,
   Avatar,
 } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 // import { MyAlert } from "../../utils/Alert";
@@ -165,12 +165,13 @@ const UserRoleAssignment = ({ user, onClose }) => {
   return (
     <Drawer
       title={`Assign Roles - ${user?.userFullName}`}
-      width="50%"
+      // Large: user card + three-column role checkbox grid.
+      width={880}
       placement="right"
       onClose={onClose}
       open={true}
       className="user-role-assignment-drawer configuration-main"
-      extra={
+      footer={
         <Space>
           <Button onClick={onClose}>Cancel</Button>
           <Button

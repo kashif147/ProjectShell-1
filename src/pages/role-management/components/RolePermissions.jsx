@@ -12,8 +12,8 @@ import {
   Divider,
   Badge,
   Collapse,
-  Drawer,
 } from "antd";
+import { Drawer } from "../../../ui/drawer";
 import { Tooltip } from "../../../ui/tooltip";
 import { message } from "../../../ui/feedback";
 import { SearchOutlined, QuestionCircleOutlined, SettingOutlined } from "@ant-design/icons";
@@ -254,14 +254,15 @@ const RolePermissions = ({ role, onClose }) => {
   return (
     <Drawer
       title={`Manage Permissions 1- ${role?.name ?? "Role"}`}
+      // Wider exception: permissions grid (table scroll x 1000).
       width="70%"
       placement="right"
       onClose={onClose}
       open={true}
       className="role-permissions-drawer configuration-main"
-      extra={
+      footer={
         <Space>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{canAssignPermissions ? "Cancel" : "Close"}</Button>
           {canAssignPermissions && (
             <Button
               type="primary"
