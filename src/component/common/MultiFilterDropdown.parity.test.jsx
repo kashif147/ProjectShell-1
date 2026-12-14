@@ -18,6 +18,12 @@ jest.mock("../../ui/dropdown", () =>
     ? { Dropdown: require("antd").Dropdown }
     : jest.requireActual("../../ui/dropdown"),
 );
+// Phase 3b-3a: the panel's Checkbox, antd (CHOICE_IMPL=antd) or the kit (default).
+jest.mock("../../ui/checkbox", () =>
+  process.env.CHOICE_IMPL === "antd"
+    ? { Checkbox: require("antd").Checkbox }
+    : jest.requireActual("../../ui/checkbox"),
+);
 
 const wait = (ms) => act(() => new Promise((r) => setTimeout(r, ms)));
 const panelOpen = () =>
@@ -126,8 +132,10 @@ describe(`MultiFilterDropdown on ${process.env.DROPDOWN_IMPL === "antd" ? "antd"
     await openFilter();
     expect(panelOpen()).toBe(true);
     const checked = [
-      ...document.querySelectorAll(".ant-checkbox-wrapper-checked"),
-    ].map((w) => w.textContent.trim());
+      ...document.querySelectorAll(".ant-checkbox-wrapper, .ps-check"),
+    ]
+      .filter((w) => w.querySelector("input[type=checkbox]").checked)
+      .map((w) => w.textContent.trim());
     expect(checked).toEqual(["Active", "Renewed"]);
     await act(async () => {
       fireEvent.keyDown(document.activeElement || document.body, {

@@ -24,6 +24,13 @@ jest.mock("../../ui/menu", () =>
     : jest.requireActual("../../ui/menu"),
 );
 
+// Phase 3b-3a: the menus' Checkbox, antd (CHOICE_IMPL=antd) or the kit (default).
+jest.mock("../../ui/checkbox", () =>
+  process.env.CHOICE_IMPL === "antd"
+    ? { Checkbox: require("antd").Checkbox }
+    : jest.requireActual("../../ui/checkbox"),
+);
+
 const mockTable = {};
 const mockFilters = {};
 jest.mock("../../context/TableColumnsContext ", () => ({

@@ -137,7 +137,8 @@
   cursor: default;
 }
 
-.exec-dashboard-filter-checkbox__input.ant-checkbox-wrapper {
+.exec-dashboard-filter-checkbox__input.ant-checkbox-wrapper,
+.exec-dashboard-filter-checkbox__input.ps-check {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -149,13 +150,15 @@
   cursor: pointer;
 }
 
-.exec-dashboard-filter-checkbox__input .ant-checkbox {
+.exec-dashboard-filter-checkbox__input .ant-checkbox,
+.exec-dashboard-filter-checkbox__input .ps-check__control {
   top: 0;
   align-self: center;
   flex-shrink: 0;
 }
 
-.exec-dashboard-filter-checkbox__input .ant-checkbox + span {
+.exec-dashboard-filter-checkbox__input .ant-checkbox + span,
+.exec-dashboard-filter-checkbox__input .ps-check__label {
   display: inline-flex;
   align-items: center;
   padding-inline-start: 8px;
@@ -170,12 +173,23 @@
   border-color: #cbd5e1;
 }
 
+/* Kit checkbox (3b-3a): the kit's 6px gap already spaces the text (antd used the label padding),
+   and the box is the standard 18px; this filter's unchecked border colour. */
+.exec-dashboard-filter-checkbox__input .ps-check__label {
+  padding-inline-start: 0;
+}
+
+.exec-dashboard-filter-checkbox__input.ps-check:not(.ps-check--checked) .ps-check__box {
+  border-color: #cbd5e1;
+}
+
 .exec-dashboard-filter-checkbox__input .ant-checkbox-checked .ant-checkbox-inner {
   background-color: var(--app-brand-primary);
   border-color: var(--app-brand-primary);
 }
 
-.exec-dashboard-filter-checkbox__input:hover .ant-checkbox-inner {
+.exec-dashboard-filter-checkbox__input:hover .ant-checkbox-inner,
+.exec-dashboard-filter-checkbox__input.ps-check:hover .ps-check__box {
   border-color: var(--app-brand-primary);
 }
 

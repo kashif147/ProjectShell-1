@@ -2,10 +2,10 @@ import React, { useState } from "react";
 import {
   Button,
   Divider,
-  Checkbox,
   Row,
   Col,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Dropdown } from "../../ui/dropdown";
 import { Menu } from "../../ui/menu";
 import { DownOutlined } from "@ant-design/icons";

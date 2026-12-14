@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  Checkbox,
   Button,
   Space,
   Card,
@@ -12,6 +11,7 @@ import {
   Badge,
   Avatar,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Drawer } from "../../ui/drawer";
 import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";

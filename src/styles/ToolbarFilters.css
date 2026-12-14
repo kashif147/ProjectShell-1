@@ -195,7 +195,9 @@
 }
 
 .search-fliters .exec-dashboard-filter-checkbox__input.ant-checkbox-wrapper,
-.toolbar-filter-row .exec-dashboard-filter-checkbox__input.ant-checkbox-wrapper {
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input.ant-checkbox-wrapper,
+.search-fliters .exec-dashboard-filter-checkbox__input.ps-check,
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input.ps-check {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -208,14 +210,18 @@
 }
 
 .search-fliters .exec-dashboard-filter-checkbox__input .ant-checkbox,
-.toolbar-filter-row .exec-dashboard-filter-checkbox__input .ant-checkbox {
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input .ant-checkbox,
+.search-fliters .exec-dashboard-filter-checkbox__input .ps-check__control,
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input .ps-check__control {
   top: 0;
   align-self: center;
   flex-shrink: 0;
 }
 
 .search-fliters .exec-dashboard-filter-checkbox__input .ant-checkbox + span,
-.toolbar-filter-row .exec-dashboard-filter-checkbox__input .ant-checkbox + span {
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input .ant-checkbox + span,
+.search-fliters .exec-dashboard-filter-checkbox__input .ps-check__label,
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input .ps-check__label {
   display: inline-flex;
   align-items: center;
   padding-inline-start: 8px;
@@ -228,6 +234,18 @@
   width: 16px;
   height: 16px;
   border-radius: 3px;
+  border-color: #cbd5e1;
+}
+
+/* Kit checkbox (3b-3a): the kit's 6px gap already spaces the text (antd used the label padding),
+   and the box is the standard 18px; this filter's unchecked border colour. */
+.search-fliters .exec-dashboard-filter-checkbox__input .ps-check__label,
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input .ps-check__label {
+  padding-inline-start: 0;
+}
+
+.search-fliters .exec-dashboard-filter-checkbox__input.ps-check:not(.ps-check--checked) .ps-check__box,
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input.ps-check:not(.ps-check--checked) .ps-check__box {
   border-color: #cbd5e1;
 }
 
@@ -259,7 +277,9 @@
   .ant-checkbox-inner,
 .toolbar-filter-row
   .exec-dashboard-filter-checkbox__input:hover
-  .ant-checkbox-inner {
+  .ant-checkbox-inner,
+.search-fliters .exec-dashboard-filter-checkbox__input.ps-check:hover .ps-check__box,
+.toolbar-filter-row .exec-dashboard-filter-checkbox__input.ps-check:hover .ps-check__box {
   border-color: var(--app-brand-primary);
 }
 

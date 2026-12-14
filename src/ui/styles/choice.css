@@ -6,13 +6,17 @@
  */
 
 /* ---------- checkbox ---------- */
+/* Option box as antd's, so options sit where they did: text 24px in (18px box + 6px; antd 16px +
+   8px label padding), 8px label end padding, and the 6px trailing margin App.css gave every antd
+   checkbox (`.ant-checkbox-wrapper { margin-right: 6px !important }`). */
 .ps-check {
   position: relative;
   display: inline-flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   max-width: 100%;
   margin: 0;
+  margin-inline-end: 6px;
   font-family: var(--ps-font);
   font-size: 14px;
   /* 22px on 14px, unitless as antd's option rows, so stacked lists and nested description text
@@ -21,7 +25,8 @@
   font-weight: 400;
   color: var(--ps-text);
   cursor: pointer;
-  vertical-align: middle;
+  /* top, not middle: stacked options (menus, lists) keep antd's 22px rows (middle made them 23) */
+  vertical-align: top;
 }
 
 .ps-check__control {
@@ -91,7 +96,14 @@
   border-color: var(--ps-line);
 }
 
-.ps-check--disabled.ps-check--checked .ps-check__box,
+/* Checked stays brand when disabled, as the app's Theme.css kept every checked antd checkbox, so
+   read-only screens still show what is ticked. */
+.ps-check--disabled.ps-check--checked .ps-check__box {
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+  color: var(--ps-brand-fg);
+}
+
 .ps-check--disabled.ps-check--indeterminate .ps-check__box {
   background: var(--ps-line-strong);
   border-color: var(--ps-line-strong);
@@ -100,12 +112,14 @@
 
 .ps-check__label {
   min-width: 0;
+  padding-inline-end: 8px;
 }
 
+/* antd: no row gap, 8px between options (plus each option's own margin) */
 :where(.ps-check-group) {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  column-gap: 8px;
 }
 
 /* ---------- radio ---------- */

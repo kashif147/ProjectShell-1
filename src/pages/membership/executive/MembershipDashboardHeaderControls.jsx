@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from "react";
-import { Checkbox, Select } from "antd";
+import { Select } from "antd";
+import { Checkbox } from "../../../ui/checkbox";
 import { DownOutlined } from "@ant-design/icons";
 import { useLocation } from "react-router-dom";
 import { useFilters } from "../../../context/FilterContext";
