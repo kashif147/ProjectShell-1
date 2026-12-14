@@ -91,3 +91,13 @@ test("verify_jwt.lua: the dead /api/profile/validate bypass is gone (profile val
   assert.doesNotMatch(code, /validate/);
   assert.doesNotMatch(active, /location\s+[=~^]*\s*\/profile-service\/api\/profile\/validate/);
 });
+
+test("port 80 serves ACME HTTP-01 challenges and redirects everything else", () => {
+  const http = active.match(/server\s*\{\s*listen 80;[\s\S]*?\n\}/);
+  assert.ok(http, "port-80 server block present");
+  const block = http[0];
+  assert.match(block, /location \^~ \/\.well-known\/acme-challenge\/ \{\s*root \/var\/www\/certbot;[\s\S]*?try_files \$uri =404;/);
+  // A server-level return runs before location matching and would swallow the challenge path.
+  assert.doesNotMatch(block.replace(/location[\s\S]*?\}/g, ""), /return\s+30\d/);
+  assert.match(block, /location \/ \{\s*return 308 https:\/\/\$host\$request_uri;\s*\}/);
+});
