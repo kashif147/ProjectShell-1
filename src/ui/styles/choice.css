@@ -15,7 +15,9 @@
   margin: 0;
   font-family: var(--ps-font);
   font-size: 14px;
-  line-height: 20px;
+  /* 22px on 14px, unitless as antd's option rows, so stacked lists and nested description text
+     keep their spacing. */
+  line-height: 1.5714;
   font-weight: 400;
   color: var(--ps-text);
   cursor: pointer;
@@ -29,7 +31,7 @@
   flex: none;
   width: 18px;
   height: 18px;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 /* the native input stays the hit area and the accessible control */
@@ -100,17 +102,20 @@
   min-width: 0;
 }
 
-.ps-check-group {
+:where(.ps-check-group) {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 8px 16px;
 }
 
 /* ---------- radio ---------- */
-.ps-radio-group {
+/* Group containers have zero specificity (:where), so a screen class on the group (gap, flex
+   direction) always wins, as with antd's unstyled groups, whatever the stylesheet order. */
+:where(.ps-radio-group) {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* No align-items: like antd, a group given flex-column classes (filter menus) keeps its options
+     stretched and left-aligned. */
   gap: 8px 16px;
   font-family: var(--ps-font);
 }
@@ -124,7 +129,9 @@
   margin: 0;
   font-family: var(--ps-font);
   font-size: 14px;
-  line-height: 20px;
+  /* 22px on 14px, unitless as antd's option rows, so stacked lists and nested description text
+     keep their spacing. */
+  line-height: 1.5714;
   font-weight: 400;
   color: var(--ps-text);
   cursor: pointer;
@@ -133,7 +140,7 @@
 
 .ps-radio__input {
   position: absolute;
-  top: -2px;
+  top: -1px;
   left: -3px;
   width: 24px;
   height: 24px;
@@ -149,7 +156,7 @@
   flex: none;
   width: 18px;
   height: 18px;
-  margin-top: 1px;
+  margin-top: 2px;
   border: 1.5px solid var(--ps-line-control);
   border-radius: 50%;
   background: var(--ps-surface);
@@ -207,7 +214,7 @@
 }
 
 /* ---------- segmented (Radio.Group optionType="button", Radio.Button) ---------- */
-.ps-seg {
+:where(.ps-seg) {
   display: inline-flex;
   align-items: stretch;
   gap: 2px;
@@ -218,9 +225,9 @@
   font-family: var(--ps-font);
 }
 
-.ps-seg--block {
+:where(.ps-seg--block) {
+  /* As antd's block group: flex, but no width of its own (a flex parent decides). */
   display: flex;
-  width: 100%;
 }
 
 .ps-seg--block .ps-seg__item {

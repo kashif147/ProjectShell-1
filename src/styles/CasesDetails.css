@@ -406,7 +406,8 @@
   border-right: none !important;
 }
 
-.priority-btn.ant-radio-button-wrapper-checked {
+.priority-btn.ant-radio-button-wrapper-checked,
+.priority-btn.ps-seg__item--checked {
   background: var(--primary-blue) !important;
   color: #fff !important;
 }

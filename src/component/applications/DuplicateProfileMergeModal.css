@@ -60,6 +60,25 @@
   background-color: var(--app-brand-primary);
 }
 
+/* Kit radio (3b-2a): same white-on-brand header radio. */
+.duplicate-profile-merge-drawer .duplicate-merge-header-profile .ps-radio {
+  color: #fff;
+}
+
+.duplicate-profile-merge-drawer .duplicate-merge-header-profile .ps-radio__dot {
+  border-color: rgba(255, 255, 255, 0.85);
+  background-color: transparent;
+}
+
+.duplicate-profile-merge-drawer .duplicate-merge-header-profile .ps-radio--checked .ps-radio__dot {
+  border-color: #fff;
+  background-color: #fff;
+}
+
+.duplicate-profile-merge-drawer .duplicate-merge-header-profile .ps-radio--checked .ps-radio__dot::after {
+  background-color: var(--app-brand-primary);
+}
+
 .duplicate-profile-merge-drawer .duplicate-merge-header-profile__details {
   display: flex;
   flex-direction: column;

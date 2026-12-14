@@ -491,3 +491,87 @@ describe(`disabled context: Form disabled / ConfigProvider componentDisabled (${
     expect(sw("Own switch")).not.toBeDisabled();
   });
 });
+
+describe(`Radio call-site shapes (${IMPL})`, () => {
+  test("Radio onClick inside a Radio.Group value=\"\": fires once per click with the input as target; the group stays empty", () => {
+    const onClick = jest.fn();
+    render(
+      <Radio.Group value="">
+        <Radio value="processed" onClick={onClick}>
+          Process
+        </Radio>
+        <Radio value="rejected">Reject</Radio>
+      </Radio.Group>,
+    );
+    fireEvent.click(screen.getByText("Process"));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0][0].target).toBe(radio("Process"));
+    expect(radio("Process")).not.toBeChecked();
+    fireEvent.click(radio("Process"));
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  test("Radio inside the kit PopConfirm opens it once per click and the group value does not change", () => {
+    const { PopConfirm } = require("./popconfirm");
+    const onChange = jest.fn();
+    render(
+      <Radio.Group value="" onChange={onChange}>
+        <Radio value="processed">Process</Radio>
+        <PopConfirm title="Are you sure you want to reject?" onConfirm={() => {}}>
+          <Radio value="rejected">Reject</Radio>
+        </PopConfirm>
+      </Radio.Group>,
+    );
+    fireEvent.click(screen.getByText("Reject"));
+    expect(screen.getAllByText("Are you sure you want to reject?")).toHaveLength(1);
+    expect(radio("Reject")).not.toBeChecked();
+  });
+
+  test("Form.Item name wraps a children Radio.Group: selection reaches the form and shows", async () => {
+    const onFinish = jest.fn();
+    render(
+      <Form onFinish={onFinish}>
+        <Form.Item name="paymentType">
+          <Radio.Group>
+            <Radio value="dd">Direct debit</Radio>
+            <Radio value="so">Standing order</Radio>
+          </Radio.Group>
+        </Form.Item>
+        <Button htmlType="submit">Go</Button>
+      </Form>,
+    );
+    fireEvent.click(radio("Standing order"));
+    expect(radio("Standing order")).toBeChecked();
+    await act(async () => {
+      fireEvent.click(screen.getByText("Go"));
+    });
+    await act(async () => {});
+    expect(onFinish).toHaveBeenCalledWith({ paymentType: "so" });
+  });
+
+  test("Radio.Group passes data-* and aria-* attributes to the group element", () => {
+    render(<Radio.Group data-testid="grp" aria-label="Mode" value="a" options={["a", "b"]} />);
+    const g = screen.getByTestId("grp");
+    expect(g).toHaveAttribute("aria-label", "Mode");
+    expect(radio("a")).toBeChecked();
+  });
+
+  test("block button group with defaultValue and options: uncontrolled selection", () => {
+    const onChange = jest.fn();
+    render(<Radio.Group block optionType="button" defaultValue="In bound" options={["In bound", "Out bound"]} onChange={onChange} />);
+    expect(radio("In bound")).toBeChecked();
+    fireEvent.click(radio("Out bound"));
+    expect(radio("Out bound")).toBeChecked();
+    expect(onChange.mock.calls[0][0].target.value).toBe("Out bound");
+  });
+
+  test("controlled standalone Radio (checked prop) calls onChange; it shows the prop", () => {
+    const onChange = jest.fn();
+    const { rerender } = render(<Radio checked={false} onChange={onChange} aria-label="Master" />);
+    fireEvent.click(radio("Master"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(radio("Master")).not.toBeChecked();
+    rerender(<Radio checked onChange={onChange} aria-label="Master" />);
+    expect(radio("Master")).toBeChecked();
+  });
+});

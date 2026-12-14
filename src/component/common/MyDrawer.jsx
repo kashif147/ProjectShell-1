@@ -6,10 +6,10 @@ import {
   Input,
   Table,
   Checkbox,
-  Radio,
   Row,
   Col,
 } from "antd";
+import { Radio } from "../../ui/radio";
 import MySelect from "./MySelect";
 import { Drawer } from "../../ui/drawer";
 

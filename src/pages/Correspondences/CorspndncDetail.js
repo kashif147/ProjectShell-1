@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import ChatComponent from "../../component/corespondence/ChatComponent";
 import "../../styles/Correspondence.css";
 import {
-  Radio,
   Tabs,
   Input,
   Button,
@@ -11,6 +10,7 @@ import {
   Checkbox,
   Space,
 } from "antd";
+import { Radio } from "../../ui/radio";
 import { Tooltip } from "../../ui/tooltip";
 import { FiRefreshCcw } from "react-icons/fi";
 import { CiMenuBurger } from "react-icons/ci";

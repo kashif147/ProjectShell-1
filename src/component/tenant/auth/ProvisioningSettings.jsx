@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, Button, Radio, Select, Space } from "antd";
+import { Alert, Button, Select, Space } from "antd";
+import { Radio } from "../../../ui/radio";
 import useDefaultRoleOptions from "../../../hooks/useDefaultRoleOptions";
 import {
   DEFAULT_ROLE_OPTIONS_ERROR,

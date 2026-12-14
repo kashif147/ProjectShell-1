@@ -151,6 +151,11 @@ const RadioGroup = React.forwardRef(function RadioGroup(props, ref) {
   } = props;
   const isControlled = Object.prototype.hasOwnProperty.call(props, "value");
   const [inner, setInner] = React.useState(defaultValue);
+  // antd passes data-* and aria-* attributes through to the group element (pickAttrs).
+  const passAttrs = {};
+  Object.keys(props).forEach((k) => {
+    if (k.startsWith("data-") || k.startsWith("aria-") || k === "role") passAttrs[k] = props[k];
+  });
   // useMergedState: an explicit `value={undefined}` shows defaultValue and never updates it.
   const value = isControlled && valueProp !== undefined ? valueProp : inner;
   const autoName = React.useId();
@@ -180,8 +185,7 @@ const RadioGroup = React.forwardRef(function RadioGroup(props, ref) {
       ref={ref}
       id={id}
       role="radiogroup"
-      aria-label={props["aria-label"]}
-      aria-labelledby={props["aria-labelledby"]}
+      {...passAttrs}
       className={cx(
         isButton ? "ps-seg" : "ps-radio-group",
         isButton && block && "ps-seg--block",
