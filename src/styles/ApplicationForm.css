@@ -1024,6 +1024,12 @@
   color: var(--app-form-amber-deep) !important;
 }
 
+/* Kit radio (3b-2b): with the dot hidden, the label's end padding would push the text 4px left of
+   centre (antd padded both sides). */
+.application-mgt-shell .form-control-band--segmented-wide .ps-radio__label {
+  padding-inline-end: 0;
+}
+
 /* Kit radio (3b-2b): the band hides the dot, which carries the kit's focus ring, so the option
    itself shows it. (antd's band hid its input as well, so these options took no keyboard focus.) */
 .application-mgt-shell
@@ -1387,6 +1393,13 @@
   padding: 10px 20px;
   white-space: nowrap;
   width: auto !important;
+}
+
+/* Kit radio (3b-2b): the nurse-type and member-status cards were sized against antd's theme font
+   (App.js ConfigProvider); the six nurse-type cards fit one row with ~11px to spare, so a wider face
+   wraps the last card and the cards (height: 100%) overlap the next line. Keep the antd text face here. */
+.application-mgt-shell .membership-status-options .ps-radio {
+  font-family: "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
 .application-mgt-shell .membership-status-field .ant-radio-inner,
