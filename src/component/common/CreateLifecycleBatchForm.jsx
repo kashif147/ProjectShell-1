@@ -207,7 +207,7 @@ const CreateLifecycleBatchForm = forwardRef(function CreateLifecycleBatchForm(
                 <Input readOnly maxLength={200} />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
+            <Col span={24}>
               <Form.Item label="Batch Date" name="batchDate">
                 <DatePicker
                   style={{ width: "100%" }}
@@ -216,7 +216,7 @@ const CreateLifecycleBatchForm = forwardRef(function CreateLifecycleBatchForm(
                 />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
+            <Col span={24}>
               <Form.Item label="Batch Status">
                 <div>
                   <Tag color="default">Pending</Tag>
