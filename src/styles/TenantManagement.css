@@ -625,8 +625,10 @@
 }
 
 .tenant-form-drawer .my-input-label {
-  font-weight: 600;
-  color: #334155;
+  /* Refined field label (FieldRefined.css), also for the bare "Active" label beside the switch */
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ps-text);
 }
 
 .tenant-form-drawer .my-input-container {

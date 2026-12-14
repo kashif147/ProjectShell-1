@@ -639,7 +639,9 @@
 }
 
 .application-mgt-shell label,
-.application-mgt-shell .my-input-label {
+.application-mgt-shell .my-input-label,
+/* beats FieldRefined.css's label rule whatever the chunk order (this form keeps its own fields) */
+.application-mgt-shell :is(.ps-field, .my-input-wrapper) .my-input-label {
   align-items: flex-start;
   color: var(--app-form-ink-soft) !important;
   display: flex;

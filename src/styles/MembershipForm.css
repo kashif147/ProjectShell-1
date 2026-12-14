@@ -324,7 +324,9 @@
   gap: 10px;
 }
 
-.membership-form-radio-stacked .my-input-label {
+.membership-form-radio-stacked .my-input-label,
+/* beats FieldRefined.css's label rule whatever the chunk order (this form keeps its own fields) */
+.membership-form-radio-stacked :is(.ps-field, .my-input-wrapper) .my-input-label {
   margin-bottom: 0;
   white-space: normal;
   line-height: 1.35;
@@ -510,7 +512,10 @@
 }
 
 .membership-form.compact .my-input-field,
-.membership-form.compact .my-input-field-select {
+.membership-form.compact .my-input-field-select,
+/* beat FieldRefined.css's field rules whatever the chunk order (this form keeps its own fields) */
+.membership-form.compact .my-input-container .my-input-field,
+.membership-form.compact .my-input-container .my-input-field-select {
   height: 40px;
   min-height: 40px;
   color: var(--membership-ink);

@@ -61,11 +61,15 @@
 }
 
 .my-input-label {
-  font-weight: 600;
-  font-size: 14px;
+  /* Refined field label (Phase 3a), so labels outside a field wrapper (above antd checkbox / switch /
+     number controls) match the wrapper labels; same values in MyInput.css and MySelect.css. */
+  font-family: var(--ps-font);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 18px;
   /* display: block; */
   margin-bottom: 2px;
-  color: #212529;
+  color: var(--ps-text);
 }
 .my-input-container .ant-picker {
   height: 40px !important;
@@ -74,7 +78,7 @@
   align-items: center;
 }
 .my-input-label.error {
-  color: #ff4d4f;
+  color: var(--ps-danger);
 }
 
 .my-input-label.disabled {
@@ -100,30 +104,9 @@
   position: relative;
   width: 100%;
   min-width: 0;
-  height: 40px;
-  background-color: #fff;
-  border: 1px solid #ced4da;
-  border-radius: 6px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   overflow: hidden;
 }
-
-.my-input-wrapper .my-input-container.focused {
-  background-color: var(--theme-focus-bg);
-  border-color: var(--app-brand-accent);
-  outline: none;
-  box-shadow: none;
-}
-
-.my-input-wrapper .my-input-container.error {
-  border-color: #dc3545;
-}
-
-.my-input-wrapper .my-input-container.disabled {
-  background-color: #f5f5f5;
-  border-color: #d9d9d9;
-  cursor: not-allowed;
-}
+/* Height, border, background and the focused / error / disabled states: FieldRefined.css (3a). */
 
 .my-input-container .my-input-field-select {
   width: 100%;
