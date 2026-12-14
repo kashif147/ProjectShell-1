@@ -751,7 +751,8 @@
 @media print {
   .ai-chatbot-float,
   .ant-float-btn,
-  .ant-drawer {
+  .ant-drawer,
+  [data-ps-drawer] {
     display: none !important;
   }
 }
