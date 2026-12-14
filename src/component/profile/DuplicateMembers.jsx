@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Button, Select, Tag, Drawer, Card, Row, Col, Space } from "antd";
+import { Button, Select, Tag, Card, Row, Col, Space } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { FaSync, FaCodeBranch } from "react-icons/fa";
 import { ReloadOutlined } from "@ant-design/icons";
 import MyTable from "../common/MyTable";
@@ -233,14 +234,19 @@ const DuplicateMembers = () => {
         onClose={() => setIsMergeDrawerOpen(false)}
         width={1000}
         styles={{ body: { padding: 0 } }}
-        extra={
-          <Button
-            className="butn primary-btn"
-            icon={<FaCodeBranch />}
-            onClick={onMergeClickHandler}
-          >
-            Merge Profiles
-          </Button>
+        footer={
+          <>
+            <Button className="butn secoundry-btn" onClick={() => setIsMergeDrawerOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              className="butn primary-btn"
+              icon={<FaCodeBranch />}
+              onClick={onMergeClickHandler}
+            >
+              Merge Profiles
+            </Button>
+          </>
         }
       >
         {/* Note: Assuming MergeAndReview accepts props or needs wrapping.

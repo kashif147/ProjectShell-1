@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Checkbox, Drawer, Radio, Spin, Tag, Typography } from "antd";
+import { Button, Checkbox, Radio, Spin, Tag, Typography } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import { MergeCellsOutlined } from "@ant-design/icons";
 import { useSelector } from "react-redux";
@@ -248,17 +249,22 @@ const DuplicateProfileMergeDrawer = ({
       width="min(96vw, 1100px)"
       zIndex={1100}
       destroyOnClose
-      extra={
-        <Button
-          type="primary"
-          className="butn primary-btn duplicate-merge-confirm-btn"
-          icon={<MergeCellsOutlined />}
-          loading={confirming}
-          disabled={loading || !fields.length}
-          onClick={handleConfirm}
-        >
-          Merge
-        </Button>
+      footer={
+        <>
+          <Button className="butn secoundry-btn" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="primary"
+            className="butn primary-btn duplicate-merge-confirm-btn"
+            icon={<MergeCellsOutlined />}
+            loading={confirming}
+            disabled={loading || !fields.length}
+            onClick={handleConfirm}
+          >
+            Merge
+          </Button>
+        </>
       }
     >
       <Spin spinning={loading || confirming}>

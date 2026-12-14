@@ -7,6 +7,9 @@ import { dialog } from "../../ui/dialogs";
 import { APPLICATION_DUPLICATE_REVIEW_LOCKED_MESSAGE } from "../../utils/duplicateReviewApproval";
 
 jest.mock("axios");
+jest.mock("../../ui/drawer", () =>
+  process.env.DRAWER_IMPL === "antd" ? { Drawer: require("antd").Drawer } : jest.requireActual("../../ui/drawer"),
+);
 
 jest.mock("react-redux", () => ({
   useDispatch: () => jest.fn(),
