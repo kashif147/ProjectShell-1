@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Button, Space, Switch, Divider } from "antd";
+import { Button, Space, Divider } from "antd";
+import { Switch } from "../../../ui/switch";
 import { SaveOutlined, CloseOutlined, PlusOutlined } from "@ant-design/icons";
 import MyInput from "../../../component/common/MyInput";
 import CustomSelect from "../../../component/common/CustomSelect";

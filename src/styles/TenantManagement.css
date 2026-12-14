@@ -576,7 +576,8 @@
   margin-bottom: 0;
 }
 
-.tenant-form-drawer .tenant-active-switch {
+/* antd switch only (3b-1): on the kit switch this flat background hid the on / off difference. */
+.tenant-form-drawer .tenant-active-switch.ant-switch {
   min-width: 52px;
   height: 26px;
   background-color: #cbd5f5;

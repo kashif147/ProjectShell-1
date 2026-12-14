@@ -4,12 +4,12 @@ import {
   Input,
   Select,
   DatePicker,
-  Switch,
   Button,
   Space,
   Typography,
   Divider,
 } from "antd";
+import { Switch } from "../../ui/switch";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import axios from "axios";

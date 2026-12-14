@@ -6,10 +6,10 @@ import {
   Space,
   Divider,
   Table,
-  Switch,
   Tag,
   Alert,
 } from "antd";
+import { Switch } from "../../../ui/switch";
 import { Drawer } from "../../../ui/drawer";
 import { Tooltip } from "../../../ui/tooltip";
 import { dialog } from "../../../ui/dialogs";
@@ -599,7 +599,6 @@ const PricingDrawer = ({ open, onClose, product, productType, onSubmit }) => {
           <Switch
             checked={formData.status === "Active"}
             // className="butn"
-            style={{ backgroundColor: 'var(--app-brand-primary)' }}
             onChange={(checked) => handleChange("status", checked ? "Active" : "Inactive")}
             checkedChildren="Active"
             unCheckedChildren="Inactive"

@@ -1,0 +1,493 @@
+/**
+ * Parity tests for Checkbox / Checkbox.Group / Radio / Radio.Group / Radio.Button / Switch:
+ * written against Ant Design first, then run unchanged against the kit adapters
+ * (src/ui/checkbox.jsx, radio.jsx, switch.jsx).
+ *
+ *   CHOICE_IMPL=antd CI=true npx react-scripts test --watchAll=false src/ui/choice.parity
+ *   CI=true npx react-scripts test --watchAll=false src/ui/choice.parity        (kit, default)
+ *
+ * Shapes are the ones used in the app: controlled checkboxes reading e.target.checked, table
+ * checkboxes that stop propagation, indeterminate select-all, Checkbox.Group with options,
+ * Radio.Group with Radio children / options / optionType="button" / Radio.Button, Switch with
+ * onChange(checked), loading, checkedChildren, and Form.Item valuePropName="checked".
+ */
+import React from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { Button, Form } from "antd";
+
+const IMPL = process.env.CHOICE_IMPL === "antd" ? "antd" : "kit";
+const antd = require("antd");
+const Checkbox = IMPL === "antd" ? antd.Checkbox : require("./checkbox").Checkbox;
+const Radio = IMPL === "antd" ? antd.Radio : require("./radio").Radio;
+const Switch = IMPL === "antd" ? antd.Switch : require("./switch").Switch;
+
+// antd's Form reads breakpoints through matchMedia, which jsdom lacks.
+beforeAll(() => {
+  if (!window.matchMedia) {
+    window.matchMedia = (query) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    });
+  }
+});
+
+const box = (name) => screen.getByRole("checkbox", { name });
+const radio = (name) => screen.getByRole("radio", { name });
+const sw = (name) => screen.getByRole("switch", { name });
+
+describe(`Checkbox (${IMPL})`, () => {
+  test("controlled: onChange gets e.target.checked / value / name; the box follows the prop", () => {
+    const onChange = jest.fn();
+    const { rerender } = render(
+      <Checkbox checked={false} onChange={onChange} value="opt-in" name="consent">
+        Consent
+      </Checkbox>,
+    );
+    fireEvent.click(box("Consent"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const e = onChange.mock.calls[0][0];
+    expect(e.target.checked).toBe(true);
+    expect(e.target.value).toBe("opt-in");
+    expect(e.target.name).toBe("consent");
+    expect(typeof e.stopPropagation).toBe("function");
+    expect(typeof e.preventDefault).toBe("function");
+    expect(e.nativeEvent).toBeTruthy();
+    // parent didn't update: still unchecked
+    expect(box("Consent")).not.toBeChecked();
+    rerender(
+      <Checkbox checked onChange={onChange} value="opt-in" name="consent">
+        Consent
+      </Checkbox>,
+    );
+    expect(box("Consent")).toBeChecked();
+  });
+
+  test("clicking the label text toggles it", () => {
+    function Host() {
+      const [v, setV] = React.useState(false);
+      return (
+        <Checkbox checked={v} onChange={(e) => setV(e.target.checked)}>
+          Send immediately
+        </Checkbox>
+      );
+    }
+    render(<Host />);
+    fireEvent.click(screen.getByText("Send immediately"));
+    expect(box("Send immediately")).toBeChecked();
+    fireEvent.click(screen.getByText("Send immediately"));
+    expect(box("Send immediately")).not.toBeChecked();
+  });
+
+  test("uncontrolled from defaultChecked toggles itself", () => {
+    const onChange = jest.fn();
+    render(
+      <Checkbox defaultChecked onChange={onChange}>
+        Active
+      </Checkbox>,
+    );
+    expect(box("Active")).toBeChecked();
+    fireEvent.click(box("Active"));
+    expect(box("Active")).not.toBeChecked();
+    expect(onChange.mock.calls[0][0].target.checked).toBe(false);
+  });
+
+  test("an explicit checked={undefined} shows defaultChecked and never toggles itself", () => {
+    const onChange = jest.fn();
+    render(
+      <Checkbox checked={undefined} onChange={onChange}>
+        Is active
+      </Checkbox>,
+    );
+    expect(box("Is active")).not.toBeChecked();
+    fireEvent.click(box("Is active"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(box("Is active")).not.toBeChecked();
+  });
+
+  test("disabled: no onChange, input disabled", () => {
+    const onChange = jest.fn();
+    render(
+      <Checkbox disabled checked onChange={onChange}>
+        Locked
+      </Checkbox>,
+    );
+    expect(box("Locked")).toBeDisabled();
+    fireEvent.click(box("Locked"));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(box("Locked")).toBeChecked();
+  });
+
+  test("indeterminate sets the input's DOM indeterminate (read as mixed), not checked", () => {
+    const { rerender } = render(
+      <Checkbox indeterminate checked={false} onChange={() => {}} aria-label="Select all rows" />,
+    );
+    expect(box("Select all rows").indeterminate).toBe(true);
+    expect(box("Select all rows")).not.toBeChecked();
+    rerender(<Checkbox checked onChange={() => {}} aria-label="Select all rows" />);
+    expect(box("Select all rows").indeterminate).toBe(false);
+  });
+
+  test("a table checkbox that stops propagation keeps the row click from firing", () => {
+    const rowClick = jest.fn();
+    const onChange = jest.fn();
+    render(
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+      <div onClick={rowClick}>
+        <Checkbox
+          checked={false}
+          aria-label="Select row"
+          onClick={(e) => e.stopPropagation()}
+          onChange={onChange}
+        />
+      </div>,
+    );
+    fireEvent.click(box("Select row"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(rowClick).not.toHaveBeenCalled();
+  });
+
+  test("className and style go on the wrapper; id on the input", () => {
+    render(
+      <Checkbox className="consent-box" style={{ marginLeft: 7 }} id="consent-id" checked={false} onChange={() => {}}>
+        Agree
+      </Checkbox>,
+    );
+    const input = box("Agree");
+    expect(input).toHaveAttribute("id", "consent-id");
+    const wrapper = input.closest("label");
+    expect(wrapper).toHaveClass("consent-box");
+    expect(wrapper.style.marginLeft).toBe("7px");
+  });
+
+  test("Checkbox.Group with options: value list in option order, controlled", () => {
+    const onChange = jest.fn();
+    const { rerender } = render(
+      <Checkbox.Group
+        options={[
+          { label: "Email", value: "email" },
+          { label: "SMS", value: "sms" },
+          { label: "Post", value: "post", disabled: true },
+        ]}
+        value={["sms"]}
+        onChange={onChange}
+      />,
+    );
+    expect(box("SMS")).toBeChecked();
+    expect(box("Post")).toBeDisabled();
+    fireEvent.click(box("Email"));
+    expect(onChange).toHaveBeenLastCalledWith(["email", "sms"]);
+    rerender(
+      <Checkbox.Group
+        options={[
+          { label: "Email", value: "email" },
+          { label: "SMS", value: "sms" },
+          { label: "Post", value: "post", disabled: true },
+        ]}
+        value={["email", "sms"]}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(box("SMS"));
+    expect(onChange).toHaveBeenLastCalledWith(["email"]);
+    fireEvent.click(box("Post"));
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  test("Checkbox.Group with string options and children", () => {
+    const onChange = jest.fn();
+    render(
+      <>
+        <Checkbox.Group options={["Mon", "Tue"]} defaultValue={["Tue"]} onChange={onChange} />
+        <Checkbox.Group value={[]} onChange={onChange} disabled>
+          <Checkbox value="a">Alpha</Checkbox>
+        </Checkbox.Group>
+      </>,
+    );
+    expect(box("Tue")).toBeChecked();
+    fireEvent.click(box("Mon"));
+    expect(onChange).toHaveBeenLastCalledWith(["Mon", "Tue"]);
+    expect(box("Mon")).toBeChecked();
+    expect(box("Alpha")).toBeDisabled();
+  });
+});
+
+describe(`Radio (${IMPL})`, () => {
+  function Host({ onChange, ...rest }) {
+    const [v, setV] = React.useState("home");
+    return (
+      <Radio.Group
+        value={v}
+        onChange={(e) => {
+          onChange(e);
+          setV(e.target.value);
+        }}
+        {...rest}
+      >
+        <Radio value="home">Home</Radio>
+        <Radio value="work">Work</Radio>
+        <Radio value="other" disabled>
+          Other
+        </Radio>
+      </Radio.Group>
+    );
+  }
+
+  test("Radio.Group with Radio children: e.target.value, only on change", () => {
+    const onChange = jest.fn();
+    render(<Host onChange={onChange} />);
+    expect(radio("Home")).toBeChecked();
+    fireEvent.click(radio("Work"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const e = onChange.mock.calls[0][0];
+    expect(e.target.value).toBe("work");
+    expect(e.target.checked).toBe(true);
+    expect(typeof e.stopPropagation).toBe("function");
+    expect(radio("Work")).toBeChecked();
+    expect(radio("Home")).not.toBeChecked();
+    // the selected one again: nothing
+    fireEvent.click(radio("Work"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    // disabled option
+    expect(radio("Other")).toBeDisabled();
+    fireEvent.click(radio("Other"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  test("radios in a group share a name (one tab stop, arrow keys)", () => {
+    render(<Host onChange={() => {}} name="preferredAddress" />);
+    expect(radio("Home")).toHaveAttribute("name", "preferredAddress");
+    expect(radio("Work")).toHaveAttribute("name", "preferredAddress");
+  });
+
+  test("controlled group follows the prop, not the click", () => {
+    const onChange = jest.fn();
+    render(
+      <Radio.Group value="a" onChange={onChange} options={["a", "b"]} />,
+    );
+    fireEvent.click(radio("b"));
+    expect(onChange.mock.calls[0][0].target.value).toBe("b");
+    expect(radio("a")).toBeChecked();
+  });
+
+  test("uncontrolled group from defaultValue; object options", () => {
+    const onChange = jest.fn();
+    render(
+      <Radio.Group
+        defaultValue={2}
+        onChange={onChange}
+        options={[
+          { label: "One", value: 1 },
+          { label: "Two", value: 2 },
+          { label: "Three", value: 3, disabled: true },
+        ]}
+      />,
+    );
+    expect(radio("Two")).toBeChecked();
+    fireEvent.click(radio("One"));
+    expect(radio("One")).toBeChecked();
+    expect(onChange.mock.calls[0][0].target.value).toBe(1);
+    expect(radio("Three")).toBeDisabled();
+  });
+
+  test("disabled group: nothing selectable", () => {
+    const onChange = jest.fn();
+    render(<Radio.Group value="x" disabled onChange={onChange} options={["x", "y"]} />);
+    expect(radio("y")).toBeDisabled();
+    fireEvent.click(radio("y"));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("optionType=button and Radio.Button behave as radios", () => {
+    const onChange = jest.fn();
+    render(
+      <>
+        <Radio.Group
+          value="all"
+          onChange={onChange}
+          optionType="button"
+          buttonStyle="solid"
+          options={[
+            { label: "All", value: "all" },
+            { label: "Unread", value: "unread" },
+          ]}
+        />
+        <Radio.Group value="m" onChange={onChange}>
+          <Radio.Button value="m">Monthly</Radio.Button>
+          <Radio.Button value="y">Yearly</Radio.Button>
+        </Radio.Group>
+      </>,
+    );
+    expect(radio("All")).toBeChecked();
+    fireEvent.click(radio("Unread"));
+    expect(onChange.mock.calls[0][0].target.value).toBe("unread");
+    fireEvent.click(radio("Yearly"));
+    expect(onChange.mock.calls[1][0].target.value).toBe("y");
+    expect(radio("Monthly")).toBeChecked();
+  });
+
+  test("a standalone Radio: checked prop, onChange only when becoming checked", () => {
+    const onChange = jest.fn();
+    render(
+      <Radio checked={false} onChange={onChange} value="z">
+        Zed
+      </Radio>,
+    );
+    fireEvent.click(radio("Zed"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0].target.checked).toBe(true);
+    expect(onChange.mock.calls[0][0].target.value).toBe("z");
+  });
+});
+
+describe(`Switch (${IMPL})`, () => {
+  test("controlled: onChange(checked, event) then onClick; follows the prop", () => {
+    const calls = [];
+    const { rerender } = render(
+      <Switch
+        checked={false}
+        aria-label="Active"
+        onChange={(c, e) => calls.push(["change", c, !!e])}
+        onClick={(c, e) => calls.push(["click", c, !!e])}
+      />,
+    );
+    expect(sw("Active")).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(sw("Active"));
+    expect(calls).toEqual([
+      ["change", true, true],
+      ["click", true, true],
+    ]);
+    expect(sw("Active")).toHaveAttribute("aria-checked", "false");
+    rerender(<Switch checked aria-label="Active" onChange={() => {}} />);
+    expect(sw("Active")).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("uncontrolled from defaultChecked", () => {
+    const onChange = jest.fn();
+    render(<Switch defaultChecked aria-label="Auto renew" onChange={onChange} />);
+    fireEvent.click(sw("Auto renew"));
+    expect(onChange).toHaveBeenCalledWith(false, expect.anything());
+    expect(sw("Auto renew")).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("disabled and loading: no change", () => {
+    const onChange = jest.fn();
+    render(
+      <>
+        <Switch disabled checked aria-label="Locked" onChange={onChange} />
+        <Switch loading checked={false} aria-label="Saving" onChange={onChange} />
+      </>,
+    );
+    expect(sw("Locked")).toBeDisabled();
+    expect(sw("Saving")).toBeDisabled();
+    fireEvent.click(sw("Locked"));
+    fireEvent.click(sw("Saving"));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("ArrowLeft / ArrowRight set false / true (onChange even when unchanged)", () => {
+    const onChange = jest.fn();
+    render(<Switch checked={false} aria-label="Notify" onChange={onChange} />);
+    fireEvent.keyDown(sw("Notify"), { key: "ArrowRight", keyCode: 39, which: 39 });
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.anything());
+    fireEvent.keyDown(sw("Notify"), { key: "ArrowLeft", keyCode: 37, which: 37 });
+    expect(onChange).toHaveBeenLastCalledWith(false, expect.anything());
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  test("checkedChildren / unCheckedChildren show with the state", () => {
+    const { rerender } = render(
+      <Switch checked={false} aria-label="Mode" checkedChildren="On" unCheckedChildren="Off" onChange={() => {}} />,
+    );
+    expect(sw("Mode")).toHaveTextContent("Off");
+    rerender(<Switch checked aria-label="Mode" checkedChildren="On" unCheckedChildren="Off" onChange={() => {}} />);
+    expect(sw("Mode")).toHaveTextContent("On");
+  });
+
+  test("a string 'checked' flips to the opposite truthiness (as rc-switch)", () => {
+    const onChange = jest.fn();
+    render(<Switch checked="true" aria-label="Flag" onChange={onChange} />);
+    fireEvent.click(sw("Flag"));
+    expect(onChange).toHaveBeenCalledWith(false, expect.anything());
+  });
+});
+
+describe(`Form.Item valuePropName="checked" (${IMPL})`, () => {
+  test("Switch and Checkbox values reach the submitted form values", async () => {
+    const onFinish = jest.fn();
+    render(
+      <Form onFinish={onFinish} initialValues={{ sendImmediately: false, isActive: true }}>
+        <Form.Item name="sendImmediately" label="Send immediately" valuePropName="checked">
+          <Switch />
+        </Form.Item>
+        <Form.Item name="isActive" valuePropName="checked">
+          <Checkbox>Is active</Checkbox>
+        </Form.Item>
+        <Button htmlType="submit">Submit</Button>
+      </Form>,
+    );
+    expect(sw("Send immediately")).toHaveAttribute("aria-checked", "false");
+    expect(box("Is active")).toBeChecked();
+    fireEvent.click(sw("Send immediately"));
+    fireEvent.click(box("Is active"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(onFinish).toHaveBeenCalledWith({ sendImmediately: true, isActive: false });
+  });
+});
+
+describe(`disabled context: Form disabled / ConfigProvider componentDisabled (${IMPL})`, () => {
+  test("Form disabled disables Checkbox, Radio and Switch inside it", () => {
+    const onChange = jest.fn();
+    render(
+      <Form disabled>
+        <Checkbox checked={false} onChange={onChange}>
+          Agree
+        </Checkbox>
+        <Radio.Group value="a" onChange={onChange} options={["a", "b"]} />
+        <Switch checked={false} aria-label="Notify" onChange={onChange} />
+      </Form>,
+    );
+    expect(box("Agree")).toBeDisabled();
+    expect(radio("b")).toBeDisabled();
+    expect(sw("Notify")).toBeDisabled();
+    fireEvent.click(box("Agree"));
+    fireEvent.click(radio("b"));
+    fireEvent.click(sw("Notify"));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("ConfigProvider componentDisabled disables them; an explicit disabled={false} wins", () => {
+    render(
+      <antd.ConfigProvider componentDisabled>
+        <Checkbox checked={false} onChange={() => {}}>
+          Ctx box
+        </Checkbox>
+        <Checkbox checked={false} disabled={false} onChange={() => {}}>
+          Own box
+        </Checkbox>
+        <Radio value="r" checked={false}>
+          Ctx radio
+        </Radio>
+        <Radio value="s" checked={false} disabled={false}>
+          Own radio
+        </Radio>
+        <Switch checked={false} aria-label="Ctx switch" />
+        <Switch checked={false} disabled={false} aria-label="Own switch" />
+      </antd.ConfigProvider>,
+    );
+    expect(box("Ctx box")).toBeDisabled();
+    expect(box("Own box")).not.toBeDisabled();
+    expect(radio("Ctx radio")).toBeDisabled();
+    expect(radio("Own radio")).not.toBeDisabled();
+    expect(sw("Ctx switch")).toBeDisabled();
+    expect(sw("Own switch")).not.toBeDisabled();
+  });
+});

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Button, Space, Switch, Divider, Table, Tag } from "antd";
+import { Button, Space, Divider, Table, Tag } from "antd";
+import { Switch } from "../../../ui/switch";
 import { SaveOutlined, CloseOutlined, PlusOutlined, EditOutlined } from "@ant-design/icons";
 import MyInput from "../../../component/common/MyInput";
 import CustomSelect from "../../../component/common/CustomSelect";
@@ -430,7 +431,6 @@ const ProductForm = ({ product, productType, onClose, onSubmit, hidePricing }) =
         <div className="switch-container">
           <Switch
             checked={formData.status === "Active"} // convert string → boolean
-            style={{ backgroundColor: 'var(--app-brand-primary)' }}
             onChange={(checked) =>
               handleInputChange("status", checked ? "Active" : "Inactive")
 
