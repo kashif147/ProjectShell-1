@@ -639,6 +639,12 @@
 }
 
 .application-mgt-shell label,
+/* The grid above spaces label and control with row-gap; the Refined label row's own 6px margin
+   (FieldRefined.css) would double it, so this form keeps none, as before Phase 3a. */
+.application-mgt-shell :is(.ps-field, .my-input-wrapper) > .my-input-label-row {
+  margin-bottom: 0;
+}
+
 .application-mgt-shell .my-input-label,
 /* beats FieldRefined.css's label rule whatever the chunk order (this form keeps its own fields) */
 .application-mgt-shell :is(.ps-field, .my-input-wrapper) .my-input-label {
