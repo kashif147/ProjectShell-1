@@ -180,27 +180,7 @@
   line-height: 1.2;
 }
 
-.tenant-form-drawer .ant-drawer-header {
-  background: var(--secoundry-bg-color);
-  border-bottom: none;
-  padding: 12px 20px;
-}
-
-.tenant-form-drawer .ant-drawer-title {
-  color: var(--primary-color);
-  font-weight: 600;
-  font-size: 16px;
-}
-
-.tenant-form-drawer .ant-drawer-close {
-  color: var(--primary-color);
-}
-
-.tenant-form-drawer .ant-drawer-close:hover {
-  color: rgba(33, 94, 151, 0.8);
-}
-
-.tenant-form-drawer .ant-drawer-body {
+[data-ps-drawer] .tenant-form-drawer .ps-drawer__body {
   padding: 0px;
   background-color: var(--theme-page-bg);
 }
@@ -298,33 +278,12 @@
 }
 
 /* Office schedule drawer */
-.tenant-office-schedule-drawer.ant-drawer .ant-drawer-body {
+[data-ps-drawer] .tenant-office-schedule-drawer .ps-drawer__body {
   padding: 0;
 }
 
 .tenant-office-schedule-drawer .drawer-main-cntainer {
   padding: 16px 20px 20px;
-}
-
-.tenant-office-schedule-drawer .tenant-office-schedule-drawer-title {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  line-height: 1.3;
-}
-
-.tenant-office-schedule-drawer .tenant-office-schedule-drawer-eyebrow {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--theme-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.tenant-office-schedule-drawer .tenant-office-schedule-drawer-heading {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--primary-color);
 }
 
 .tenant-office-schedule-panel .tenant-office-schedule-section {
@@ -411,7 +370,7 @@
 }
 
 /* Department contacts list drawer (nested from departments table) */
-.tenant-department-contacts-list-drawer.ant-drawer .ant-drawer-body {
+[data-ps-drawer] .tenant-department-contacts-list-drawer .ps-drawer__body {
   padding: 0;
 }
 
@@ -443,28 +402,6 @@
   margin: 0;
   border-radius: 6px;
   overflow: hidden;
-}
-
-/* Contacts drawer title (single child drawer — no third stack) */
-.tenant-department-contacts-list-drawer .tenant-department-contacts-drawer-title {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  line-height: 1.3;
-}
-
-.tenant-department-contacts-list-drawer .tenant-department-contacts-drawer-eyebrow {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--theme-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.tenant-department-contacts-list-drawer .tenant-department-contacts-drawer-heading {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--primary-color);
 }
 
 /* Shared inline add / edit forms (departments tab + contacts drawer) */
