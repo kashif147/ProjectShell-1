@@ -123,6 +123,7 @@ const CustomSelect = ({
         required={required}
         extra={extra}
         labelClassName="mb-0"
+        always
       />
 
       <div

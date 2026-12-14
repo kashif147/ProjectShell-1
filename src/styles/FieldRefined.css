@@ -27,6 +27,12 @@
   margin-bottom: 6px;
 }
 
+/* A wrapper rendered without a label keeps its (empty) row for screen grids; it takes no space. */
+:is(.ps-field, .my-input-wrapper) > .my-input-label-row--empty {
+  min-height: 0;
+  margin-bottom: 0;
+}
+
 :is(.ps-field, .my-input-wrapper) .my-input-label {
   display: block;
   margin: 0;
@@ -35,6 +41,12 @@
   line-height: 18px;
   font-weight: 500;
   color: var(--ps-text);
+}
+
+/* Hand-built fields (refund / write-off amounts) still mark their label .error, which turned it red;
+   the wrappers no longer do. Kept red, not left to stylesheet order. */
+:is(.ps-field, .my-input-wrapper) .my-input-label.error {
+  color: var(--ps-danger);
 }
 
 :is(.ps-field, .my-input-wrapper) .required-star {
@@ -281,6 +293,27 @@
 
 :is(.ps-field, .my-input-wrapper) .my-input-container .ant-picker .ant-picker-suffix {
   color: var(--ps-text-2);
+}
+
+/* ---------- antd InputNumber placed in a my-input box by hand (refund, write-off amounts) ----------
+   size="large" makes it 40px with its own border; the box is the field, so it fills it. */
+:is(.ps-field, .my-input-wrapper) .my-input-container .ant-input-number {
+  height: 100%;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .ant-input-number .ant-input-number-input-wrap,
+:is(.ps-field, .my-input-wrapper) .my-input-container .ant-input-number .ant-input-number-input {
+  height: 100%;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .ant-input-number .ant-input-number-input {
+  padding: 0 12px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  color: var(--ps-text);
 }
 
 /* ---------- MyDatePicker1: typed date + calendar button ---------- */

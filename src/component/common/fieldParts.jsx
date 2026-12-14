@@ -4,17 +4,23 @@
  * asterisk for required, inline error under the control with an icon. Styles: `FieldRefined.css`.
  *
  * The label row keeps the legacy `d-flex justify-content-between align-items-center` class names
- * because screen stylesheets (membership form, application form) select on them.
+ * (and `label-extra` on the extra slot) because screen stylesheets (membership form, application
+ * form) select on them. The application form lays a field out as a two-row grid (label row, then
+ * control), so a wrapper that always rendered the row before (`CustomSelect`, the date pickers)
+ * passes `always` and keeps rendering it, empty, when there is no label.
  */
 import React from "react";
 import { CircleAlert } from "lucide-react";
 import "../../styles/FieldRefined.css";
 
-export function FieldLabelRow({ htmlFor, label, required, extra, labelClassName = "" }) {
-  if (!label && !required && !extra) return null;
+export function FieldLabelRow({ htmlFor, label, required, extra, labelClassName = "", always = false }) {
+  const empty = !label && !required && !extra;
+  if (empty && !always) return null;
   return (
-    <div className="my-input-label-row d-flex justify-content-between align-items-center">
-      {label || required ? (
+    <div
+      className={`my-input-label-row${empty ? " my-input-label-row--empty" : ""} d-flex justify-content-between align-items-center`}
+    >
+      {empty ? null : label || required ? (
         <label htmlFor={htmlFor} className={`my-input-label ${labelClassName}`.trim()}>
           {label}
           {required && (
@@ -26,7 +32,7 @@ export function FieldLabelRow({ htmlFor, label, required, extra, labelClassName 
       ) : (
         <span />
       )}
-      {extra && <div className="my-input-label-extra">{extra}</div>}
+      {extra && <div className="label-extra my-input-label-extra">{extra}</div>}
     </div>
   );
 }

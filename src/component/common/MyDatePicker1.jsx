@@ -166,6 +166,7 @@ const MyDatePicker1 = ({
         required={required}
         extra={extra}
         labelClassName="mb-0"
+        always
       />
       <div className="my-date-control">
         {/* Manual Input Field */}

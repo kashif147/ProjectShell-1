@@ -61,11 +61,15 @@
 }
 
 .my-input-label {
-  font-weight: 600;
-  font-size: 14px;
+  /* Refined field label (Phase 3a), so labels outside a field wrapper (above antd checkbox / switch /
+     number controls) match the wrapper labels; same values in MyInput.css and MySelect.css. */
+  font-family: var(--ps-font);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 18px;
   /* display: block; */
   margin-bottom: 2px;
-  color: #212529;
+  color: var(--ps-text);
 }
 .my-input-container .ant-picker {
   height: 40px !important;
@@ -74,7 +78,7 @@
   align-items: center;
 }
 .my-input-label.error {
-  color: #ff4d4f;
+  color: var(--ps-danger);
 }
 
 .my-input-label.disabled {

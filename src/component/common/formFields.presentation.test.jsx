@@ -104,3 +104,31 @@ test("every wrapper root carries ps-field, with or without the bottom margin", (
   expect(roots.every((r) => r.classList.contains("ps-field"))).toBe(true);
   expect(roots.map((r) => r.classList.contains("my-input-wrapper"))).toEqual([false, false, false, true]);
 });
+
+test("the label row stays in the DOM, empty, where it always rendered (screen grids count it)", () => {
+  const { container } = render(
+    <>
+      <CustomSelect name="a2" options={OPTIONS} value="" onChange={() => {}} />
+      <MyDatePicker name="b2" value={null} onChange={() => {}} />
+      <MyDatePicker1 name="c2" value={null} onChange={() => {}} />
+      <MyInput name="d2" value="" onChange={() => {}} />
+      <MyInput name="e2" value="" onChange={() => {}} hasError errorMessage="E" />
+    </>,
+  );
+  const firstChildRow = [...container.children].map((root) =>
+    root.firstElementChild.classList.contains("my-input-label-row"),
+  );
+  // As develop: selects and date pickers always render the row; MyInput only with a label,
+  // required mark, error or extra.
+  expect(firstChildRow).toEqual([true, true, true, false, true]);
+  const empties = container.querySelectorAll(".my-input-label-row--empty");
+  expect(empties).toHaveLength(4);
+  empties.forEach((row) => expect(row.children).toHaveLength(0));
+  // legacy classes screen stylesheets select on
+  empties.forEach((row) => expect(row.className).toContain("d-flex justify-content-between"));
+});
+
+test("extra keeps the label-extra class screen stylesheets select on", () => {
+  render(<CustomSelect label="S" name="s3" options={OPTIONS} value="" onChange={() => {}} extra={<a href="#h">Help</a>} />);
+  expect(screen.getByText("Help").parentElement.className).toContain("label-extra");
+});

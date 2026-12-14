@@ -40,11 +40,7 @@
     margin-bottom: 0;
 }
 
-.cost-card .my-input-label {
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    text-transform: none;
-}
+/* Item name / Amount labels use the Refined field label (FieldRefined.css); the 10px override is gone. */
 
 /* Rely on standard MyInput styles for cleaner look and feel */
 .cost-card .my-input-container {

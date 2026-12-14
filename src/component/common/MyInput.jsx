@@ -290,7 +290,14 @@ const MyInput = ({
 
   return (
     <div className="ps-field my-input-wrapper">
-      <FieldLabelRow htmlFor={inputId} label={label} required={required} extra={extra} />
+      {/* As before: the row also renders for an error (or extra) without a label. */}
+      <FieldLabelRow
+        htmlFor={inputId}
+        label={label}
+        required={required}
+        extra={extra}
+        always={showError}
+      />
 
       <div
         className={`my-input-container${showError ? " error" : ""}${isFocused ? " focused" : ""}${disabled ? " disabled" : ""}${type === "textarea" ? " textarea-container" : ""}${success ? " success" : ""}`}
