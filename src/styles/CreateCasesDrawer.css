@@ -221,6 +221,18 @@
   background: transparent;
 }
 
+/* antd's outlined button look for the kit items (unchecked: white, grey outline, joined edges). */
+.priority-group.ps-seg .priority-btn.ps-seg__item {
+  border: 1px solid #d9d9d9;
+  border-radius: 0;
+  background: #fff;
+  color: rgba(0, 0, 0, 0.88);
+}
+
+.priority-group.ps-seg .priority-btn.ps-seg__item:not(:first-child) {
+  border-left-width: 0;
+}
+
 .priority-btn.ant-radio-button-wrapper-checked,
 .priority-btn.ps-seg__item--checked {
   background: var(--primary-blue) !important;

@@ -102,14 +102,16 @@
   min-width: 0;
 }
 
-.ps-check-group {
+:where(.ps-check-group) {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 8px 16px;
 }
 
 /* ---------- radio ---------- */
-.ps-radio-group {
+/* Group containers have zero specificity (:where), so a screen class on the group (gap, flex
+   direction) always wins, as with antd's unstyled groups, whatever the stylesheet order. */
+:where(.ps-radio-group) {
   display: inline-flex;
   flex-wrap: wrap;
   /* No align-items: like antd, a group given flex-column classes (filter menus) keeps its options
@@ -212,7 +214,7 @@
 }
 
 /* ---------- segmented (Radio.Group optionType="button", Radio.Button) ---------- */
-.ps-seg {
+:where(.ps-seg) {
   display: inline-flex;
   align-items: stretch;
   gap: 2px;
@@ -223,7 +225,7 @@
   font-family: var(--ps-font);
 }
 
-.ps-seg--block {
+:where(.ps-seg--block) {
   /* As antd's block group: flex, but no width of its own (a flex parent decides). */
   display: flex;
 }
