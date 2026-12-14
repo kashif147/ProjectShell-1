@@ -32,7 +32,8 @@ const visibleMenu = () =>
 const panelOpen = () => !!visibleMenu();
 const inPanel = (selector) => visibleMenu().querySelector(selector);
 const radio = (label) =>
-  [...visibleMenu().querySelectorAll(".ant-radio-wrapper")].find(
+  // Radio option wrapper: antd `.ant-radio-wrapper` until 3b-2a, kit `.ps-radio` since.
+  [...visibleMenu().querySelectorAll(".ant-radio-wrapper, .ps-radio")].find(
     (el) => el.textContent.trim() === label,
   );
 const button = (label) =>
@@ -105,7 +106,7 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
     expect(badge().getAttribute("title")).toBe("1");
 
     await open("Reason");
-    expect(radio("Starts with").classList.contains("ant-radio-wrapper-checked")).toBe(true);
+    expect(radio("Starts with").querySelector("input[type=radio]").checked).toBe(true);
     expect(inPanel("input.ant-input").value).toBe("ab c");
     await act(async () => fireEvent.keyDown(document.activeElement, { key: "Escape", code: "Escape", keyCode: 27, which: 27 }));
     await wait(50);
@@ -168,7 +169,7 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
     expect(panelOpen()).toBe(false);
 
     await open("Amount");
-    expect(radio("Between (range)").classList.contains("ant-radio-wrapper-checked")).toBe(true);
+    expect(radio("Between (range)").querySelector("input[type=radio]").checked).toBe(true);
     await act(async () => fireEvent.click(button("Reset")));
     await wait(50);
     expect(onApply).toHaveBeenLastCalledWith({
@@ -215,7 +216,7 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
     expect(badge().getAttribute("title")).toBe("1");
 
     await open("Created At");
-    expect(radio("Within the last").classList.contains("ant-radio-wrapper-checked")).toBe(true);
+    expect(radio("Within the last").querySelector("input[type=radio]").checked).toBe(true);
     expect(inPanel("input.ant-input-number-input").value).toBe("3");
     await act(async () => fireEvent.click(button("Reset")));
     await wait(50);

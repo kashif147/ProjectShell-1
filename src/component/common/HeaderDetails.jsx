@@ -11,10 +11,10 @@ import {
   Checkbox,
   DatePicker,
   TimePicker,
-  Radio,
   Select,
   Switch,
 } from "antd";
+import { Radio } from "../../ui/radio";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import { dialog } from "../../ui/dialogs";

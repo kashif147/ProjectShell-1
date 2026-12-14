@@ -12,8 +12,8 @@ import {
   Col,
   Alert,
   InputNumber,
-  Radio,
 } from "antd";
+import { Radio } from "../../ui/radio";
 import { PopConfirm } from "../../ui/popconfirm";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";

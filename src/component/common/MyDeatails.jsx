@@ -4,12 +4,12 @@ import { React, useEffect, useState } from "react";
 
 import {
   Button,
-  Radio,
   Divider,
   DatePicker,
   Table,
   Space,
 } from "antd";
+import { Radio } from "../../ui/radio";
 import { message } from "../../ui/feedback";
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
 import MySelect from "../common/MySelect";
