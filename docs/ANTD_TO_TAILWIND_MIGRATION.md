@@ -263,7 +263,7 @@ Approved mapping (`drawerWidth` in `src/ui/drawer.jsx`): ≤ 560 → 480, ≤ 76
 | `component/claim/CreateClaim.jsx:908` | Garda Legal Aid Scheme | 800px | 880 | wider |
 | `component/common/HeaderDetails.jsx:2189` | - | 600 | 640 | wider |
 | `component/common/HeaderDetails.jsx:2375` | Add New Events | default 900 | 880 | 20px narrower (default 900) |
-| `component/common/HeaderDetails.jsx:2474` | - | 33% | 480 | DEV (Reminders → Create): fits at 480 (was 634 on a 1920 screen) |
+| `component/common/HeaderDetails.jsx:2474` | Create batch (batch details form) | 33% | payment batches **640**; reminder / cancellation **480** | DEV (Reminders → Create): fits at 480 (was 634 on a 1920 screen). Owner 2026-12-14: the payment batch details form is too small at 480, set to Medium 640; reminder and cancellation batches stay Small 480 with each field on its own row |
 | `component/common/HeaderDetails.jsx:2597` | Create Direct Debit Run | 33% | 480 | DEV (Direct Debit → Create): fits at 480 (was 634 on a 1920 screen): run fields, two date pickers side by side, creditor table |
 | `component/common/HeaderDetails.jsx:2669` | Direct Debit Authorization | 40% | 640 | Never opened (no code sets it open); 640 kept by the mapping |
 | `component/common/HeaderDetails.jsx:3130` | Refund Entry Drawer | 500 | 480 | Same refund form as `RefundDrawer`, fits at 480 |
@@ -292,7 +292,7 @@ Approved mapping (`drawerWidth` in `src/ui/drawer.jsx`): ≤ 560 → 480, ≤ 76
 | `component/finanace/ReallocationDrawer.jsx:96` | Reallocation | 700 | 640 | Not rendered anywhere in the app (no call site); same single-column form as Write-off |
 | `component/finanace/ReassignPaymentDrawer.jsx:479` | Reassign Payment | 720 | 880 | **Exception: 880, not 640.** DEV: at 640 the allocation table (6 fixed columns) wraps the date and clips the row; at 720 and 880 it reads on one line |
 | `component/finanace/RefundDrawer.jsx:199` | drawerTitle | 700 | 640 | DEV: fits at 640, single and bulk entry (also fits at 480) |
-| `component/finanace/WriteOffDrawer.jsx:123` | Write-off Entry Drawer | 700 | 640 | DEV: fits at 640 |
+| `component/finanace/WriteOffDrawer.jsx:123` | Write-off Entry Drawer | 700 | ~~640~~ **480** | DEV: fits at 640. Owner 2026-12-14: Small (480), single column |
 | `component/profile/Reminder.jsx:81` | Reminder History | default 900 | 880 | 20px narrower (default 900) |
 | `pages/Configuration.js:4387` | Membership | default 900 | 880 | 20px narrower (default 900) |
 | `pages/Configuration.js:4484` | Partnership | default 900 | 880 | 20px narrower (default 900) |
