@@ -159,7 +159,8 @@
   border: none;
 }
 
-.has-error .ant-radio-group {
+.has-error .ant-radio-group,
+.has-error .ps-radio-group {
   border-color: red !important;
 }
 

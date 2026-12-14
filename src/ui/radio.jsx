@@ -75,7 +75,9 @@ const InternalRadio = React.forwardRef(function Radio(props, ref) {
   const handleChange = (e) => {
     if (disabled) return;
     if (!isControlled && !group) setInner(true);
-    const evt = changeEvent(e, { ...props, type: "radio" });
+    // antd sets the radio's name from its group (radioProps.name = groupContext.name), so forms that
+    // key their state by e.target.name (AddNewGarda handleInputChange) get the group's name.
+    const evt = changeEvent(e, { ...props, ...(group ? { name: group.name } : null), type: "radio" });
     if (onChange) onChange(evt);
     if (group) group.onChange(evt);
   };

@@ -115,18 +115,20 @@
   display: inline-flex;
   flex-wrap: wrap;
   /* No align-items: like antd, a group given flex-column classes (filter menus) keeps its options
-     stretched and left-aligned. */
-  gap: 8px 16px;
+     stretched and left-aligned. No gap: options are spaced by their own trailing margin, as antd's. */
   font-family: var(--ps-font);
 }
 
+/* Option box as antd's, so options sit where they did: text starts 24px in (18px dot + 6px; antd
+   16px + 8px label padding), 8px label end padding, 8px trailing margin. */
 .ps-radio {
   position: relative;
   display: inline-flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   max-width: 100%;
   margin: 0;
+  margin-inline-end: 8px;
   font-family: var(--ps-font);
   font-size: 14px;
   /* 22px on 14px, unitless as antd's option rows, so stacked lists and nested description text
@@ -205,12 +207,27 @@
   border-color: var(--ps-line);
 }
 
-.ps-radio--disabled.ps-radio--checked .ps-radio__dot::after {
-  background: var(--ps-line-strong);
+/* Checked stays brand when disabled, as the app's Theme.css kept every checked antd radio, so a
+   read-only form (application, profile, AddNewGarda) still shows its selected value clearly. */
+.ps-radio--disabled.ps-radio--checked .ps-radio__dot,
+.ps-radio--checked .ps-radio__input:disabled ~ .ps-radio__dot {
+  border-color: var(--ps-brand);
+}
+
+.ps-radio--disabled.ps-radio--checked .ps-radio__dot::after,
+.ps-radio--checked .ps-radio__input:disabled ~ .ps-radio__dot::after {
+  background: var(--ps-brand);
 }
 
 .ps-radio__label {
   min-width: 0;
+  padding-inline-end: 8px;
+}
+
+/* antd: the last option in its parent has no trailing margin (screen rules with more classes still
+   win, as they did over antd's). */
+.ps-radio:last-child {
+  margin-inline-end: 0;
 }
 
 /* ---------- segmented (Radio.Group optionType="button", Radio.Button) ---------- */
