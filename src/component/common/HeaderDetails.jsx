@@ -2473,8 +2473,9 @@ function HeaderDetails({
       </MyDrawer>
       <MyDrawer
         isPagination={false}
-        // Medium (640): the batch details form was cramped at the 480 that 33% maps to (owner, 2026-12-14).
-        width={640}
+        // Owner, 2026-12-14: payment batch details form Medium (640), it was cramped at the 480 that 33%
+        // maps to; reminder and cancellation batches (three fields, one per row) stay Small (480).
+        width={nav === "/RemindersSummary" || nav === "/Cancallation" ? 480 : 640}
         title={`${
           nav === "/RemindersSummary"
             ? "Create Reminder Batch"

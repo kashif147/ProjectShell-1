@@ -124,7 +124,8 @@ const WriteOffDrawer = ({
             title="Write-off Entry Drawer"
             open={open}
             onClose={handleDrawerClose}
-            width={700}
+            // Small (480), owner 2026-12-14: a single column of fields.
+            width={480}
             isPagination={false}
             add={handleSubmit}
             isLoading={submitLoading}
