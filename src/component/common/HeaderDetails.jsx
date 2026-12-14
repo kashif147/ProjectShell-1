@@ -13,9 +13,9 @@ import {
   TimePicker,
   Radio,
   Select,
-  Drawer,
   Switch,
 } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import { dialog } from "../../ui/dialogs";
 import { Modal } from "../../ui/modal";
@@ -2887,6 +2887,7 @@ function HeaderDetails({
           width={480}
           open={editFieldsDrawerOpen}
           onClose={() => setEditFieldsDrawerOpen(false)}
+          // Small: single-column bulk edit form (unchanged).
           className="create-case-drawer edit-cases-drawer"
           footer={
             <div className="case-drawer-header-actions">
