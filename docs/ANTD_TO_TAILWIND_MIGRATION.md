@@ -263,7 +263,7 @@ Approved mapping (`drawerWidth` in `src/ui/drawer.jsx`): ≤ 560 → 480, ≤ 76
 | `component/claim/CreateClaim.jsx:908` | Garda Legal Aid Scheme | 800px | 880 | wider |
 | `component/common/HeaderDetails.jsx:2189` | - | 600 | 640 | wider |
 | `component/common/HeaderDetails.jsx:2375` | Add New Events | default 900 | 880 | 20px narrower (default 900) |
-| `component/common/HeaderDetails.jsx:2474` | - | 33% | 480 | DEV (Reminders → Create): fits at 480 (was 634 on a 1920 screen) |
+| `component/common/HeaderDetails.jsx:2474` | Create batch (batch details form) | 33% | ~~480~~ **640** | DEV (Reminders → Create): fits at 480 (was 634 on a 1920 screen). Owner 2026-12-14: the form is too small at 480; set to Medium 640 |
 | `component/common/HeaderDetails.jsx:2597` | Create Direct Debit Run | 33% | 480 | DEV (Direct Debit → Create): fits at 480 (was 634 on a 1920 screen): run fields, two date pickers side by side, creditor table |
 | `component/common/HeaderDetails.jsx:2669` | Direct Debit Authorization | 40% | 640 | Never opened (no code sets it open); 640 kept by the mapping |
 | `component/common/HeaderDetails.jsx:3130` | Refund Entry Drawer | 500 | 480 | Same refund form as `RefundDrawer`, fits at 480 |
