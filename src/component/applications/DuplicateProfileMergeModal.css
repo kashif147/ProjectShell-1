@@ -2,6 +2,12 @@
   padding: 16px 24px !important;
 }
 
+/* Kit Drawer (2f-5): Merge Profile. The antd rule above stays for the attendee compare drawer
+   (same class), which moves with its parent in the events group. */
+[data-ps-drawer] .duplicate-profile-merge-drawer .ps-drawer__body {
+  padding: 16px 24px;
+}
+
 .duplicate-profile-merge-drawer .duplicate-merge-confirm-btn.ant-btn-primary {
   background: var(--app-brand-primary);
   border-color: var(--app-brand-primary);

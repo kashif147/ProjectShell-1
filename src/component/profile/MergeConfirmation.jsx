@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Drawer, Checkbox, Button, Row, Col } from 'antd';
+import { Checkbox, Button, Row, Col } from 'antd';
+import { Drawer } from '../../ui/drawer';
 import { CheckCircleOutlined, WarningOutlined } from '@ant-design/icons';
 import '../../styles/MyDrawer.css';
 import '../../styles/MergeConfirmation.css';
@@ -21,29 +22,27 @@ const MergeConfirmation = ({ open, onClose, onConfirm, primaryMember, secondaryM
 
     return (
         <Drawer
-            title={
-                <div>
-                    <h2 className="merge-drawer-title">
-                        Confirm Member Record Merge
-                    </h2>
-                    <p className="merge-drawer-subtitle">
-                        This action is permanent and will be logged for auditing purposes.
-                    </p>
-                </div>
-            }
+            title="Confirm Member Record Merge"
+            subtitle="This action is permanent and will be logged for auditing purposes."
             open={open}
             onClose={handleCancel}
-            width={900}
+            // Medium (640): two short record summaries, an impact list and a confirmation (2f-5).
+            width={640}
             styles={{ body: { padding: '24px' } }}
-            extra={
-                <Button
-                    type="primary"
-                    className="butn primary-btn"
-                    onClick={handleConfirm}
-                    disabled={!confirmed}
-                >
-                    Confirm merge
-                </Button>
+            footer={
+                <>
+                    <Button className="butn secoundry-btn" onClick={handleCancel}>
+                        Cancel
+                    </Button>
+                    <Button
+                        type="primary"
+                        className="butn primary-btn"
+                        onClick={handleConfirm}
+                        disabled={!confirmed}
+                    >
+                        Confirm merge
+                    </Button>
+                </>
             }
         >
             <div className="merge-confirmation-content pe-4 ps-4">

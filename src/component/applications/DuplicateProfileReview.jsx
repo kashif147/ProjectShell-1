@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Alert,
   Button,
-  Drawer,
   Space,
   Spin,
   Tag,
   Typography,
 } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";

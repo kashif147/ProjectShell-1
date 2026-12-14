@@ -1,5 +1,6 @@
-.duplicate-profile-review-drawer .ant-drawer-body {
-  padding: 0 !important;
+/* Kit Drawer (2f-5): both users of this class (application and profile duplicate review) are on it. */
+[data-ps-drawer] .duplicate-profile-review-drawer .ps-drawer__body {
+  padding: 0;
   overflow-x: hidden;
 }
 

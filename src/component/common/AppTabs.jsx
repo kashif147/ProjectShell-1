@@ -20,7 +20,8 @@ import {
 import { getApplicationById } from "../../features/ApplicationDetailsSlice";
 import { buildApplicationMgtSearch } from "../../utils/applicationMgtRoute";
 import { getProfileApplications } from "../../features/profiles/profileApplicationsSlice";
-import { Tabs, Spin, Drawer, Button } from "antd";
+import { Tabs, Spin, Button } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { Dropdown } from "../../ui/dropdown";
 import axios from "axios";
 import { MoreOutlined } from "@ant-design/icons";
@@ -1514,7 +1515,8 @@ function AppTabs({
         title="Member Applications"
         open={isApplicationDrawerOpen}
         onClose={() => setIsApplicationDrawerOpen(false)}
-        width={1000}
+        // Large (880): an embedded six-column table (2f-5).
+        width={880}
         styles={{ body: { padding: "20px" } }}
       >
         <MyTable
