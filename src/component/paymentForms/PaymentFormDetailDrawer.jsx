@@ -1075,7 +1075,7 @@ export default function PaymentFormDetailDrawer({
                 onClear={handleMemberClear}
                 showStatus={false}
                 getPopupContainer={(trigger) =>
-                  trigger.closest(".ant-drawer-body") || document.body
+                  trigger.closest(".ant-drawer-body, .ps-drawer__body") || document.body
                 }
               />
             </div>
@@ -1090,7 +1090,7 @@ export default function PaymentFormDetailDrawer({
                 disabled
                 style={{ width: "100%" }}
                 getPopupContainer={(trigger) =>
-                  trigger.closest(".ant-drawer-body") || document.body
+                  trigger.closest(".ant-drawer-body, .ps-drawer__body") || document.body
                 }
               />
             </div>
