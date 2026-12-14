@@ -1,5 +1,5 @@
 import React from "react";
-import { Drawer } from "antd";
+import { Drawer } from "../../ui/drawer";
 import TenantDepartmentContactsPanel from "./TenantDepartmentContactsPanel";
 import "../../styles/TenantManagement.css";
 
@@ -20,17 +20,10 @@ const TenantDepartmentContactsDrawer = ({
   return (
     <Drawer
       className="tenant-form-drawer tenant-department-contacts-list-drawer"
-      title={
-        <div className="tenant-department-contacts-drawer-title">
-          <span className="tenant-department-contacts-drawer-eyebrow">
-            Department contacts
-          </span>
-          <span className="tenant-department-contacts-drawer-heading">
-            {departmentLabel}
-          </span>
-        </div>
-      }
-      width={920}
+      title="Department contacts"
+      subtitle={departmentLabel}
+      // Wider exception: the contacts table needs ~1000px (it scrolled sideways at 920 and 880 on DEV).
+      width={1000}
       zIndex={1100}
       open={open}
       onClose={onClose}

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  Drawer,
   Button,
   Space,
   Row,
@@ -10,6 +9,7 @@ import {
   Divider,
   Switch,
 } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import {
   isBankSectionComplete,
@@ -364,10 +364,11 @@ const TenantForm = ({ tenant, onClose, initialTab = "details", readOnly = false 
     <Drawer
       className="tenant-form-drawer"
       title={readOnly ? "View Tenant" : tenant ? "Edit Tenant" : "Add New Tenant"}
+      // Wider exception: tabbed multi-column organisation form with embedded tables.
       width={1000}
       open={true}
       onClose={onClose}
-      extra={
+      footer={
         <Space>
           <Button onClick={onClose} className="butn secoundry-btn">
             {readOnly ? "Close" : "Cancel"}
