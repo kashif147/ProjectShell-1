@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    Drawer,
     Button,
     Row,
     Col,
@@ -10,6 +9,7 @@ import {
     Space,
     Input,
 } from 'antd';
+import { Drawer } from '../../ui/drawer';
 import { Tooltip } from '../../ui/tooltip';
 import { PopConfirm } from '../../ui/popconfirm';
 import { message } from "../../ui/feedback";
@@ -1195,16 +1195,23 @@ const CreateAttendeeDrawerInner = ({ open, onClose, eventId, registration, onApp
     return (
         <>
         <Drawer
-            title={
-                <span style={{ fontSize: '18px', fontWeight: 900 }}>
-                    {viewMode ? 'Attendee' : 'Attendee Details'}
-                </span>
-            }
+            title={viewMode ? 'Attendee' : 'Attendee Details'}
             placement="right"
             onClose={onClose}
             open={open}
-            width={900}
-            extra={headerExtra}
+            // Large (880): a two-column form with payment details (2f-6).
+            width={880}
+            footer={
+                <>
+                    {/* Closes the drawer, as × does. Not while editing: that has its own Cancel (the edit). */}
+                    {!(viewMode && editMode) && (
+                        <Button className="butn secoundry-btn" onClick={onClose}>
+                            Cancel
+                        </Button>
+                    )}
+                    {headerExtra}
+                </>
+            }
             className="create-attendee-drawer"
         >
             <div className="create-attendee-container drwer-bg-clr">

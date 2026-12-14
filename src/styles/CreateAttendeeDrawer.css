@@ -1,4 +1,5 @@
-.create-attendee-drawer .ant-drawer-body {
+/* Kit Drawer (2f-6). */
+[data-ps-drawer] .create-attendee-drawer .ps-drawer__body {
     padding: 0;
     overflow-x: hidden;
 }
@@ -144,9 +145,6 @@
     z-index: 1;
 }
 
-.create-attendee-drawer .ant-drawer-header {
-    padding: 16px 24px;
-}
 
 .confirm-payment-btn {
     background-color: #2563eb;

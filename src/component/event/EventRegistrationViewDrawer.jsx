@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Drawer, Descriptions, Tag, Table, Spin, Checkbox, Button } from "antd";
+import { Descriptions, Tag, Table, Spin, Checkbox, Button } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import { fetchEventById, approveRegistration, cancelRegistration } from "../../services/eventsApi";
@@ -160,7 +161,8 @@ const EventRegistrationViewDrawer = ({ open, onClose, registration, onApproved }
       placement="right"
       open={open}
       onClose={onClose}
-      width={640}
+      // Large: two-column attendee/event/payment details + price table (640 wrapped dates and emails on DEV).
+      width={880}
       styles={{ body: { padding: "20px 28px" } }}
     >
       <Descriptions title="Attendee" column={2} size="small" bordered>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Checkbox, Drawer, Spin, Tag, Typography } from 'antd';
+import { Button, Checkbox, Spin, Tag, Typography } from 'antd';
+import { Drawer } from '../../ui/drawer';
 import { message } from "../../ui/feedback";
 import { MergeCellsOutlined } from '@ant-design/icons';
 import axios from 'axios';
@@ -139,16 +140,21 @@ const AttendeeDuplicateCompareDrawer = ({
       width="min(96vw, 1000px)"
       zIndex={1100}
       destroyOnClose
-      extra={
-        <Button
-          type="primary"
-          className="butn primary-btn duplicate-merge-confirm-btn"
-          icon={<MergeCellsOutlined />}
-          disabled={loading || !profile}
-          onClick={handleUseSelected}
-        >
-          Use Selected Details
-        </Button>
+      footer={
+        <>
+          <Button className="butn secoundry-btn" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="primary"
+            className="butn primary-btn duplicate-merge-confirm-btn"
+            icon={<MergeCellsOutlined />}
+            disabled={loading || !profile}
+            onClick={handleUseSelected}
+          >
+            Use Selected Details
+          </Button>
+        </>
       }
     >
       <Spin spinning={loading}>
