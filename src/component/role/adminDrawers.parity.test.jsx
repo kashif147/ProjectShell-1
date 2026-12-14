@@ -20,6 +20,12 @@ import MyAlert from "../common/MyAlert";
 import { assignRolesToUser } from "../../features/UserSlice";
 
 jest.mock("antd/es/checkbox/Checkbox", () => require("antd/lib/checkbox/Checkbox"));
+// Phase 3b-3a: UserRoleAssignment's Checkbox, antd (CHOICE_IMPL=antd) or the kit (default).
+jest.mock("../../ui/checkbox", () =>
+  process.env.CHOICE_IMPL === "antd"
+    ? { Checkbox: require("antd").Checkbox }
+    : jest.requireActual("../../ui/checkbox"),
+);
 jest.mock("../../ui/drawer", () =>
   process.env.DRAWER_IMPL === "antd" ? { Drawer: require("antd").Drawer } : jest.requireActual("../../ui/drawer"),
 );

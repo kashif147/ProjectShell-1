@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Checkbox, Badge, Space, Select, Divider, Button, Alert } from "antd";
+import { Badge, Space, Select, Divider, Button, Alert } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Dropdown } from "../../ui/dropdown";
 import { DownOutlined } from "@ant-design/icons";
 

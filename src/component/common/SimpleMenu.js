@@ -3,9 +3,9 @@ import {
   Input,
   Row,
   Col,
-  Checkbox,
   Button,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Dropdown } from "../../ui/dropdown";
 import { Menu } from "../../ui/menu";
 import { SearchOutlined } from "@ant-design/icons";

@@ -738,3 +738,57 @@ describe(`application / membership / AddNewGarda form shapes (${IMPL})`, () => {
     expect(wrapper.style.color).toBe("rgb(33, 37, 41)");
   });
 });
+
+describe(`menu and list checkbox shapes (${IMPL})`, () => {
+  test("onMouseDown goes to the input; its stopPropagation keeps a parent mousedown from firing (column chooser)", () => {
+    const parent = jest.fn();
+    const onChange = jest.fn();
+    render(
+      <div onMouseDown={parent}>
+        <Checkbox checked onChange={onChange} onMouseDown={(e) => e.stopPropagation()}>
+          Email
+        </Checkbox>
+      </div>,
+    );
+    fireEvent.mouseDown(box("Email"));
+    expect(parent).not.toHaveBeenCalled();
+    fireEvent.click(box("Email"));
+    expect(onChange.mock.calls[0][0].target.checked).toBe(false);
+  });
+
+  test("select-all: checked / indeterminate from the children, onChange(e.target.checked) toggles all", () => {
+    function Roles() {
+      const ids = ["a", "b", "c"];
+      const [sel, setSel] = React.useState(["b"]);
+      const all = sel.length === ids.length;
+      const some = sel.length > 0 && !all;
+      return (
+        <>
+          <Checkbox checked={all} indeterminate={some} onChange={(e) => setSel(e.target.checked ? ids : [])}>
+            All
+          </Checkbox>
+          {ids.map((id) => (
+            <Checkbox
+              key={id}
+              checked={sel.includes(id)}
+              onChange={(e) => setSel((s) => (e.target.checked ? [...s, id] : s.filter((x) => x !== id)))}
+            >
+              {id}
+            </Checkbox>
+          ))}
+        </>
+      );
+    }
+    render(<Roles />);
+    expect(box("All").indeterminate).toBe(true);
+    expect(box("All").checked).toBe(false);
+    fireEvent.click(box("All"));
+    expect(["a", "b", "c"].map((id) => box(id).checked)).toEqual([true, true, true]);
+    expect(box("All").indeterminate).toBe(false);
+    expect(box("All").checked).toBe(true);
+    fireEvent.click(box("b"));
+    expect(box("All").indeterminate).toBe(true);
+    fireEvent.click(box("All"));
+    expect(["a", "b", "c"].map((id) => box(id).checked)).toEqual([true, true, true]);
+  });
+});

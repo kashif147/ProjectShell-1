@@ -4,10 +4,10 @@ import {
   Input,
   Row,
   Col,
-  Checkbox,
   Button,
   Divider,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Dropdown } from "../../ui/dropdown";
 import { Menu } from "../../ui/menu";
 import { message } from "../../ui/feedback";
