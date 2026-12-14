@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
 import {
-  Drawer,
   Form,
   Input,
   Select,
@@ -11,6 +10,7 @@ import {
   Typography,
   Divider,
 } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -177,10 +177,10 @@ export default function CampaignDrawer({
       destroyOnClose={false}
       className="campaign-drawer"
       rootClassName="campaign-drawer-root"
-      extra={
-        <Space>
+      footer={
+        <>
           <Button className="butn secoundry-btn" onClick={() => onClose?.(false)}>
-            Close
+            Cancel
           </Button>
           <Button
             className="butn primary-btn"
@@ -189,7 +189,7 @@ export default function CampaignDrawer({
           >
             Create campaign
           </Button>
-        </Space>
+        </>
       }
     >
       <div className="drawer-main-cntainer campaign-drawer-body">

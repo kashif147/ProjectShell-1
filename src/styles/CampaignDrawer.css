@@ -1,8 +1,5 @@
-.campaign-drawer-root .ant-drawer-header {
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.campaign-drawer-root .ant-drawer-body {
+/* Kit Drawer (2f-6): the kit header has its own hairline. */
+[data-ps-drawer] .campaign-drawer .ps-drawer__body {
   padding: 0;
   background: var(--theme-page-bg);
 }

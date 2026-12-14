@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Drawer, Descriptions, Tag, Table, Spin, Checkbox, Button } from "antd";
+import { Descriptions, Tag, Table, Spin, Checkbox, Button } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
 import { fetchEventById, approveRegistration, cancelRegistration } from "../../services/eventsApi";
