@@ -599,7 +599,6 @@ const PricingDrawer = ({ open, onClose, product, productType, onSubmit }) => {
           <Switch
             checked={formData.status === "Active"}
             // className="butn"
-            style={{ backgroundColor: 'var(--app-brand-primary)' }}
             onChange={(checked) => handleChange("status", checked ? "Active" : "Inactive")}
             checkedChildren="Active"
             unCheckedChildren="Inactive"

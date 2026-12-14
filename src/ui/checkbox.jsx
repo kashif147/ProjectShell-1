@@ -18,7 +18,11 @@
  *   group's onChange gets the new value list, ordered as the options.
  */
 import React from "react";
+import { ConfigProvider } from "antd";
 import "./styles/choice.css";
+
+// antd's disabled context (Form `disabled`, ConfigProvider `componentDisabled`) still disables these,
+// as it did antd's own controls; read through the public hook so the app and Jest see the same copy.
 
 const cx = (...a) => a.filter(Boolean).join(" ");
 
@@ -56,7 +60,9 @@ const CheckboxBase = React.forwardRef(function Checkbox(props, ref) {
   const isControlled = Object.prototype.hasOwnProperty.call(props, "checked");
   const [inner, setInner] = React.useState(Boolean(defaultChecked));
 
-  const disabled = Boolean((inGroup && group.disabled) || disabledProp);
+  const { componentDisabled } = ConfigProvider.useConfig();
+  // antd: (group disabled || own disabled) ?? context, so an explicit disabled={false} wins.
+  const disabled = Boolean(((inGroup && group.disabled) || disabledProp) ?? componentDisabled);
   // useMergedState: an explicit `checked={undefined}` shows defaultChecked and never updates it.
   let checked = isControlled && checkedProp !== undefined ? checkedProp : inner;
   if (inGroup) checked = group.value.includes(rest.value);

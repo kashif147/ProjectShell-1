@@ -431,7 +431,6 @@ const ProductForm = ({ product, productType, onClose, onSubmit, hidePricing }) =
         <div className="switch-container">
           <Switch
             checked={formData.status === "Active"} // convert string → boolean
-            style={{ backgroundColor: 'var(--app-brand-primary)' }}
             onChange={(checked) =>
               handleInputChange("status", checked ? "Active" : "Inactive")
 

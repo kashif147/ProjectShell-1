@@ -77,12 +77,14 @@
   border-color: var(--ps-danger);
 }
 
-.ps-check--disabled {
+.ps-check--disabled,
+.ps-check:has(.ps-check__input:disabled) {
   color: var(--ps-text-3);
   cursor: not-allowed;
 }
 
-.ps-check--disabled .ps-check__box {
+.ps-check--disabled .ps-check__box,
+.ps-check__input:disabled + .ps-check__box {
   background: var(--ps-surface-3);
   border-color: var(--ps-line);
 }
@@ -184,12 +186,14 @@
   border-color: var(--ps-danger);
 }
 
-.ps-radio--disabled {
+.ps-radio--disabled,
+.ps-radio:has(.ps-radio__input:disabled) {
   color: var(--ps-text-3);
   cursor: not-allowed;
 }
 
-.ps-radio--disabled .ps-radio__dot {
+.ps-radio--disabled .ps-radio__dot,
+.ps-radio__input:disabled ~ .ps-radio__dot {
   background: var(--ps-surface-3);
   border-color: var(--ps-line);
 }
@@ -342,7 +346,8 @@
   left: calc(100% - 19px);
 }
 
-.ps-switch--disabled {
+.ps-switch--disabled,
+.ps-switch:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }

@@ -16,7 +16,11 @@
  * - className / style on the wrapper; other props (id, onClick, aria-*, title...) on the input.
  */
 import React from "react";
+import { ConfigProvider } from "antd";
 import "./styles/choice.css";
+
+// antd's disabled context (Form `disabled`, ConfigProvider `componentDisabled`) still disables these,
+// as it did antd's own controls; read through the public hook so the app and Jest see the same copy.
 
 const cx = (...a) => a.filter(Boolean).join(" ");
 
@@ -54,7 +58,9 @@ const InternalRadio = React.forwardRef(function Radio(props, ref) {
   const isControlled = Object.prototype.hasOwnProperty.call(props, "checked");
   const [inner, setInner] = React.useState(Boolean(defaultChecked));
 
-  const disabled = Boolean((group && group.disabled) || disabledProp);
+  const { componentDisabled } = ConfigProvider.useConfig();
+  // antd: own disabled ?? group disabled ?? context.
+  const disabled = Boolean(disabledProp ?? (group ? group.disabled : undefined) ?? componentDisabled);
   const checked = Boolean(
     group ? group.value === rest.value : isControlled && checkedProp !== undefined ? checkedProp : inner,
   );

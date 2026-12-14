@@ -442,3 +442,52 @@ describe(`Form.Item valuePropName="checked" (${IMPL})`, () => {
     expect(onFinish).toHaveBeenCalledWith({ sendImmediately: true, isActive: false });
   });
 });
+
+describe(`disabled context: Form disabled / ConfigProvider componentDisabled (${IMPL})`, () => {
+  test("Form disabled disables Checkbox, Radio and Switch inside it", () => {
+    const onChange = jest.fn();
+    render(
+      <Form disabled>
+        <Checkbox checked={false} onChange={onChange}>
+          Agree
+        </Checkbox>
+        <Radio.Group value="a" onChange={onChange} options={["a", "b"]} />
+        <Switch checked={false} aria-label="Notify" onChange={onChange} />
+      </Form>,
+    );
+    expect(box("Agree")).toBeDisabled();
+    expect(radio("b")).toBeDisabled();
+    expect(sw("Notify")).toBeDisabled();
+    fireEvent.click(box("Agree"));
+    fireEvent.click(radio("b"));
+    fireEvent.click(sw("Notify"));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("ConfigProvider componentDisabled disables them; an explicit disabled={false} wins", () => {
+    render(
+      <antd.ConfigProvider componentDisabled>
+        <Checkbox checked={false} onChange={() => {}}>
+          Ctx box
+        </Checkbox>
+        <Checkbox checked={false} disabled={false} onChange={() => {}}>
+          Own box
+        </Checkbox>
+        <Radio value="r" checked={false}>
+          Ctx radio
+        </Radio>
+        <Radio value="s" checked={false} disabled={false}>
+          Own radio
+        </Radio>
+        <Switch checked={false} aria-label="Ctx switch" />
+        <Switch checked={false} disabled={false} aria-label="Own switch" />
+      </antd.ConfigProvider>,
+    );
+    expect(box("Ctx box")).toBeDisabled();
+    expect(box("Own box")).not.toBeDisabled();
+    expect(radio("Ctx radio")).toBeDisabled();
+    expect(radio("Own radio")).not.toBeDisabled();
+    expect(sw("Ctx switch")).toBeDisabled();
+    expect(sw("Own switch")).not.toBeDisabled();
+  });
+});
