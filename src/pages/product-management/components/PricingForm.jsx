@@ -6,10 +6,10 @@ import {
   Space,
   Divider,
   Table,
-  Switch,
   Tag,
   Alert,
 } from "antd";
+import { Switch } from "../../../ui/switch";
 import { Drawer } from "../../../ui/drawer";
 import { Tooltip } from "../../../ui/tooltip";
 import { dialog } from "../../../ui/dialogs";

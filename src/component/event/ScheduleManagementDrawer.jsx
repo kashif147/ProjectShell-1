@@ -1,14 +1,14 @@
 import React from 'react';
 import dayjs from 'dayjs';
 import {
-    Button,
-    Row,
-    Col,
-    Switch,
-    TimePicker,
-    Input,
-    Checkbox,
+  Button,
+  Row,
+  Col,
+  TimePicker,
+  Input,
+  Checkbox,
 } from 'antd';
+import { Switch } from '../../ui/switch';
 import { dialog } from "../../ui/dialogs";
 import { EnvironmentOutlined, PlusOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons';
 import MyDrawer from '../common/MyDrawer';

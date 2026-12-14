@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Collapse, Switch } from "antd";
+import { Collapse } from "antd";
+import { Switch } from "../../ui/switch";
 import {
   applyPeriodToCategoryColumns,
   buildCategoryFooterTotals,

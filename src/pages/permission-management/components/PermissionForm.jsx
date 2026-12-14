@@ -4,10 +4,10 @@ import {
   Input,
   Select,
   InputNumber,
-  Switch,
   Button,
   Space,
 } from "antd";
+import { Switch } from "../../../ui/switch";
 import { Drawer } from "../../../ui/drawer";
 import { message } from "../../../ui/feedback";
 import { useAuthorization } from "../../../context/AuthorizationContext";

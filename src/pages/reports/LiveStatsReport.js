@@ -7,8 +7,8 @@ import {
   Select,
   Table,
   Space,
-  Switch,
 } from "antd";
+import { Switch } from "../../ui/switch";
 import { message } from "../../ui/feedback";
 import { ReloadOutlined } from "@ant-design/icons";
 import reportService from "../../features/shared/services/reportService";

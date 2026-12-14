@@ -7,11 +7,11 @@ import {
   Col,
   Card,
   Checkbox,
-  Switch,
   TimePicker,
   Input,
   Upload,
 } from "antd";
+import { Switch } from "../../ui/switch";
 import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";

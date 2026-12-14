@@ -1,0 +1,426 @@
+/*
+ * Checkbox, radio, segmented radio and switch (Phase 3b), Refined Enterprise standard.
+ * Plain classes (not Tailwind) so they work outside `.ps-ui`; every colour is a --ps-* token
+ * (tokens.css), so brand fills and focus rings follow the tenant's branding.
+ * Components: src/ui/checkbox.jsx, src/ui/radio.jsx, src/ui/switch.jsx.
+ */
+
+/* ---------- checkbox ---------- */
+.ps-check {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ps-text);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.ps-check__control {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+/* the native input stays the hit area and the accessible control */
+.ps-check__input {
+  position: absolute;
+  inset: -3px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+  z-index: 1;
+}
+
+.ps-check__box {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ps-line-control);
+  border-radius: 4px;
+  background: var(--ps-surface);
+  color: transparent;
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.ps-check:hover .ps-check__input:not(:disabled) + .ps-check__box {
+  border-color: var(--ps-text-2);
+}
+
+.ps-check--checked .ps-check__box,
+.ps-check--indeterminate .ps-check__box,
+.ps-check:hover .ps-check--checked .ps-check__box {
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+  color: var(--ps-brand-fg);
+}
+
+.ps-check__input:focus-visible + .ps-check__box {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: 2px;
+}
+
+.ps-check__input[aria-invalid="true"] + .ps-check__box {
+  border-color: var(--ps-danger);
+}
+
+.ps-check--disabled {
+  color: var(--ps-text-3);
+  cursor: not-allowed;
+}
+
+.ps-check--disabled .ps-check__box {
+  background: var(--ps-surface-3);
+  border-color: var(--ps-line);
+}
+
+.ps-check--disabled.ps-check--checked .ps-check__box,
+.ps-check--disabled.ps-check--indeterminate .ps-check__box {
+  background: var(--ps-line-strong);
+  border-color: var(--ps-line-strong);
+  color: var(--ps-surface);
+}
+
+.ps-check__label {
+  min-width: 0;
+}
+
+.ps-check-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+/* ---------- radio ---------- */
+.ps-radio-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-family: var(--ps-font);
+}
+
+.ps-radio {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ps-text);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.ps-radio__input {
+  position: absolute;
+  top: -2px;
+  left: -3px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+  z-index: 1;
+}
+
+.ps-radio__dot {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1.5px solid var(--ps-line-control);
+  border-radius: 50%;
+  background: var(--ps-surface);
+  transition: border-color 0.1s ease;
+}
+
+.ps-radio__dot::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.ps-radio:hover .ps-radio__input:not(:disabled) ~ .ps-radio__dot {
+  border-color: var(--ps-text-2);
+}
+
+.ps-radio--checked .ps-radio__dot,
+.ps-radio--checked:hover .ps-radio__input:not(:disabled) ~ .ps-radio__dot {
+  border-color: var(--ps-brand);
+}
+
+.ps-radio--checked .ps-radio__dot::after {
+  background: var(--ps-brand);
+}
+
+.ps-radio__input:focus-visible ~ .ps-radio__dot {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: 2px;
+}
+
+.ps-radio__input[aria-invalid="true"] ~ .ps-radio__dot {
+  border-color: var(--ps-danger);
+}
+
+.ps-radio--disabled {
+  color: var(--ps-text-3);
+  cursor: not-allowed;
+}
+
+.ps-radio--disabled .ps-radio__dot {
+  background: var(--ps-surface-3);
+  border-color: var(--ps-line);
+}
+
+.ps-radio--disabled.ps-radio--checked .ps-radio__dot::after {
+  background: var(--ps-line-strong);
+}
+
+.ps-radio__label {
+  min-width: 0;
+}
+
+/* ---------- segmented (Radio.Group optionType="button", Radio.Button) ---------- */
+.ps-seg {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: var(--ps-radius-control);
+  background: var(--ps-surface-3);
+  font-family: var(--ps-font);
+}
+
+.ps-seg--block {
+  display: flex;
+  width: 100%;
+}
+
+.ps-seg--block .ps-seg__item {
+  flex: 1 1 0;
+}
+
+.ps-seg__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: calc(var(--ps-radius-control) - 2px);
+  color: var(--ps-text-2);
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.ps-seg__item:hover:not(.ps-seg__item--disabled):not(.ps-seg__item--checked) {
+  color: var(--ps-text);
+}
+
+.ps-seg__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.ps-seg__item--checked {
+  background: var(--ps-surface);
+  color: var(--ps-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+}
+
+.ps-seg__item--checked.ps-seg__item--solid {
+  background: var(--ps-brand);
+  color: var(--ps-brand-fg);
+}
+
+.ps-seg__item:has(.ps-seg__input:focus-visible) {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: 1px;
+}
+
+.ps-seg__item--small {
+  min-height: 24px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.ps-seg__item--large {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.ps-seg__item--disabled {
+  color: var(--ps-text-3);
+  cursor: not-allowed;
+}
+
+/* ---------- switch ---------- */
+.ps-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  min-width: 40px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--ps-line-control);
+  border-radius: 999px;
+  background: var(--ps-surface-3);
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ps-switch:hover:not(:disabled) {
+  border-color: var(--ps-text-2);
+}
+
+.ps-switch--checked,
+.ps-switch--checked:hover:not(:disabled) {
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+}
+
+.ps-switch:focus-visible {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: 2px;
+}
+
+.ps-switch__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--ps-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.25);
+  transition: left 0.15s ease;
+}
+
+.ps-switch--checked .ps-switch__knob {
+  left: calc(100% - 19px);
+}
+
+.ps-switch--disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ps-switch--loading {
+  opacity: 0.75;
+}
+
+.ps-switch__spinner {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--ps-line-control);
+  border-top-color: var(--ps-brand);
+  border-radius: 50%;
+  animation: ps-switch-spin 0.8s linear infinite;
+}
+
+@keyframes ps-switch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* checkedChildren / unCheckedChildren: the track grows to fit the text */
+.ps-switch--text {
+  width: auto;
+  padding: 0 8px 0 24px;
+}
+
+.ps-switch--text.ps-switch--checked {
+  padding: 0 24px 0 8px;
+}
+
+.ps-switch__text {
+  font-family: var(--ps-font);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--ps-text-2);
+  white-space: nowrap;
+}
+
+.ps-switch--checked .ps-switch__text {
+  color: var(--ps-brand-fg);
+}
+
+.ps-switch--small {
+  width: 28px;
+  min-width: 28px;
+  height: 16px;
+}
+
+.ps-switch--small .ps-switch__knob {
+  top: 1.5px;
+  left: 1.5px;
+  width: 10px;
+  height: 10px;
+}
+
+.ps-switch--small.ps-switch--checked .ps-switch__knob {
+  left: calc(100% - 11.5px);
+}
+
+.ps-switch--small .ps-switch__spinner {
+  width: 7px;
+  height: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-check__box,
+  .ps-radio__dot,
+  .ps-seg__item,
+  .ps-switch,
+  .ps-switch__knob {
+    transition: none;
+  }
+
+  .ps-switch__spinner {
+    animation-duration: 2.4s;
+  }
+}
