@@ -165,6 +165,7 @@ describe(`tenant and pricing drawers (${ANTD ? "antd" : "kit"} Drawer)`, () => {
     if (!ANTD) expect(screen.getByText("Nursing · NUR")).toBeInTheDocument(); // kit subtitle
     expect(mockContactsPanel.mock.calls.at(-1)[0]).toMatchObject({ tenantId: "t1", departmentId: "d1", departmentName: "Nursing" });
     expect(openCount()).toBe(2);
+    if (!ANTD) expect(panelWith("Department contacts").style.width).toBe("1000px");
     const contacts = panelWith("Department contacts");
     await act(async () => escapeOn(contacts));
     expect(onClose).toHaveBeenCalledTimes(1);

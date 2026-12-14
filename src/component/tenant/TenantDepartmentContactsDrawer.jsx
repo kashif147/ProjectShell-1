@@ -22,8 +22,8 @@ const TenantDepartmentContactsDrawer = ({
       className="tenant-form-drawer tenant-department-contacts-list-drawer"
       title="Department contacts"
       subtitle={departmentLabel}
-      // Large: nested table panel (920 → 880).
-      width={880}
+      // Wider exception: the contacts table needs ~1000px (it scrolled sideways at 920 and 880 on DEV).
+      width={1000}
       zIndex={1100}
       open={open}
       onClose={onClose}
