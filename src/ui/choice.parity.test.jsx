@@ -575,3 +575,166 @@ describe(`Radio call-site shapes (${IMPL})`, () => {
     expect(radio("Master")).toBeChecked();
   });
 });
+
+describe(`group name on the change event (${IMPL})`, () => {
+  test("Radio.Group name reaches e.target.name (forms keyed by name: handleInputChange)", () => {
+    const onChange = jest.fn();
+    render(
+      <Radio.Group name="nursingType" value="RGN" onChange={onChange}>
+        <Radio value="RGN">RGN</Radio>
+        <Radio value="RPN">RPN</Radio>
+      </Radio.Group>,
+    );
+    fireEvent.click(radio("RPN"));
+    expect(onChange.mock.calls[0][0].target.name).toBe("nursingType");
+    expect(onChange.mock.calls[0][0].target.value).toBe("RPN");
+    expect(onChange.mock.calls[0][0].target.checked).toBe(true);
+  });
+
+  test("options group with name: e.target.name and boolean values", () => {
+    const onChange = jest.fn();
+    render(
+      <Radio.Group
+        name="sendGapLetter"
+        value={false}
+        onChange={onChange}
+        options={[
+          { label: "Yes", value: true },
+          { label: "No", value: false },
+        ]}
+      />,
+    );
+    fireEvent.click(radio("Yes"));
+    expect(onChange.mock.calls[0][0].target.name).toBe("sendGapLetter");
+    expect(onChange.mock.calls[0][0].target.value).toBe(true);
+  });
+
+  test("Checkbox inside Checkbox.Group: the group name reaches e.target.name", () => {
+    const onChange = jest.fn();
+    render(
+      <Checkbox.Group name="channels" value={[]}>
+        <Checkbox value="sms" onChange={onChange}>
+          SMS
+        </Checkbox>
+      </Checkbox.Group>,
+    );
+    fireEvent.click(box("SMS"));
+    expect(onChange.mock.calls[0][0].target.name).toBe("channels");
+  });
+});
+
+describe(`application / membership / AddNewGarda form shapes (${IMPL})`, () => {
+  // AddNewGarda: one handleInputChange keyed by e.target.name; the nurse-type group is enabled only
+  // while nursingAdaptationProgramme === true (boolean values).
+  function DependentForm({ onState }) {
+    const [state, setState] = React.useState({ nursingAdaptationProgramme: false, nursingType: "" });
+    const handleInputChange = (e) => {
+      const next = { ...state, [e.target.name]: e.target.value };
+      setState(next);
+      onState(next);
+    };
+    return (
+      <>
+        <Radio.Group
+          name="nursingAdaptationProgramme"
+          value={state.nursingAdaptationProgramme}
+          onChange={handleInputChange}
+        >
+          <Radio value={true}>Yes</Radio>
+          <Radio value={false}>No</Radio>
+        </Radio.Group>
+        <Radio.Group
+          name="nursingType"
+          value={state.nursingType}
+          onChange={handleInputChange}
+          disabled={state.nursingAdaptationProgramme !== true}
+        >
+          <Radio value="generalNursing">General Nursing</Radio>
+          <Radio value="midwife">Midwife</Radio>
+        </Radio.Group>
+      </>
+    );
+  }
+
+  test("dependent group: disabled until the boolean answer is true; state keyed by group name", () => {
+    const onState = jest.fn();
+    render(<DependentForm onState={onState} />);
+    expect(radio("Midwife").disabled).toBe(true);
+    fireEvent.click(radio("Midwife"));
+    expect(onState).not.toHaveBeenCalled();
+    fireEvent.click(radio("Yes"));
+    expect(onState).toHaveBeenLastCalledWith({ nursingAdaptationProgramme: true, nursingType: "" });
+    expect(radio("Midwife").disabled).toBe(false);
+    fireEvent.click(radio("Midwife"));
+    expect(onState).toHaveBeenLastCalledWith({ nursingAdaptationProgramme: true, nursingType: "midwife" });
+    expect(radio("Midwife").checked).toBe(true);
+    fireEvent.click(radio("No"));
+    expect(radio("Midwife").disabled).toBe(true);
+    expect(radio("Midwife").checked).toBe(true);
+  });
+
+  test("read-only (disabled) group still shows its saved value; clicks change nothing", () => {
+    const onChange = jest.fn();
+    render(
+      <Radio.Group value="work" disabled onChange={onChange} options={[
+        { value: "home", label: "Home" },
+        { value: "work", label: "Work" },
+      ]} />,
+    );
+    expect(radio("Work").checked).toBe(true);
+    expect(radio("Work").disabled).toBe(true);
+    fireEvent.click(radio("Home"));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(radio("Work").checked).toBe(true);
+  });
+
+  test("radios nested in a wrapper div keep the group; per-option className and the group className render", () => {
+    function MemberStatus() {
+      const [value, setValue] = React.useState("");
+      return (
+        <Radio.Group
+          name="memberStatus"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="radio-error"
+          style={{ width: "100%" }}
+        >
+          <div className="membership-status-options">
+            {["new", "graduate"].map((v) => (
+              <Radio
+                key={v}
+                value={v}
+                className={`membership-status-option ${value === v ? "membership-status-option--selected" : ""}`}
+              >
+                {v}
+              </Radio>
+            ))}
+          </div>
+        </Radio.Group>
+      );
+    }
+    const { container } = render(<MemberStatus />);
+    expect(container.querySelector(".radio-error")).not.toBeNull();
+    expect(container.querySelector(".radio-error").style.width).toBe("100%");
+    expect(radio("new").checked).toBe(false);
+    expect(radio("graduate").checked).toBe(false);
+    fireEvent.click(radio("graduate"));
+    expect(radio("graduate").checked).toBe(true);
+    expect(radio("graduate").closest(".membership-status-option--selected")).not.toBeNull();
+    expect(radio("new").closest(".membership-status-option--selected")).toBeNull();
+    expect(radio("new").name).toBe(radio("graduate").name);
+  });
+
+  test("a Radio style prop reaches the option wrapper", () => {
+    render(
+      <Radio.Group value="a">
+        <Radio value="a" style={{ whiteSpace: "normal", color: "rgb(33, 37, 41)" }}>
+          General Nursing
+        </Radio>
+      </Radio.Group>,
+    );
+    const wrapper = radio("General Nursing").closest("label");
+    expect(wrapper.style.whiteSpace).toBe("normal");
+    expect(wrapper.style.color).toBe("rgb(33, 37, 41)");
+  });
+});

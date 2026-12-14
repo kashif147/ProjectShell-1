@@ -976,7 +976,8 @@
   padding: 4px !important;
 }
 
-.application-mgt-shell .form-control-band--segmented-wide .ant-radio-group {
+.application-mgt-shell .form-control-band--segmented-wide .ant-radio-group,
+.application-mgt-shell .form-control-band--segmented-wide .ps-radio-group {
   align-items: stretch;
   display: flex;
   flex-wrap: nowrap;
@@ -985,7 +986,8 @@
   width: 100%;
 }
 
-.application-mgt-shell .form-control-band--segmented-wide .ant-radio-wrapper {
+.application-mgt-shell .form-control-band--segmented-wide .ant-radio-wrapper,
+.application-mgt-shell .form-control-band--segmented-wide .ps-radio {
   align-items: center;
   border-radius: 10px;
   color: var(--app-form-ink-soft) !important;
@@ -1004,15 +1006,37 @@
 .application-mgt-shell
   .form-control-band--segmented-wide
   .ant-radio-wrapper
-  .ant-radio {
+  .ant-radio,
+.application-mgt-shell
+  .form-control-band--segmented-wide
+  .ps-radio
+  .ps-radio__dot {
   display: none;
 }
 
 .application-mgt-shell
   .form-control-band--segmented-wide
-  .ant-radio-wrapper:has(.ant-radio-checked) {
+  .ant-radio-wrapper:has(.ant-radio-checked),
+.application-mgt-shell
+  .form-control-band--segmented-wide
+  .ps-radio--checked {
   background: var(--app-form-amber-tint);
   color: var(--app-form-amber-deep) !important;
+}
+
+/* Kit radio (3b-2b): with the dot hidden, the label's end padding would push the text 4px left of
+   centre (antd padded both sides). */
+.application-mgt-shell .form-control-band--segmented-wide .ps-radio__label {
+  padding-inline-end: 0;
+}
+
+/* Kit radio (3b-2b): the band hides the dot, which carries the kit's focus ring, so the option
+   itself shows it. (antd's band hid its input as well, so these options took no keyboard focus.) */
+.application-mgt-shell
+  .form-control-band--segmented-wide
+  .ps-radio:has(.ps-radio__input:focus-visible) {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: -2px;
 }
 
 .application-mgt-shell .address-search-field {
@@ -1121,14 +1145,16 @@
   width: 18px !important;
 }
 
-.application-mgt-shell .form-control-band .ant-radio-group {
+.application-mgt-shell .form-control-band .ant-radio-group,
+.application-mgt-shell .form-control-band .ps-radio-group {
   align-items: center;
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
 }
 
-.application-mgt-shell .form-control-band .ant-radio-wrapper {
+.application-mgt-shell .form-control-band .ant-radio-wrapper,
+.application-mgt-shell .form-control-band .ps-radio {
   align-items: center;
   border-radius: 8px;
   color: var(--app-form-ink-soft) !important;
@@ -1145,7 +1171,10 @@
 
 .application-mgt-shell
   .form-control-band
-  .ant-radio-wrapper:has(.ant-radio-checked) {
+  .ant-radio-wrapper:has(.ant-radio-checked),
+.application-mgt-shell
+  .form-control-band
+  .ps-radio--checked {
   background: var(--app-form-amber-tint);
   color: var(--app-form-amber-deep) !important;
 }
@@ -1286,17 +1315,20 @@
   margin-bottom: 6px !important;
 }
 
-.application-mgt-shell .notice-box .ant-radio-group {
+.application-mgt-shell .notice-box .ant-radio-group,
+.application-mgt-shell .notice-box .ps-radio-group {
   width: 100%;
 }
 
-.application-mgt-shell .notice-box .ant-radio-group > div {
+.application-mgt-shell .notice-box .ant-radio-group > div,
+.application-mgt-shell .notice-box .ps-radio-group > div {
   display: grid !important;
   gap: 12px !important;
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-.application-mgt-shell .notice-box .ant-radio-wrapper {
+.application-mgt-shell .notice-box .ant-radio-wrapper,
+.application-mgt-shell .notice-box .ps-radio {
   align-items: center;
   background: #fbfdfd;
   border: 1.5px solid var(--app-form-border);
@@ -1315,12 +1347,14 @@
   width: 100% !important;
 }
 
-.application-mgt-shell .notice-box .ant-radio-wrapper:hover {
+.application-mgt-shell .notice-box .ant-radio-wrapper:hover,
+.application-mgt-shell .notice-box .ps-radio:hover {
   border-color: var(--app-form-amber);
 }
 
 .application-mgt-shell .notice-box .ant-radio-wrapper-checked,
-.application-mgt-shell .notice-box .ant-radio-wrapper:has(.ant-radio-checked) {
+.application-mgt-shell .notice-box .ant-radio-wrapper:has(.ant-radio-checked),
+.application-mgt-shell .notice-box .ps-radio--checked {
   background: var(--app-form-amber-tint);
   border-color: var(--app-form-amber);
   box-shadow: 0 0 0 1px var(--app-form-amber);
@@ -1330,6 +1364,10 @@
 .application-mgt-shell
   .notice-box
   .ant-radio-group
+  > .membership-status-options,
+.application-mgt-shell
+  .notice-box
+  .ps-radio-group
   > .membership-status-options {
   align-items: stretch !important;
   display: flex !important;
@@ -1343,7 +1381,8 @@
  * then shares the leftover row space equally, so padding around every label
  * stays balanced regardless of how long the text is.
  */
-.application-mgt-shell .membership-status-options .ant-radio-wrapper {
+.application-mgt-shell .membership-status-options .ant-radio-wrapper,
+.application-mgt-shell .membership-status-options .ps-radio {
   align-items: center;
   display: flex;
   flex: 1 1 auto;
@@ -1356,7 +1395,17 @@
   width: auto !important;
 }
 
-.application-mgt-shell .membership-status-field .ant-radio-inner {
+/* Kit radio (3b-2b): the nurse-type and member-status cards were sized against antd's theme font
+   (App.js ConfigProvider); the six nurse-type cards fit one row with ~11px to spare, so a wider face
+   wraps the last card and the cards (height: 100%) overlap the next line. Keep the antd text face here. */
+.application-mgt-shell .membership-status-options .ps-radio {
+  font-family: "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.application-mgt-shell .membership-status-field .ant-radio-inner,
+.application-mgt-shell .membership-status-field .ps-radio__dot,
+/* antd's hover border was zero-specificity and lost to this rule; the kit's is not */
+.application-mgt-shell .membership-status-field .ps-radio:hover .ps-radio__dot {
   border-color: var(--app-form-border);
 }
 
@@ -1373,17 +1422,22 @@
 }
 
 .application-mgt-shell .membership-status-field .ant-radio-checked .ant-radio-inner,
-.application-mgt-shell .membership-status-option--selected .ant-radio-inner {
+.application-mgt-shell .membership-status-option--selected .ant-radio-inner,
+.application-mgt-shell .membership-status-field .ps-radio--checked .ps-radio__dot,
+.application-mgt-shell .membership-status-option--selected .ps-radio__dot {
   background-color: var(--app-form-amber) !important;
   border-color: var(--app-form-amber) !important;
 }
 
 .application-mgt-shell .membership-status-field .ant-radio-checked .ant-radio-inner::after,
-.application-mgt-shell .membership-status-option--selected .ant-radio-inner::after {
+.application-mgt-shell .membership-status-option--selected .ant-radio-inner::after,
+.application-mgt-shell .membership-status-field .ps-radio--checked .ps-radio__dot::after,
+.application-mgt-shell .membership-status-option--selected .ps-radio__dot::after {
   background-color: #ffffff;
 }
 
-.application-mgt-shell .membership-status-options .ant-radio-wrapper > span:last-child {
+.application-mgt-shell .membership-status-options .ant-radio-wrapper > span:last-child,
+.application-mgt-shell .membership-status-options .ps-radio > span:last-child {
   display: block;
   line-height: 1.2;
   min-width: 0;
@@ -1393,7 +1447,8 @@
 
 /* Tablet: keep readable pill widths and let them wrap into balanced rows */
 @media (max-width: 1180px) {
-  .application-mgt-shell .membership-status-options .ant-radio-wrapper {
+  .application-mgt-shell .membership-status-options .ant-radio-wrapper,
+.application-mgt-shell .membership-status-options .ps-radio {
     flex: 1 1 auto;
     min-width: 160px;
   }
@@ -1404,11 +1459,16 @@
   .application-mgt-shell
     .notice-box
     .ant-radio-group
+    > .membership-status-options,
+.application-mgt-shell
+    .notice-box
+    .ps-radio-group
     > .membership-status-options {
     gap: 10px !important;
   }
 
-  .application-mgt-shell .membership-status-options .ant-radio-wrapper {
+  .application-mgt-shell .membership-status-options .ant-radio-wrapper,
+.application-mgt-shell .membership-status-options .ps-radio {
     flex: 1 1 100%;
     justify-content: flex-start;
     min-width: 0;
@@ -1417,6 +1477,10 @@
   .application-mgt-shell
     .membership-status-options
     .ant-radio-wrapper
+    > span:last-child,
+.application-mgt-shell
+    .membership-status-options
+    .ps-radio
     > span:last-child {
     text-align: left;
   }
@@ -1474,7 +1538,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .application-mgt-shell .notice-box .ant-radio-group > div {
+  .application-mgt-shell .notice-box .ant-radio-group > div,
+.application-mgt-shell .notice-box .ps-radio-group > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1509,7 +1574,8 @@
   .application-mgt-shell .form-grid--nursing-row,
   .application-mgt-shell .form-grid--trade-union-row,
   .application-mgt-shell .form-grid--trade-union-row--3,
-  .application-mgt-shell .notice-box .ant-radio-group > div {
+  .application-mgt-shell .notice-box .ant-radio-group > div,
+.application-mgt-shell .notice-box .ps-radio-group > div {
     grid-template-columns: minmax(0, 1fr);
   }
 

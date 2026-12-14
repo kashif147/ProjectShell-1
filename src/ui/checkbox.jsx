@@ -92,7 +92,8 @@ const CheckboxBase = React.forwardRef(function Checkbox(props, ref) {
     if (disabled) return;
     const next = e.target.checked;
     if (!isControlled && !inGroup) setInner(next);
-    const evt = changeEvent(e, { ...props, type }, next);
+    // antd sets a grouped checkbox's name from its group, so e.target.name is the group's name.
+    const evt = changeEvent(e, { ...props, ...(inGroup && group.name ? { name: group.name } : null), type }, next);
     if (onChange) onChange(evt);
     if (inGroup) group.toggleOption({ label: children, value });
   };

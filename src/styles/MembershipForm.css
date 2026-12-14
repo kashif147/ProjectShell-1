@@ -310,7 +310,8 @@
   flex-shrink: 0;
 }
 
-.membership-form-radio-inline .ant-radio-group {
+.membership-form-radio-inline .ant-radio-group,
+.membership-form-radio-inline .ps-radio-group {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -613,14 +614,18 @@
 }
 
 .membership-form.compact .ant-radio-wrapper,
-.membership-form.compact .ant-checkbox-wrapper {
+.membership-form.compact .ant-checkbox-wrapper,
+.membership-form.compact .ps-radio {
   color: var(--membership-ink);
   font-size: 13.5px;
   font-weight: 500;
 }
 
+/* Kit radio rules here apply to unchecked options only: a checked antd radio kept Theme.css's
+   !important brand fill and border over this form's rules, and the kit's checked dot stays brand. */
 .membership-form.compact .ant-radio-inner,
-.membership-form.compact .ant-checkbox-inner {
+.membership-form.compact .ant-checkbox-inner,
+.membership-form.compact .ps-radio:not(.ps-radio--checked) .ps-radio__dot {
   border-color: var(--membership-border);
 }
 
@@ -638,7 +643,8 @@
 }
 
 .membership-form.compact .ant-radio-wrapper:hover .ant-radio-inner,
-.membership-form.compact .ant-checkbox-wrapper:hover .ant-checkbox-inner {
+.membership-form.compact .ant-checkbox-wrapper:hover .ant-checkbox-inner,
+.membership-form.compact .ps-radio:not(.ps-radio--checked):hover .ps-radio__dot {
   border-color: var(--membership-amber);
 }
 

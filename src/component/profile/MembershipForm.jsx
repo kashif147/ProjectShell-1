@@ -5,7 +5,8 @@ import React, {
   useLayoutEffect,
   useRef,
 } from "react";
-import { Row, Col, Card, Checkbox, Radio, Button } from "antd";
+import { Row, Col, Card, Checkbox, Button } from "antd";
+import { Radio } from "../../ui/radio";
 import MyInput from "../common/MyInput";
 import MyDatePicker from "../common/MyDatePicker";
 import CustomSelect from "../common/CustomSelect";
