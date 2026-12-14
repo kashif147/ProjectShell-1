@@ -221,7 +221,8 @@
   margin-bottom: var(--spacing-lg);
 }
 
-.remember-checkbox {
+.remember-checkbox,
+.remember-checkbox.ps-check {
   color: var(--font-color-light);
   font-size: var(--font-size-sm);
 }

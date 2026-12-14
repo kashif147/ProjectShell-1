@@ -179,6 +179,11 @@
   padding-inline-start: 0;
 }
 
+/* the chip text keeps the page font, as the Month / Year chips beside it (antd used it too) */
+.exec-dashboard-filter-checkbox__input.ps-check {
+  font-family: inherit;
+}
+
 .exec-dashboard-filter-checkbox__input.ps-check:not(.ps-check--checked) .ps-check__box {
   border-color: #cbd5e1;
 }
@@ -189,7 +194,7 @@
 }
 
 .exec-dashboard-filter-checkbox__input:hover .ant-checkbox-inner,
-.exec-dashboard-filter-checkbox__input.ps-check:hover .ps-check__box {
+.exec-dashboard-filter-checkbox__input.ps-check:hover .ps-check__input:not(:disabled) + .ps-check__box {
   border-color: var(--app-brand-primary);
 }
 

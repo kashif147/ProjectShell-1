@@ -22,6 +22,9 @@
   /* 22px on 14px, unitless as antd's option rows, so stacked lists and nested description text
      keep their spacing. */
   line-height: 1.5714;
+  /* one text line even without a label (antd adds a no-break space after the control), so a
+     label-less option is 22px and its control sits where it did */
+  min-height: 1.5714em;
   font-weight: 400;
   color: var(--ps-text);
   cursor: pointer;
@@ -36,7 +39,9 @@
   flex: none;
   width: 18px;
   height: 18px;
-  margin-top: 2px;
+  /* antd centres the box on the option (align-self: center): same place on a one-line label (2px
+     down a 22px row), centred on a label of several lines */
+  align-self: center;
 }
 
 /* the native input stays the hit area and the accessible control */
@@ -69,7 +74,8 @@
 
 .ps-check--checked .ps-check__box,
 .ps-check--indeterminate .ps-check__box,
-.ps-check:hover .ps-check--checked .ps-check__box {
+.ps-check--checked:hover .ps-check__input:not(:disabled) + .ps-check__box,
+.ps-check--indeterminate:hover .ps-check__input:not(:disabled) + .ps-check__box {
   background: var(--ps-brand);
   border-color: var(--ps-brand);
   color: var(--ps-brand-fg);
@@ -148,6 +154,9 @@
   /* 22px on 14px, unitless as antd's option rows, so stacked lists and nested description text
      keep their spacing. */
   line-height: 1.5714;
+  /* one text line even without a label (antd adds a no-break space after the control), so a
+     label-less option is 22px and its control sits where it did */
+  min-height: 1.5714em;
   font-weight: 400;
   color: var(--ps-text);
   cursor: pointer;
@@ -172,7 +181,8 @@
   flex: none;
   width: 18px;
   height: 18px;
-  margin-top: 2px;
+  /* centred on the option as antd (align-self: center): 2px down a one-line row */
+  align-self: center;
   border: 1.5px solid var(--ps-line-control);
   border-radius: 50%;
   background: var(--ps-surface);
