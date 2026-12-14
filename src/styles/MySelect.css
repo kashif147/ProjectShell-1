@@ -100,30 +100,9 @@
   position: relative;
   width: 100%;
   min-width: 0;
-  height: 40px;
-  background-color: #fff;
-  border: 1px solid #ced4da;
-  border-radius: 6px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   overflow: hidden;
 }
-
-.my-input-wrapper .my-input-container.focused {
-  background-color: var(--theme-focus-bg);
-  border-color: var(--app-brand-accent);
-  outline: none;
-  box-shadow: none;
-}
-
-.my-input-wrapper .my-input-container.error {
-  border-color: #dc3545;
-}
-
-.my-input-wrapper .my-input-container.disabled {
-  background-color: #f5f5f5;
-  border-color: #d9d9d9;
-  cursor: not-allowed;
-}
+/* Height, border, background and the focused / error / disabled states: FieldRefined.css (3a). */
 
 .my-input-container .my-input-field-select {
   width: 100%;

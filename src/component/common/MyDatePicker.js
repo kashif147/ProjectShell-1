@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { DatePicker } from 'antd';
-import { AiOutlineExclamationCircle } from 'react-icons/ai';
 import dayjs from "dayjs";
 import '../../styles/MySelect.css';
+import { FieldError, FieldLabelRow, fieldAria } from './fieldParts';
 
 // ✅ ADD THESE TWO LINES BELOW
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -25,24 +25,19 @@ const MyDatePicker = ({
   format = "DD/MM/YYYY",
 }) => {
   const [isFocused, setIsFocused] = useState(false);
+  const showError = hasError && !disabled;
+  const errorId = `${name || 'date'}-error`;
+  const aria = fieldAria({ errorId, showError, required });
 
   return (
-    <div className={`${isMarginBtm ? 'my-input-wrapper' : ''}`}>
-      <div className="d-flex justify-content-between align-items-center">
-        <div className="d-flex align-items-center gap-1 flex-wrap">
-          <label
-            htmlFor={name}
-            className={`my-input-label ${hasError ? 'error' : ''} mb-0`}
-          >
-            {label}
-          </label>
-          {required && <span className="required-star">*</span>}
-          {hasError && !disabled && (
-            <span className="error-message">({errorMessage})</span>
-          )}
-        </div>
-        {extra && <div className="label-extra me-2">{extra}</div>}
-      </div>
+    <div className={`ps-field${isMarginBtm ? ' my-input-wrapper' : ''}`}>
+      <FieldLabelRow
+        htmlFor={name}
+        label={label}
+        required={required}
+        extra={extra}
+        labelClassName="mb-0"
+      />
 
       <div
         className={`my-input-container ${hasError ? 'error' : ''} ${isFocused ? 'focused' : ''
@@ -61,11 +56,11 @@ const MyDatePicker = ({
           format={format}
           picker={picker}
           allowClear
+          id={name}
+          {...aria}
         />
-        {hasError && !disabled && (
-          <AiOutlineExclamationCircle className="error-icon" />
-        )}
       </div>
+      {showError && <FieldError id={errorId}>{errorMessage}</FieldError>}
     </div>
   );
 };

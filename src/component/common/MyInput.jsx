@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 import "../../styles/MyInput.css";
+import { FieldError, FieldLabelRow, fieldAria } from "./fieldParts";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCountries } from "../../features/CountriesSlice";
 import {
@@ -262,6 +263,8 @@ const MyInput = ({
   }
 
   const showError = hasError || internalError;
+  const errorId = `${inputId}-error`;
+  const aria = fieldAria({ errorId, showError: Boolean(showError), required });
 
   useEffect(() => {
     if (type !== "bic") return;
@@ -285,40 +288,16 @@ const MyInput = ({
     setMobileNumber(formatNationalDisplay(national));
   }, [type, value, countriesData]);
 
-  const showLabelRow = Boolean(label) || required || showError;
-
   return (
-    <div className="my-input-wrapper">
-      {showLabelRow ? (
-        <div className="d-flex justify-content-between">
-          <label
-            htmlFor={inputId}
-            className={`my-input-label ${showError ? "error" : ""}`}
-          >
-            {label}
-            {required && <span className="required-star"> *</span>}
-            {showError && (
-              <span className="error-message">
-                ({internalError || errorMessage})
-              </span>
-            )}
-          </label>
-          {extra && <div className="ml-2">{extra}</div>}
-        </div>
-      ) : (
-        extra && (
-          <div className="d-flex justify-content-end mb-1">
-            <div className="ml-2">{extra}</div>
-          </div>
-        )
-      )}
+    <div className="ps-field my-input-wrapper">
+      <FieldLabelRow htmlFor={inputId} label={label} required={required} extra={extra} />
 
       <div
         className={`my-input-container${showError ? " error" : ""}${isFocused ? " focused" : ""}${disabled ? " disabled" : ""}${type === "textarea" ? " textarea-container" : ""}${success ? " success" : ""}`}
       >
         {prefix && <div className="my-input-prefix">{prefix}</div>}
         {type === "textarea" ? (
-          <textarea {...commonProps} rows={rows} />
+          <textarea {...commonProps} {...aria} rows={rows} />
         ) : type === "mobile" ? (
           <div className="mobile-input-group">
             <select
@@ -365,6 +344,7 @@ const MyInput = ({
               onChange={handleMobileChange}
               maxLength={14}
               disabled={disabled}
+              {...aria}
             />
           </div>
         ) : type === "iban" ? (
@@ -384,6 +364,7 @@ const MyInput = ({
             disabled={disabled}
             autoComplete="off"
             spellCheck={false}
+            {...aria}
           />
         ) : type === "bic" ? (
           <input
@@ -403,9 +384,10 @@ const MyInput = ({
             autoComplete="off"
             spellCheck={false}
             maxLength={11}
+            {...aria}
           />
         ) : (
-          <input type={type} {...commonProps} />
+          <input type={type} {...commonProps} {...aria} />
         )}
         {allowClear && value && !disabled && type !== "mobile" && (
           <button
@@ -427,9 +409,9 @@ const MyInput = ({
             ×
           </button>
         )}
-        {showError && <span className="error-icon">ⓘ</span>}
         {!showError && success && <span className="success-icon">✓</span>}
       </div>
+      {showError && <FieldError id={errorId}>{internalError || errorMessage}</FieldError>}
     </div>
   );
 };

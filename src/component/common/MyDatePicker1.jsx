@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { DatePicker } from 'antd';
 import '../../styles/MySelect.css';
 import dayjs from 'dayjs';
+import { CalendarDays } from 'lucide-react';
+import { FieldError, FieldLabelRow, fieldAria } from './fieldParts';
 
 const MyDatePicker1 = ({
   label,
@@ -141,91 +143,31 @@ const MyDatePicker1 = ({
     zIndex: 1050,
   };
 
-  // DatePicker input styles
-  const getInputStyles = () => {
-    const baseStyle = {
-      width: '100%',
-      height: '40px',
-      position: 'relative',
-      zIndex: 0,
-      borderRadius: '6px',
-      border: '1px solid #d9d9d9',
-      padding: '4px 11px',
-      fontSize: '14px',
-      fontFamily: 'inherit',
-      backgroundColor: disabled ? '#f5f5f5' : '#ffffff',
-      color: disabled ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.88)',
-      cursor: disabled ? 'not-allowed' : 'text',
-      outline: 'none',
-      transition: 'all 0.3s',
-      paddingRight: '35px', // Space for calendar icon
-    };
-
-    if (hasError && !disabled) {
-      return {
-        ...baseStyle,
-        border: '1px solid #ff4d4f',
-        boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.1)',
-      };
-    }
-
-    if (isFocused && !disabled) {
-      return {
-        ...baseStyle,
-        border: '1px solid #4096ff',
-        boxShadow: '0 0 0 2px rgba(64, 150, 255, 0.1)',
-      };
-    }
-
-    return baseStyle;
-  };
-
-  // Container styles
-  const containerStyles = {
-    position: 'relative',
-    width: '100%',
-  };
-
-  // Calendar icon styles
-  const calendarIconStyles = {
-    position: 'absolute',
-    right: '11px',
-    top: '50%',
-    transform: 'translateY(-50%)',
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    color: disabled ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.45)',
-    zIndex: 1,
-    pointerEvents: disabled ? 'none' : 'auto',
-    fontSize: '16px',
-    userSelect: 'none',
-  };
-
-  // Label styles
-  const getLabelStyles = () => ({
-    color: hasError ? '#ff4d4f' : 'inherit',
-  });
+  const showError = hasError && !disabled;
+  const errorId = `${name || 'date'}-error`;
+  const aria = fieldAria({ errorId, showError, required });
+  const inputClassName = [
+    'my-date-input',
+    showError && 'is-error',
+    isFocused && !disabled && 'is-focused',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div 
+    <div
+      className="ps-field"
       style={{ marginBottom: isMarginBtm ? '16px' : '0' }}
       ref={containerRef}
     >
-      <div className="d-flex justify-content-between align-items-center">
-        <label
-          className='my-input-label mb-0'
-          htmlFor={name}
-          style={getLabelStyles()}
-        >
-          {label}
-          {required && <span style={{ color: '#ff4d4f', marginLeft: '4px' }}>*</span>}
-          {hasError && !disabled && (
-            <span style={{ color: '#ff4d4f', marginLeft: '4px' }}> ({errorMessage})</span>
-          )}
-        </label>
-        {extra && <div className="ml-2">{extra}</div>}
-      </div>
-
-      <div style={containerStyles}>
+      <FieldLabelRow
+        htmlFor={name}
+        label={label}
+        required={required}
+        extra={extra}
+        labelClassName="mb-0"
+      />
+      <div className="my-date-control">
         {/* Manual Input Field */}
         <input
           ref={inputRef}
@@ -239,21 +181,23 @@ const MyDatePicker1 = ({
           onKeyDown={handleKeyDown}
           disabled={disabled}
           placeholder={placeholder}
-          style={getInputStyles()}
+          className={inputClassName}
           maxLength={10}
           autoComplete="off"
+          {...aria}
         />
         
         {/* Calendar Icon */}
-        <span 
-          style={calendarIconStyles}
+        <span
+          className="my-date-input__icon"
           onClick={handleCalendarClick}
           onMouseDown={(e) => e.preventDefault()}
           role="button"
           tabIndex={-1}
           aria-label="Open calendar"
+          aria-disabled={disabled || undefined}
         >
-          📅
+          <CalendarDays size={16} aria-hidden="true" />
         </span>
 
         {/* DatePicker for calendar functionality - Positioned properly */}
@@ -289,6 +233,7 @@ const MyDatePicker1 = ({
           }}
         />
       </div>
+      {showError && <FieldError id={errorId}>{errorMessage}</FieldError>}
     </div>
   );
 };

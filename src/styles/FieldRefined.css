@@ -1,0 +1,366 @@
+/*
+ * Refined Enterprise field presentation (Phase 3a) for the shared form wrappers
+ * (MyInput, CustomSelect, MyDatePicker, MyDatePicker1) and for screens that build fields from
+ * the same `my-input-*` classes inside a `.my-input-wrapper`.
+ *
+ * Gate 3 standard: label on top 13px medium; red asterisk for required; 36px control (30px in
+ * compact density), 6px radius, control border, brand focus ring; error border + inline message
+ * with an icon under the control; disabled / read-only on surface-2 with readable text.
+ *
+ * Scope: `.ps-field` (set on every wrapper root) or `.my-input-wrapper`. A bare `.my-input-field`
+ * or `.my-input-container` outside a field (toolbar searches, `MySearchInput`) keeps its legacy
+ * look until Phase 4 (search and filters). Screen stylesheets with more specific selectors
+ * (application form, membership form) still apply on those screens.
+ *
+ * Tokens come from src/ui/styles/tokens.css (:root), so they resolve outside `.ps-ui` too.
+ * Equal-specificity duplicates in MyInput.css / MySelect.css carry the same values, so the result
+ * doesn't depend on which chunk's CSS loads last.
+ */
+
+/* ---------- label row, label, required mark ---------- */
+:is(.ps-field, .my-input-wrapper) > .my-input-label-row {
+  display: flex;
+  align-items: flex-end !important;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
+  margin-bottom: 6px;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-label {
+  display: block;
+  margin: 0;
+  font-family: var(--ps-font);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ps-text);
+}
+
+:is(.ps-field, .my-input-wrapper) .required-star {
+  margin-left: 3px;
+  font-weight: 600;
+  color: var(--ps-danger);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-label-extra {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- inline error under the control ---------- */
+.my-input-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-family: var(--ps-font);
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--ps-danger);
+}
+
+.my-input-error__icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ---------- control box ---------- */
+:is(.ps-field, .my-input-wrapper) .my-input-container {
+  height: var(--ps-control-h);
+  min-height: var(--ps-control-h);
+  background-color: var(--ps-surface);
+  border: 1px solid var(--ps-line-control);
+  border-radius: var(--ps-radius-control);
+  box-shadow: none;
+  font-family: var(--ps-font);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container:hover:not(.disabled):not(.focused):not(.error) {
+  border-color: var(--ps-text-2);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container.focused {
+  background-color: var(--ps-surface);
+  border-color: var(--ps-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container.error {
+  border-color: var(--ps-danger);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container.error.focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-danger) 16%, transparent);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container.disabled {
+  background-color: var(--ps-surface-2) !important;
+  border-color: var(--ps-line) !important;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container.textarea-container {
+  height: auto;
+  min-height: 88px;
+}
+
+/* ---------- native input / textarea inside the box ---------- */
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-field {
+  height: 100%;
+  padding: 0 12px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ps-text);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container.error .my-input-field,
+:is(.ps-field, .my-input-wrapper) .my-input-container.focused .my-input-field {
+  box-shadow: none;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container textarea.my-input-field {
+  padding: 9px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-field::placeholder {
+  color: var(--ps-text-3);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container.disabled .my-input-field,
+:is(.ps-field, .my-input-wrapper) .my-input-container.disabled .my-input-field-select {
+  background-color: transparent !important;
+  color: var(--ps-text) !important;
+  cursor: not-allowed;
+}
+
+/* IBAN / BIC keep their monospace face (MyInput.css) for reading the groups. */
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-field.my-input-field--iban,
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-field.my-input-field--bic {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+/* Affix (€, icons): a quiet box on the left, as the Gate 3 currency field. */
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-prefix {
+  align-self: stretch;
+  flex: none;
+  justify-content: center;
+  min-width: 34px;
+  padding: 0 10px;
+  border-right: 1px solid var(--ps-line);
+  background: var(--ps-surface-2);
+  color: var(--ps-text-2);
+  font-size: 14px;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-prefix + .my-input-field {
+  padding-left: 10px;
+}
+
+/* ---------- mobile: calling code + number, each its own box ---------- */
+:is(.ps-field, .my-input-wrapper) .mobile-input-group {
+  gap: 8px;
+  height: 100%;
+}
+
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .country-code-select,
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .mobile-number-input {
+  height: var(--ps-control-h);
+  margin: 0;
+  border: 1px solid var(--ps-line-control);
+  border-radius: var(--ps-radius-control);
+  background-color: var(--ps-surface);
+  color: var(--ps-text);
+  font-family: var(--ps-font);
+  font-size: 14px;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .country-code-select {
+  padding: 0 8px;
+}
+
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .mobile-number-input {
+  padding: 0 12px;
+}
+
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .country-code-select:focus,
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .mobile-number-input:focus {
+  background-color: var(--ps-surface);
+  border-color: var(--ps-brand) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
+}
+
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .country-code-select.error,
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .mobile-number-input.error {
+  border-color: var(--ps-danger) !important;
+}
+
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .country-code-select:disabled,
+:is(.ps-field, .my-input-wrapper) .mobile-input-group .mobile-number-input:disabled {
+  background-color: var(--ps-surface-2);
+  border-color: var(--ps-line);
+  color: var(--ps-text);
+  cursor: not-allowed;
+}
+
+/* ---------- native select (CustomSelect without search / clear, or disabled) ---------- */
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-field-select {
+  padding: 0 36px 0 12px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  color: var(--ps-text);
+  /* Lucide chevron-down, text-2 */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475467' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 11px center;
+  background-size: 16px;
+}
+
+/* App.css sets every native select to bold 12px with !important; inside a field, selects read like
+   the other controls (calling code included). */
+:is(.ps-field, .my-input-wrapper) select {
+  font-family: var(--ps-font) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+/* ---------- antd Select inside the box (CustomSelect with search / clear) ---------- */
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-ant-select .ant-select-selector {
+  min-height: calc(var(--ps-control-h) - 2px) !important;
+  padding: 0 32px 0 12px !important;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-ant-select .ant-select-selection-item,
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-ant-select .ant-select-selection-placeholder,
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-ant-select .ant-select-selection-search-input {
+  font-family: var(--ps-font);
+  font-size: 14px !important;
+  line-height: calc(var(--ps-control-h) - 2px) !important;
+  color: var(--ps-text) !important;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-ant-select .ant-select-selection-placeholder {
+  color: var(--ps-text-3) !important;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .my-input-ant-select .ant-select-arrow {
+  color: var(--ps-text-2);
+}
+
+/* ---------- antd DatePicker inside the box (MyDatePicker) ---------- */
+:is(.ps-field, .my-input-wrapper) .my-input-container .ant-picker {
+  height: 100% !important;
+  width: 100%;
+  padding: 0 12px;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  /* the native-select chevron from .my-input-field-select doesn't belong on a date field */
+  background-image: none !important;
+  font-size: 14px !important;
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .ant-picker .ant-picker-input > input {
+  font-family: var(--ps-font);
+  font-size: 14px;
+  color: var(--ps-text);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .ant-picker .ant-picker-input > input::placeholder {
+  color: var(--ps-text-3);
+}
+
+:is(.ps-field, .my-input-wrapper) .my-input-container .ant-picker .ant-picker-suffix {
+  color: var(--ps-text-2);
+}
+
+/* ---------- MyDatePicker1: typed date + calendar button ---------- */
+.ps-field .my-date-control {
+  position: relative;
+  width: 100%;
+}
+
+.ps-field .my-date-input {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: var(--ps-control-h);
+  padding: 0 36px 0 12px;
+  border: 1px solid var(--ps-line-control);
+  border-radius: var(--ps-radius-control);
+  background-color: var(--ps-surface);
+  color: var(--ps-text);
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 1.4;
+  outline: none;
+  cursor: text;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ps-field .my-date-input::placeholder {
+  color: var(--ps-text-3);
+}
+
+.ps-field .my-date-input:hover:not(:disabled):not(.is-focused):not(.is-error) {
+  border-color: var(--ps-text-2);
+}
+
+.ps-field .my-date-input.is-focused {
+  /* !important: App.css paints every input:focus border in the accent colour with !important */
+  border-color: var(--ps-brand) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
+}
+
+.ps-field .my-date-input.is-error,
+.ps-field .my-date-input.is-error:focus {
+  border-color: var(--ps-danger) !important;
+}
+
+.ps-field .my-date-input.is-error.is-focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-danger) 16%, transparent);
+}
+
+.ps-field .my-date-input:disabled {
+  background-color: var(--ps-surface-2);
+  border-color: var(--ps-line);
+  color: var(--ps-text);
+  cursor: not-allowed;
+}
+
+.ps-field .my-date-input__icon {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  z-index: 1;
+  display: inline-flex;
+  transform: translateY(-50%);
+  color: var(--ps-text-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ps-field .my-date-input__icon[aria-disabled="true"] {
+  color: var(--ps-text-3);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.ps-field, .my-input-wrapper) .my-input-container,
+  :is(.ps-field, .my-input-wrapper) .mobile-input-group .country-code-select,
+  :is(.ps-field, .my-input-wrapper) .mobile-input-group .mobile-number-input,
+  .ps-field .my-date-input {
+    transition: none;
+  }
+}

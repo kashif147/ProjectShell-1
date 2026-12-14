@@ -1,7 +1,7 @@
 import React, { useId, useMemo, useState } from "react";
 import { Select } from "antd";
 import "../../styles/MySelect.css";
-import { AiOutlineExclamationCircle } from "react-icons/ai";
+import { FieldError, FieldLabelRow, fieldAria } from "./fieldParts";
 
 function sortSelectOptions(options = []) {
   return [...options].sort((a, b) =>
@@ -105,6 +105,10 @@ const CustomSelect = ({
   const antSelectValue =
     normalizedValue === "" ? undefined : normalizedValue;
 
+  const showError = hasError && !disabled;
+  const errorId = `${selectId}-error`;
+  const aria = fieldAria({ errorId, showError, required });
+
   const antSelectOptions = preparedOptions.map((opt) => ({
     value: opt.optionValue,
     label: opt.label,
@@ -112,22 +116,14 @@ const CustomSelect = ({
   }));
 
   return (
-    <div className={`${isMarginBtm ? "my-input-wrapper" : ""}`}>
-      <div className="d-flex justify-content-between align-items-center">
-        <div className="d-flex align-items-center gap-1">
-          <label
-            htmlFor={selectId}
-            className={`my-input-label ${hasError ? "error" : ""} mb-0`}
-          >
-            {label}
-          </label>
-          {required && <span className="required-star">*</span>}
-          {hasError && !disabled && (
-            <span className="error-message">({errorMessage})</span>
-          )}
-        </div>
-        {extra && <div className="label-extra me-2">{extra}</div>}
-      </div>
+    <div className={`ps-field${isMarginBtm ? " my-input-wrapper" : ""}`}>
+      <FieldLabelRow
+        htmlFor={selectId}
+        label={label}
+        required={required}
+        extra={extra}
+        labelClassName="mb-0"
+      />
 
       <div
         className={`my-input-container ${hasError ? "error" : ""} ${
@@ -158,6 +154,7 @@ const CustomSelect = ({
             onChange={handleAntSelectChange}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
+            {...aria}
           />
         ) : (
           <select
@@ -171,6 +168,7 @@ const CustomSelect = ({
               disabled ? "disabled-select" : ""
             }`}
             disabled={disabled}
+            {...aria}
           >
             <option value="" className={hasError ? "placeholder-error" : ""}>
               {placeholder}
@@ -182,10 +180,8 @@ const CustomSelect = ({
             ))}
           </select>
         )}
-        {hasError && !disabled && !useAntSelect && (
-          <AiOutlineExclamationCircle className="error-icon" />
-        )}
       </div>
+      {showError && <FieldError id={errorId}>{errorMessage}</FieldError>}
     </div>
   );
 };
