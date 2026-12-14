@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Drawer,
   Card,
   Row,
   Col,
@@ -12,6 +11,7 @@ import {
   Space,
   Button,
 } from "antd";
+import { Drawer } from "../../../ui/drawer";
 import {
   UserOutlined,
   MailOutlined,
@@ -67,12 +67,13 @@ const UserDetails = ({ user, onClose }) => {
   return (
     <Drawer
       title={`User Details - ${user.userFullName}`}
-      width="40%"
+      // Large: two-column detail cards with long identifiers.
+      width={880}
       placement="right"
       onClose={onClose}
       open={true}
       className="user-details-drawer configuration-main"
-      extra={<Button onClick={onClose}>Close</Button>}
+      footer={<Button onClick={onClose}>Close</Button>}
     >
       <div className="drawer-main-cntainer">
         <div className="user-details-content">
