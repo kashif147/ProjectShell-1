@@ -1,6 +1,7 @@
 // ContactDrawer.jsx
 import React, { useEffect, useState } from "react";
-import { Drawer, Table, Button, Card, Typography, Space, Tag } from "antd";
+import { Table, Button, Card, Typography, Space, Tag } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { useDispatch, useSelector } from "react-redux";
 import { UserPlus, MapPin, Send, ChevronDown, ChevronRight } from "lucide-react";
 import MyConfirm from "./MyConfirm";
@@ -126,26 +127,32 @@ function ContactDrawer({ open, onClose, title = "Contacts", onAssign, onUnassign
     <Drawer
       open={open}
       onClose={onClose}
-      width={1040}
+      // Large: selection summary + five-column officer table.
+      width={880}
       title={isAssigning
         ? `${getOfficerLabel()} Assignment`
         : `Unassign ${getOfficerLabel()}`
       }
-      extra={
-        <Button
-          type="primary"
-          icon={<Send size={16} />}
-          onClick={isAssigning ? handleAssign : handleUnassign}
-          style={{
-            backgroundColor: isAssigning ? "var(--app-brand-primary)" : "#ff4d4f",
-            borderColor: isAssigning ? "var(--app-brand-primary)" : "#ff4d4f",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-          }}
-        >
-          {isAssigning ? "Assign" : "Unassign"}
-        </Button>
+      footer={
+        <Space>
+          <Button className="butn secoundry-btn" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="primary"
+            icon={<Send size={16} />}
+            onClick={isAssigning ? handleAssign : handleUnassign}
+            style={{
+              backgroundColor: isAssigning ? "var(--app-brand-primary)" : "#ff4d4f",
+              borderColor: isAssigning ? "var(--app-brand-primary)" : "#ff4d4f",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            {isAssigning ? "Assign" : "Unassign"}
+          </Button>
+        </Space>
       }
     >
       <Card

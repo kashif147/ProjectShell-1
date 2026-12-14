@@ -5,12 +5,12 @@ import {
   Space,
   Typography,
   Spin,
-  Drawer,
   Row,
   Col,
   Divider,
   Badge,
 } from "antd";
+import { Drawer } from "../../ui/drawer";
 import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";
 import {
@@ -392,7 +392,8 @@ const ReportViewer = ({
         placement="right"
         onClose={toggleDrawer}
         open={isDrawerOpen}
-        width={400}
+        // Small: export and display options, one column.
+        width={480}
       >
         <div style={{ padding: 16 }}>
           <Title level={4}>Export Options</Title>

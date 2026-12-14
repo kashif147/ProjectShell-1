@@ -388,7 +388,7 @@
 }
 
 /* Edit cases drawer – same styling as create case with extra left padding */
-.edit-cases-drawer.ant-drawer .ant-drawer-body {
+[data-ps-drawer] .edit-cases-drawer .ps-drawer__body {
   background-color: var(--theme-page-bg) !important;
   padding: 24px 24px 24px 32px !important;
 }
