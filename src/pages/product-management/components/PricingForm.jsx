@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Drawer,
   Button,
   Space,
   Divider,
@@ -11,6 +10,7 @@ import {
   Tag,
   Alert,
 } from "antd";
+import { Drawer } from "../../../ui/drawer";
 import { Tooltip } from "../../../ui/tooltip";
 import { dialog } from "../../../ui/dialogs";
 import { EditOutlined, DeleteOutlined } from "@ant-design/icons";
@@ -455,9 +455,16 @@ const PricingDrawer = ({ open, onClose, product, productType, onSubmit }) => {
       title={`Pricing for ${product?.name || ""}`}
       open={open}
       onClose={onClose}
-      width={800}
-      extra={
+      // Large: pricing form with the pricing history table.
+      width={880}
+      footer={
         <Space>
+          {/* Closes the drawer (as ×); left out while editing a row, whose own Cancel stops the edit. */}
+          {!isEditMode && (
+            <Button className="butn" onClick={onClose}>
+              Cancel
+            </Button>
+          )}
           {isEditMode ? (
             <>
               {!editingPastOnly && (

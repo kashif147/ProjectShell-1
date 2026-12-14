@@ -6,6 +6,9 @@ import { getAllTenants } from "../../features/TenantSlice";
 import { fetchDefaultRoleOptions } from "../../services/tenantAuthConnectionsApi";
 
 // The real form; only the store, HTTP helpers and unrelated child panels are mocked.
+jest.mock("../../ui/drawer", () =>
+  process.env.DRAWER_IMPL === "antd" ? { Drawer: require("antd").Drawer } : jest.requireActual("../../ui/drawer"),
+);
 const mockDispatch = jest.fn(() => Object.assign(Promise.resolve(), { unwrap: () => Promise.resolve() }));
 jest.mock("react-redux", () => ({
   useDispatch: () => mockDispatch,

@@ -1,5 +1,5 @@
 import React from "react";
-import { Drawer } from "antd";
+import { Drawer } from "../../ui/drawer";
 import TenantOfficeSchedulePanel from "./TenantOfficeSchedulePanel";
 import { useAuthorization } from "../../context/AuthorizationContext";
 import "../../styles/TenantManagement.css";
@@ -25,17 +25,10 @@ const TenantOfficeScheduleDrawer = ({
   return (
     <Drawer
       className="tenant-form-drawer tenant-office-schedule-drawer"
-      title={
-        <div className="tenant-office-schedule-drawer-title">
-          <span className="tenant-office-schedule-drawer-eyebrow">
-            Opening hours &amp; closures
-          </span>
-          <span className="tenant-office-schedule-drawer-heading">
-            {office.name}
-          </span>
-        </div>
-      }
-      width={920}
+      title="Opening hours & closures"
+      subtitle={office.name}
+      // Large: nested table panel (920 → 880).
+      width={880}
       zIndex={1100}
       open={open}
       onClose={onClose}
