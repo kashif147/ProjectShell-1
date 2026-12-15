@@ -628,6 +628,14 @@
   color: var(--ps-text-3);
 }
 
+/* Read-only profile, consent ticked with some options cleared: the box stays brand, as Theme.css
+   kept it for antd (the kit's own disabled partly-ticked fill is grey); the dash shows "partly". */
+.membership-form.compact .ps-check--disabled.ps-check--checked.ps-check--indeterminate .ps-check__box {
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+  color: var(--ps-brand-fg);
+}
+
 /* Checkboxes keep antd's text face (Roboto, App.js ConfigProvider): in the 340px consent column
    "I consent to receive correspondence from INMO" fits one line only in it. */
 .membership-form.compact .ps-check {
