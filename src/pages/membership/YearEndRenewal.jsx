@@ -8,7 +8,6 @@ import {
   Descriptions,
   Empty,
   Form,
-  Input,
   List,
   Row,
   Select,
@@ -18,6 +17,7 @@ import {
   Tag,
   Typography,
 } from "antd";
+import { Input } from "../../ui/input";
 import { message } from "../../ui/feedback";
 import {
   CheckCircleOutlined,
