@@ -5,11 +5,11 @@ import {
   Card,
   Row,
   Col,
+  Input,
   Tag,
   Divider,
   Badge,
 } from "antd";
-import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";

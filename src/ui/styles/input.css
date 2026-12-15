@@ -184,7 +184,8 @@ input.ps-input {
 /* ---------- addon group (addonBefore / addonAfter, Search's button) ---------- */
 .ps-input-group {
   display: inline-flex;
-  align-items: stretch;
+  /* centred, so a group given a taller inline height keeps control-height parts in the middle (as antd) */
+  align-items: center;
   width: 100%;
   min-width: 0;
   vertical-align: top;
@@ -200,7 +201,9 @@ input.ps-input {
   box-sizing: border-box;
   display: inline-flex;
   flex: none;
+  align-self: stretch;
   align-items: center;
+  min-height: var(--ps-control-h);
   padding: 0 11px;
   font-family: var(--ps-font);
   font-size: 14px;
@@ -239,13 +242,14 @@ input.ps-input {
   justify-content: center;
   gap: 6px;
   min-width: var(--ps-control-h);
-  height: 100%;
+  height: var(--ps-control-h);
   margin: 0;
   margin-left: -1px;
-  padding: 0 10px;
+  padding: 0;
   font-family: var(--ps-font);
   font-size: 14px;
-  color: var(--ps-text-2);
+  /* the icon in the brand colour, as antd's search button */
+  color: var(--ps-brand);
   background: var(--ps-surface);
   border: 1px solid var(--ps-line-control);
   border-radius: 0 var(--ps-radius-control) var(--ps-radius-control) 0;
@@ -253,8 +257,11 @@ input.ps-input {
   transition: color 0.12s ease, border-color 0.12s ease;
 }
 .ps-input-search__button:hover:not(:disabled) {
-  color: var(--ps-brand);
+  color: var(--ps-brand-strong);
   border-color: var(--ps-text-2);
+}
+.ps-input-search__button:not(.ps-input-search__button--primary):has(> :not(svg)) {
+  padding: 0 12px;
 }
 .ps-input-search__button:focus-visible {
   outline: 2px solid var(--ps-ring);
@@ -267,6 +274,7 @@ input.ps-input {
   cursor: not-allowed;
 }
 .ps-input-search__button--primary {
+  padding: 0 12px;
   color: var(--ps-brand-fg);
   background: var(--ps-brand);
   border-color: var(--ps-brand);
@@ -307,14 +315,4 @@ textarea.ps-input.ps-input--textarea {
   padding: 8px 12px;
   line-height: 1.45;
   resize: vertical;
-}
-
-/* ---------- legacy Input.Group ---------- */
-.ps-input-legacy-group {
-  display: inline-flex;
-  width: 100%;
-  gap: 8px;
-}
-.ps-input-legacy-group--compact {
-  gap: 0;
 }

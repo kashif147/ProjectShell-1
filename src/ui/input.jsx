@@ -66,8 +66,15 @@ const variantCls = (base, variant, bordered) =>
 
 function cloneEventWithValue(e, target, value) {
   const copy = target.cloneNode(true);
+  const event = Object.create(e, { target: { value: copy }, currentTarget: { value: copy } });
   copy.value = value;
-  return Object.create(e, { target: { value: copy }, currentTarget: { value: copy } });
+  // As rc-input: the clone carries the caret, and setSelectionRange moves it in the real input.
+  if (typeof target.selectionStart === "number" && typeof target.selectionEnd === "number") {
+    copy.selectionStart = target.selectionStart;
+    copy.selectionEnd = target.selectionEnd;
+  }
+  copy.setSelectionRange = (...args) => target.setSelectionRange(...args);
+  return event;
 }
 
 function triggerFocus(el, option) {
@@ -656,29 +663,10 @@ const TextArea = React.forwardRef(function TextArea(props, ref) {
   );
 });
 
-/* ---------- Input.Group (legacy, compact) ---------- */
-
-function Group({ className, style, compact, size, children }) {
-  return (
-    <span
-      className={cx(
-        "ps-input-legacy-group",
-        compact && "ps-input-legacy-group--compact",
-        sizeCls("ps-input-legacy-group", size),
-        className,
-      )}
-      style={style}
-    >
-      {children}
-    </span>
-  );
-}
-
 const Input = InputBase;
 Input.Password = Password;
 Input.Search = Search;
 Input.TextArea = TextArea;
-Input.Group = Group;
 
 export { Input, Password, Search, TextArea };
 export default Input;

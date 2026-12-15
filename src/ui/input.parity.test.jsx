@@ -60,6 +60,28 @@ describe(`Input (${IMPL})`, () => {
     expect(input).toHaveValue("Kelly");
   });
 
+  test("the change event's target carries the caret; setSelectionRange moves the real caret", () => {
+    let seen;
+    render(
+      <Input
+        placeholder="IBAN"
+        value="IE12"
+        onChange={(e) => {
+          seen = { start: e.target.selectionStart, end: e.target.selectionEnd };
+          e.target.setSelectionRange(1, 1);
+        }}
+      />,
+    );
+    const input = screen.getByPlaceholderText("IBAN");
+    input.setSelectionRange(3, 3);
+    const forwarded = jest.spyOn(input, "setSelectionRange");
+    fireEvent.change(input, { target: { value: "IE123" } });
+    // the caret as it was after the typed character, on the event's (cloned) target
+    expect(seen).toEqual({ start: 5, end: 5 });
+    // the clone's setSelectionRange acts on the real input
+    expect(forwarded).toHaveBeenCalledWith(1, 1);
+  });
+
   test("value null shows empty and stays controlled; undefined is uncontrolled from defaultValue", () => {
     const { rerender } = render(<Input placeholder="A" value={null} onChange={() => {}} />);
     const a = screen.getByPlaceholderText("A");
