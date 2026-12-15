@@ -857,3 +857,41 @@ describe(`drawer, filter and table checkbox shapes (${IMPL})`, () => {
     expect(box("Active").checked).toBe(false);
   });
 });
+
+describe(`clicks reaching a clickable ancestor (${IMPL})`, () => {
+  // antd's useBubbleLock: the label's click is followed by the browser's click on the input, which
+  // antd stops bubbling; so an ancestor sees one click whether the box or the text is clicked.
+  test("checkbox: one ancestor click per click on the box or on its text; own onClick once each", () => {
+    const parent = jest.fn();
+    const own = jest.fn();
+    const change = jest.fn();
+    render(
+      <div onClick={parent}>
+        <Checkbox onClick={own} onChange={(e) => change(e.target.checked)}>
+          Email
+        </Checkbox>
+      </div>,
+    );
+    fireEvent.click(box("Email"));
+    expect([parent.mock.calls.length, own.mock.calls.length, change.mock.calls]).toEqual([1, 1, [[true]]]);
+    fireEvent.click(screen.getByText("Email"));
+    expect([parent.mock.calls.length, own.mock.calls.length, change.mock.calls]).toEqual([2, 2, [[true], [false]]]);
+  });
+
+  test("radio: one ancestor click per click on the dot or on its text", () => {
+    const parent = jest.fn();
+    const change = jest.fn();
+    render(
+      <div onClick={parent}>
+        <Radio.Group onChange={(e) => change(e.target.value)} defaultValue="a">
+          <Radio value="a">Home</Radio>
+          <Radio value="b">Work</Radio>
+        </Radio.Group>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Work" }));
+    expect([parent.mock.calls.length, change.mock.calls]).toEqual([1, [["b"]]]);
+    fireEvent.click(screen.getByText("Home"));
+    expect([parent.mock.calls.length, change.mock.calls]).toEqual([2, [["b"], ["a"]]]);
+  });
+});
