@@ -1,6 +1,7 @@
 import React from 'react'
 import MyTable from '../../component/common/MyTable'
-import { Space, Checkbox, Button } from 'antd';
+import { Space, Button } from 'antd';
+import { Checkbox } from '../../ui/checkbox';
 import "../../styles/CasesById.css";
 
 function CasesById() {

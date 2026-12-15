@@ -792,3 +792,68 @@ describe(`menu and list checkbox shapes (${IMPL})`, () => {
     expect(["a", "b", "c"].map((id) => box(id).checked)).toEqual([true, true, true]);
   });
 });
+
+describe(`drawer, filter and table checkbox shapes (${IMPL})`, () => {
+  test("Checkbox.Group with Checkbox children (cases status filter): values in click order, untick removes", () => {
+    const onChange = jest.fn();
+    function Filter() {
+      const [sel, setSel] = React.useState(["Closed"]);
+      return (
+        <Checkbox.Group
+          value={sel}
+          onChange={(v) => {
+            onChange(v);
+            setSel(v);
+          }}
+          style={{ display: "flex", flexDirection: "column" }}
+        >
+          {["Open", "In Progress", "Closed"].map((s) => (
+            <Checkbox key={s} value={s} style={{ marginBottom: 8 }}>
+              {s}
+            </Checkbox>
+          ))}
+        </Checkbox.Group>
+      );
+    }
+    render(<Filter />);
+    fireEvent.click(box("Open"));
+    fireEvent.click(box("In Progress"));
+    fireEvent.click(box("Closed"));
+    expect(onChange.mock.calls.map((c) => c[0])).toEqual([
+      ["Closed", "Open"],
+      ["Closed", "Open", "In Progress"],
+      ["Open", "In Progress"],
+    ]);
+    expect(["Open", "In Progress", "Closed"].map((s) => box(s).checked)).toEqual([true, true, false]);
+  });
+
+  test("Tooltip around a checkbox opens on hover of the option (cases 'Visible to member')", async () => {
+    const { Tooltip } = antd;
+    render(
+      <Tooltip title="Members can only see activities marked visible here">
+        <Checkbox checked={false} onChange={() => {}}>
+          Visible to member
+        </Checkbox>
+      </Tooltip>,
+    );
+    fireEvent.mouseEnter(screen.getByText("Visible to member").closest("label"));
+    expect(await screen.findByText("Members can only see activities marked visible here")).toBeTruthy();
+  });
+
+  test("label-less checkbox in a clickable cell: one parent click per box click, checked follows the prop", () => {
+    const row = jest.fn();
+    function Cell({ on }) {
+      return (
+        <div onClick={row}>
+          <Checkbox checked={on} aria-label="Active" />
+        </div>
+      );
+    }
+    const { rerender } = render(<Cell on />);
+    fireEvent.click(box("Active"));
+    expect(row).toHaveBeenCalledTimes(1);
+    expect(box("Active").checked).toBe(true);
+    rerender(<Cell on={false} />);
+    expect(box("Active").checked).toBe(false);
+  });
+});
