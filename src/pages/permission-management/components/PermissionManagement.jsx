@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  Input,
   Space,
   Button,
   Tag,
@@ -9,6 +8,7 @@ import {
   Col,
   Card,
 } from "antd";
+import { Input } from "../../../ui/input";
 import { Tooltip } from "../../../ui/tooltip";
 import {
   SearchOutlined,

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import {
   Form,
-  Input,
   Select,
   InputNumber,
   Button,
   Space,
 } from "antd";
+import { Input } from "../../../ui/input";
 import { Switch } from "../../../ui/switch";
 import { Drawer } from "../../../ui/drawer";
 import { message } from "../../../ui/feedback";
