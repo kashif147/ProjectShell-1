@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Input, Table, Tabs } from 'antd';
+import { Button, Table, Tabs } from "antd";
+import { Input } from "../../ui/input";
 import { Drawer } from '../../ui/drawer';
 import { Modal } from '../../ui/modal';
 import { BsFiletypeXls } from "react-icons/bs";

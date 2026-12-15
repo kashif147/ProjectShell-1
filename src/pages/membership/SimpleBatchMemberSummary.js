@@ -10,9 +10,9 @@ import {
   Tag,
   Space,
   Card,
-  Input as AntInput,
   Spin,
 } from "antd";
+import { Input as AntInput } from "../../ui/input";
 import { message } from "../../ui/feedback";
 import {
   FileExcelOutlined,
