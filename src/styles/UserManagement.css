@@ -439,6 +439,29 @@
   height: 18px;
 }
 
+/* Kit Input (Phase 3c): the same search field look until search fields are restyled (Phase 4). */
+.user-management .ps-input-affix {
+  gap: 4px;
+  height: 40px;
+  border-radius: 4px;
+  border: 1px solid #d9d9d9;
+  transition: all 0.3s ease;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+/* antd's own hover here: the primary border, no ring. */
+.user-management .ps-input-affix:hover {
+  border-color: var(--ps-brand);
+}
+.user-management .ps-input-affix .ps-input__prefix {
+  font-size: 18px;
+  color: #999;
+}
+.user-management .ps-input-affix .ps-input__prefix svg {
+  width: 18px;
+  height: 18px;
+}
+
 .user-role-assignment-content .ant-input-affix-wrapper {
   height: 40px;
   border-radius: 4px;
@@ -454,6 +477,29 @@
 }
 
 .user-role-assignment-content .ant-input-affix-wrapper .ant-input-prefix svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Kit Input (Phase 3c): the same search field look until search fields are restyled (Phase 4). */
+.user-role-assignment-content .ps-input-affix {
+  gap: 4px;
+  height: 40px;
+  border-radius: 4px;
+  border: 1px solid #d9d9d9;
+  transition: all 0.3s ease;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+/* antd's own hover here: the primary border, no ring. */
+.user-role-assignment-content .ps-input-affix:hover {
+  border-color: var(--ps-brand);
+}
+.user-role-assignment-content .ps-input-affix .ps-input__prefix {
+  font-size: 18px;
+  color: #999;
+}
+.user-role-assignment-content .ps-input-affix .ps-input__prefix svg {
   width: 18px;
   height: 18px;
 }

@@ -6,12 +6,12 @@ import {
   Card,
   Row,
   Col,
-  Input,
   Tag,
   Divider,
   Badge,
   Collapse,
 } from "antd";
+import { Input } from "../../../ui/input";
 import { Drawer } from "../../../ui/drawer";
 import { Tooltip } from "../../../ui/tooltip";
 import { message } from "../../../ui/feedback";

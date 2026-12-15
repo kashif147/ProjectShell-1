@@ -1,0 +1,318 @@
+/*
+ * Kit Input / TextArea / Password / Search (src/ui/input.jsx), Refined field standard (Phase 3c):
+ * 36px control (sm 32, lg 44; compact density from the tokens), 6px radius, 1px control border,
+ * hover text-2, brand border + 3px ring on focus, danger border for an error (warning amber),
+ * disabled / read-only on surface-2 with readable text. The values are the 3a wrappers' (FieldRefined.css),
+ * so a kit Input and a MyInput field in one row look the same.
+ *
+ * Plain classes (no .ps-ui scope) so it works anywhere. App.css styles every input:focus and
+ * textarea:disabled with !important; the kit selectors are more specific and repeat !important
+ * only where those globals would otherwise win.
+ */
+
+.ps-input,
+.ps-input-affix {
+  box-sizing: border-box;
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  height: var(--ps-control-h);
+  margin: 0;
+  padding: 0 12px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ps-text);
+  background-color: var(--ps-surface);
+  border: 1px solid var(--ps-line-control);
+  border-radius: var(--ps-radius-control);
+  box-shadow: none;
+  outline: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+input.ps-input {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ps-input::placeholder {
+  color: var(--ps-text-3);
+  opacity: 1;
+}
+
+/* type="search": no browser cancel button or decoration (the kit has its own clear button). */
+.ps-input[type="search"]::-webkit-search-cancel-button,
+.ps-input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* :where() keeps hover at the specificity of one class + :hover, so a screen's own hover rule wins. */
+.ps-input:hover:where(:not(:disabled):not(:focus):not(.ps-input--error):not(.ps-input--warning)),
+.ps-input-affix:hover:where(:not(.ps-input-affix--disabled):not(.ps-input-affix--focused):not(.ps-input--error):not(.ps-input--warning)) {
+  border-color: var(--ps-text-2);
+}
+
+.ps-input:focus,
+.ps-input-affix.ps-input-affix--focused {
+  background-color: var(--ps-surface) !important;
+  border-color: var(--ps-brand) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
+}
+
+.ps-input.ps-input--error,
+.ps-input-affix.ps-input--error {
+  border-color: var(--ps-danger) !important;
+}
+.ps-input.ps-input--error:focus,
+.ps-input-affix.ps-input--error.ps-input-affix--focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-danger) 16%, transparent);
+}
+.ps-input.ps-input--warning,
+.ps-input-affix.ps-input--warning {
+  border-color: var(--ps-warning) !important;
+}
+.ps-input.ps-input--warning:focus,
+.ps-input-affix.ps-input--warning.ps-input-affix--focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-warning) 16%, transparent);
+}
+
+.ps-input.ps-input--disabled,
+.ps-input:disabled,
+.ps-input-affix.ps-input-affix--disabled {
+  color: var(--ps-text) !important;
+  background-color: var(--ps-surface-2) !important;
+  border-color: var(--ps-line) !important;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+  -webkit-text-fill-color: var(--ps-text);
+}
+
+.ps-input[readonly]:not(.ps-input-affix .ps-input),
+.ps-input-affix.ps-input-affix--readonly {
+  background-color: var(--ps-surface-2);
+}
+
+/* Sizes */
+.ps-input.ps-input--sm,
+.ps-input-affix.ps-input--sm {
+  height: var(--ps-control-h-sm);
+  padding: 0 10px;
+  font-size: 13px;
+}
+.ps-input.ps-input--lg,
+.ps-input-affix.ps-input--lg {
+  height: var(--ps-control-h-lg);
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+/* Variants */
+.ps-input.ps-input--borderless,
+.ps-input-affix.ps-input--borderless {
+  background-color: transparent;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.ps-input.ps-input--filled,
+.ps-input-affix.ps-input--filled {
+  background-color: var(--ps-surface-2);
+  border-color: transparent;
+}
+
+/* ---------- affix wrapper: prefix, input, clear / suffix ---------- */
+.ps-input-affix {
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  cursor: text;
+}
+
+.ps-input-affix > .ps-input {
+  flex: 1 1 auto;
+  width: auto;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+
+.ps-input-affix.ps-input-affix--disabled > .ps-input {
+  cursor: not-allowed;
+}
+
+.ps-input__prefix,
+.ps-input__suffix {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--ps-text-2);
+}
+
+.ps-input__clear,
+.ps-input-password__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  color: var(--ps-text-3);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  line-height: 1;
+}
+.ps-input__clear:hover,
+.ps-input-password__icon:hover {
+  color: var(--ps-text);
+}
+.ps-input__clear--hidden {
+  visibility: hidden;
+}
+.ps-input-affix--disabled .ps-input-password__icon {
+  cursor: not-allowed;
+}
+
+/* ---------- addon group (addonBefore / addonAfter, Search's button) ---------- */
+.ps-input-group {
+  display: inline-flex;
+  /* centred, so a group given a taller inline height keeps control-height parts in the middle (as antd) */
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  vertical-align: top;
+}
+
+.ps-input-group > .ps-input,
+.ps-input-group > .ps-input-affix {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.ps-input-group__addon {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  min-height: var(--ps-control-h);
+  padding: 0 11px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  color: var(--ps-text-2);
+  background: var(--ps-surface-2);
+  border: 1px solid var(--ps-line-control);
+}
+.ps-input-group__addon:first-child {
+  border-right: 0;
+  border-radius: var(--ps-radius-control) 0 0 var(--ps-radius-control);
+}
+.ps-input-group__addon:last-child {
+  border-left: 0;
+  border-radius: 0 var(--ps-radius-control) var(--ps-radius-control) 0;
+}
+.ps-input-group > .ps-input-group__addon:first-child + :is(.ps-input, .ps-input-affix) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.ps-input-group > :is(.ps-input, .ps-input-affix):not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* ---------- Search: the button is the right-hand addon ---------- */
+.ps-input-search .ps-input-group__addon:last-child {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.ps-input-search__button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--ps-control-h);
+  height: var(--ps-control-h);
+  margin: 0;
+  margin-left: -1px;
+  padding: 0;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  /* the icon in the brand colour, as antd's search button */
+  color: var(--ps-brand);
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line-control);
+  border-radius: 0 var(--ps-radius-control) var(--ps-radius-control) 0;
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+.ps-input-search__button:hover:not(:disabled) {
+  color: var(--ps-brand-strong);
+  border-color: var(--ps-text-2);
+}
+.ps-input-search__button:not(.ps-input-search__button--primary):has(> :not(svg)) {
+  padding: 0 12px;
+}
+.ps-input-search__button:focus-visible {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: 1px;
+}
+.ps-input-search__button:disabled {
+  color: var(--ps-text-3);
+  background: var(--ps-surface-2);
+  border-color: var(--ps-line);
+  cursor: not-allowed;
+}
+.ps-input-search__button--primary {
+  padding: 0 12px;
+  color: var(--ps-brand-fg);
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+}
+.ps-input-search__button--primary:hover:not(:disabled) {
+  color: var(--ps-brand-fg);
+  background: var(--ps-brand-strong);
+  border-color: var(--ps-brand-strong);
+}
+.ps-input-search__button--loading {
+  cursor: default;
+}
+
+.ps-input__spin {
+  animation: ps-input-spin 0.9s linear infinite;
+}
+@keyframes ps-input-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-input,
+  .ps-input-affix,
+  .ps-input-search__button {
+    transition: none;
+  }
+  .ps-input__spin {
+    animation: none;
+  }
+}
+
+/* ---------- TextArea ---------- */
+textarea.ps-input.ps-input--textarea {
+  display: block;
+  height: auto;
+  min-height: var(--ps-control-h);
+  padding: 8px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
