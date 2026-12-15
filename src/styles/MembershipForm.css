@@ -615,17 +615,32 @@
 
 .membership-form.compact .ant-radio-wrapper,
 .membership-form.compact .ant-checkbox-wrapper,
-.membership-form.compact .ps-radio {
+.membership-form.compact .ps-radio,
+.membership-form.compact .ps-check {
   color: var(--membership-ink);
   font-size: 13.5px;
   font-weight: 500;
 }
 
-/* Kit radio rules here apply to unchecked options only: a checked antd radio kept Theme.css's
-   !important brand fill and border over this form's rules, and the kit's checked dot stays brand. */
+/* A disabled (read-only profile) box's text stays muted: antd greyed it on its inner span, under the
+   form's ink above; the kit's text is the label's own. */
+.membership-form.compact .ps-check.ps-check--disabled {
+  color: var(--ps-text-3);
+}
+
+/* Checkboxes keep antd's text face (Roboto, App.js ConfigProvider): in the 340px consent column
+   "I consent to receive correspondence from INMO" fits one line only in it. */
+.membership-form.compact .ps-check {
+  font-family: "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Kit radio and checkbox rules here apply to unchecked options only: a checked (or, for a checkbox,
+   partly checked) antd control kept Theme.css's !important brand fill and border over this form's
+   rules, and the kit's checked fill stays brand. */
 .membership-form.compact .ant-radio-inner,
 .membership-form.compact .ant-checkbox-inner,
-.membership-form.compact .ps-radio:not(.ps-radio--checked) .ps-radio__dot {
+.membership-form.compact .ps-radio:not(.ps-radio--checked) .ps-radio__dot,
+.membership-form.compact .ps-check:not(.ps-check--checked):not(.ps-check--indeterminate):not(.ps-check--disabled) .ps-check__box {
   border-color: var(--membership-border);
 }
 
@@ -644,7 +659,8 @@
 
 .membership-form.compact .ant-radio-wrapper:hover .ant-radio-inner,
 .membership-form.compact .ant-checkbox-wrapper:hover .ant-checkbox-inner,
-.membership-form.compact .ps-radio:not(.ps-radio--checked):hover .ps-radio__dot {
+.membership-form.compact .ps-radio:not(.ps-radio--checked):hover .ps-radio__dot,
+.membership-form.compact .ps-check:not(.ps-check--checked):not(.ps-check--indeterminate):not(.ps-check--disabled):hover .ps-check__box {
   border-color: var(--membership-amber);
 }
 

@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Checkbox,
   Button,
   Spin,
   Flex,
   Select,
   Input,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import { Modal } from "../../ui/modal";
 import { Tooltip } from "../../ui/tooltip";

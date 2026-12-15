@@ -180,7 +180,8 @@
  * with the brand palette. Unchecked = outlined, checked = solid fill (brand
  * accent by default, semantic green/red for the process/reject actions).
  */
-.application-form-toggle-chip.ant-checkbox-wrapper {
+.application-form-toggle-chip.ant-checkbox-wrapper,
+.application-form-toggle-chip.ps-check {
   align-items: center;
   background: #fff;
   border: 1.5px solid var(--app-form-border);
@@ -201,13 +202,24 @@
   user-select: none;
 }
 
-.application-form-toggle-chip.ant-checkbox-wrapper .ant-checkbox {
+.application-form-toggle-chip.ant-checkbox-wrapper .ant-checkbox,
+.application-form-toggle-chip.ps-check .ps-check__control,
+.application-form-toggle-chip.ps-check::after {
   display: none;
+}
+
+/* Kit chip (Phase 3b-4): App.css's `margin-right: 6px !important` kept a 6px gap after each antd
+   chip over `margin: 0` above; the kit's own end margin is what that rule now meets, so set it
+   here. Text in antd's face (Roboto, App.js ConfigProvider) so the topbar keeps its widths. */
+.application-form-toggle-chip.ps-check {
+  margin-inline-end: 6px;
+  font-family: "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
 /* The label text inherits the wrapper colour (set with !important so it beats
    the global `.application-mgt-shell label` colour override). */
-.application-form-toggle-chip.ant-checkbox-wrapper > span:not(.ant-checkbox) {
+.application-form-toggle-chip.ant-checkbox-wrapper > span:not(.ant-checkbox),
+.application-form-toggle-chip.ps-check > .ps-check__label {
   align-items: center;
   color: inherit !important;
   display: inline-flex;
@@ -215,48 +227,57 @@
   padding: 0;
 }
 
-.application-form-toggle-chip.ant-checkbox-wrapper:hover {
+.application-form-toggle-chip.ant-checkbox-wrapper:hover,
+.application-form-toggle-chip.ps-check:hover {
   background: var(--app-form-amber-tint);
   border-color: var(--app-form-amber);
   color: var(--app-form-amber-deep) !important;
 }
 
-/* Default (Batch Entry) checked -> brand accent fill */
-.application-form-toggle-chip.ant-checkbox-wrapper:has(.ant-checkbox-checked) {
+/* Default (Batch Entry) checked -> brand accent fill. The kit selectors repeat .ps-check so they
+   outrank the hover rules, as `:has(...)` did for antd's. */
+.application-form-toggle-chip.ant-checkbox-wrapper:has(.ant-checkbox-checked),
+.application-form-toggle-chip.ps-check.ps-check--checked {
   background: var(--app-form-amber);
   border-color: var(--app-form-amber);
   color: #fff !important;
 }
 
-.application-form-toggle-chip.application-form-action--process.ant-checkbox-wrapper {
+.application-form-toggle-chip.application-form-action--process.ant-checkbox-wrapper,
+.application-form-toggle-chip.application-form-action--process.ps-check {
   border-color: #22c55e;
   color: #15803d !important;
 }
 
-.application-form-toggle-chip.application-form-action--process.ant-checkbox-wrapper:hover {
+.application-form-toggle-chip.application-form-action--process.ant-checkbox-wrapper:hover,
+.application-form-toggle-chip.application-form-action--process.ps-check:hover {
   background: #dcfce7;
   border-color: #16a34a;
   color: #166534 !important;
 }
 
-.application-form-toggle-chip.application-form-action--process.ant-checkbox-wrapper:has(.ant-checkbox-checked) {
+.application-form-toggle-chip.application-form-action--process.ant-checkbox-wrapper:has(.ant-checkbox-checked),
+.application-form-toggle-chip.application-form-action--process.ps-check.ps-check--checked {
   background: #16a34a;
   border-color: #16a34a;
   color: #fff !important;
 }
 
-.application-form-toggle-chip.application-form-action--reject.ant-checkbox-wrapper {
+.application-form-toggle-chip.application-form-action--reject.ant-checkbox-wrapper,
+.application-form-toggle-chip.application-form-action--reject.ps-check {
   border-color: #ef4444;
   color: #b91c1c !important;
 }
 
-.application-form-toggle-chip.application-form-action--reject.ant-checkbox-wrapper:hover {
+.application-form-toggle-chip.application-form-action--reject.ant-checkbox-wrapper:hover,
+.application-form-toggle-chip.application-form-action--reject.ps-check:hover {
   background: #fee2e2;
   border-color: #dc2626;
   color: #991b1b !important;
 }
 
-.application-form-toggle-chip.application-form-action--reject.ant-checkbox-wrapper:has(.ant-checkbox-checked) {
+.application-form-toggle-chip.application-form-action--reject.ant-checkbox-wrapper:has(.ant-checkbox-checked),
+.application-form-toggle-chip.application-form-action--reject.ps-check.ps-check--checked {
   background: #dc2626;
   border-color: #dc2626;
   color: #fff !important;
@@ -264,7 +285,9 @@
 
 /* Disabled chips read as muted, non-interactive */
 .application-form-toggle-chip.ant-checkbox-wrapper-disabled,
-.application-form-toggle-chip.ant-checkbox-wrapper-disabled:hover {
+.application-form-toggle-chip.ant-checkbox-wrapper-disabled:hover,
+.application-form-toggle-chip.ps-check--disabled,
+.application-form-toggle-chip.ps-check--disabled:hover {
   background: #f3f6f6;
   border-color: var(--app-form-border);
   color: var(--app-form-ink-soft) !important;
@@ -1228,13 +1251,39 @@
 /* Use the strong brand ink for consent copy — the previous muted amber tone
    was too low-contrast against the pale box and read as dull/disabled. */
 .application-mgt-shell .consent-box .ant-checkbox-wrapper,
-.application-mgt-shell .checkbox-notice-box .ant-checkbox-wrapper {
+.application-mgt-shell .checkbox-notice-box .ant-checkbox-wrapper,
+.application-mgt-shell .consent-box .ps-check,
+.application-mgt-shell .checkbox-notice-box .ps-check {
   align-items: flex-start;
   color: var(--app-form-ink) !important;
   display: flex;
   gap: 10px;
   line-height: 1.45;
   width: 100%;
+}
+
+/* Kit boxes here: antd's text sat 8px past this gap (its label's start padding) on a 16px box, so
+   the kit gap is 16px (18px box + 16 = antd's 34px); its row is the text line (20.3px), without the
+   kit's 22px minimum. */
+.application-mgt-shell .consent-box .ps-check,
+.application-mgt-shell .checkbox-notice-box .ps-check {
+  gap: 16px;
+  min-height: 0;
+}
+
+/* antd greyed a disabled box's text on its inner span, under the ink above; the kit's text is the
+   label's own, so keep a disabled consent's text muted here (read-only application). */
+.application-mgt-shell .consent-box .ps-check--disabled,
+.application-mgt-shell .checkbox-notice-box .ps-check--disabled {
+  color: var(--ps-text-3) !important;
+}
+
+/* An unticked disabled box stays white on these tinted cards (App.css made every antd box white);
+   the kit's grey disabled fill all but disappears on the tint. */
+.application-mgt-shell .consent-box .ps-check--disabled:not(.ps-check--checked):not(.ps-check--indeterminate) .ps-check__box,
+.application-mgt-shell .checkbox-notice-box .ps-check--disabled:not(.ps-check--checked):not(.ps-check--indeterminate) .ps-check__box {
+  background: var(--ps-surface);
+  border-color: var(--ps-line-strong);
 }
 
 .application-mgt-shell .consent-box-text {
@@ -1281,16 +1330,29 @@
   row-gap: 2px;
 }
 
-.application-mgt-shell .consent-box--correspondence .ant-checkbox-wrapper {
+.application-mgt-shell .consent-box--correspondence .ant-checkbox-wrapper,
+.application-mgt-shell .consent-box--correspondence .ps-check {
   align-items: center;
   gap: 18px;
 }
 
-.application-mgt-shell .consent-box--correspondence .ant-checkbox {
+/* kit: 22px box + 26px = antd's 48px text start (22 + 18 + its 8px label padding) */
+.application-mgt-shell .consent-box--correspondence .ps-check {
+  gap: 26px;
+}
+
+.application-mgt-shell .consent-box--correspondence .ant-checkbox,
+.application-mgt-shell .consent-box--correspondence .ps-check__control {
   align-self: center;
 }
 
-.application-mgt-shell .consent-box--correspondence .ant-checkbox-inner {
+.application-mgt-shell .consent-box--correspondence .ps-check__control {
+  height: 22px;
+  width: 22px;
+}
+
+.application-mgt-shell .consent-box--correspondence .ant-checkbox-inner,
+.application-mgt-shell .consent-box--correspondence .ps-check__box {
   background: var(--app-form-teal) !important;
   border-color: var(--app-form-teal) !important;
   border-radius: 4px;
