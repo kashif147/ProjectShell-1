@@ -275,9 +275,9 @@ Values the kit must keep:
 
 | Screen | Controls deferred | Why deferred | Status |
 |---|---|---|---|
-| `pages/finance/Reconciliation.js` | `Input` (manual match GL doc no.), `Input.TextArea` (suspense reason), both in `Modal.confirm`, values sent in POST bodies | inputs only render with reconciliation data | Moved in 3c-3 (offline test data) |
-| `pages/finance/WriteOffsSummary.js` | `Input.TextArea` (recovery note in `Modal.confirm`) | needs write-off data | Moved in 3c-3 (offline test data) |
-| `component/finanace/FinanceByID.jsx` | `Input.TextArea` (recovery note in `Modal.confirm`) | needs a member ledger with a write-off | Moved in 3c-3 (offline test data) |
+| `pages/finance/Reconciliation.js` | `Input` (manual match GL doc no.), `Input.TextArea` (suspense reason), both in `dialog.confirm`, values sent in POST bodies | inputs only render with reconciliation data | Moved in 3c-3 (offline test data) |
+| `pages/finance/WriteOffsSummary.js` | `Input.TextArea` (recovery note in `dialog.confirm`) | needs write-off data | Moved in 3c-3 (offline test data) |
+| `component/finanace/FinanceByID.jsx` | `Input.TextArea` (recovery note in `dialog.confirm`) | needs a member ledger with a write-off | Moved in 3c-3 (offline test data) |
 | `pages/finance/DirectDebitBatchDetails.jsx` | `Input.TextArea` (PAIN.002 paste) | needs a direct debit batch in router state | Moved in 3c-3 (offline test data) |
 | `pages/finance/BatchMemberSummary.js` | `Input` (column filter search, `onPressEnter` confirms) | needs batch members | Moved in 3c-3 (offline test data) |
 
