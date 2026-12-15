@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Checkbox, Spin, Tag, Typography } from "antd";
+import { Button, Spin, Tag, Typography } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";

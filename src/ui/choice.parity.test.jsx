@@ -858,6 +858,66 @@ describe(`drawer, filter and table checkbox shapes (${IMPL})`, () => {
   });
 });
 
+describe(`choice-pair and nested-label checkbox shapes (${IMPL})`, () => {
+  test("two boxes used as one choice: ticking one unticks the other, re-ticking clears (payment authorisation)", () => {
+    const seen = jest.fn();
+    function Auth() {
+      const [value, setValue] = React.useState(null);
+      const set = (next) => {
+        const v = next === value ? null : next;
+        seen(v);
+        setValue(v);
+      };
+      return (
+        <>
+          <Checkbox checked={value === "on_file"} onChange={() => set("on_file")}>
+            On file
+          </Checkbox>
+          <Checkbox checked={value === "digital"} onChange={() => set("digital")}>
+            Digital
+          </Checkbox>
+        </>
+      );
+    }
+    render(<Auth />);
+    fireEvent.click(box("On file"));
+    expect([box("On file").checked, box("Digital").checked]).toEqual([true, false]);
+    fireEvent.click(box("Digital"));
+    expect([box("On file").checked, box("Digital").checked]).toEqual([false, true]);
+    fireEvent.click(box("Digital"));
+    expect([box("On file").checked, box("Digital").checked]).toEqual([false, false]);
+    expect(seen.mock.calls.map((c) => c[0])).toEqual(["on_file", "digital", null]);
+  });
+
+  test("label-less box inside an outer label: clicking the value text picks it once (duplicate merge)", () => {
+    const pick = jest.fn();
+    function Row() {
+      const [sel, setSel] = React.useState("APPLICATION");
+      const choose = (v) => {
+        pick(v);
+        setSel(v);
+      };
+      return (
+        <div>
+          <label className="duplicate-merge-value-option">
+            <Checkbox checked={sel === "APPLICATION"} onChange={() => choose("APPLICATION")} />
+            <span>app@example.com</span>
+          </label>
+          <label className="duplicate-merge-value-option">
+            <Checkbox checked={sel === "PROFILE"} onChange={() => choose("PROFILE")} />
+            <span>member@example.com</span>
+          </label>
+        </div>
+      );
+    }
+    render(<Row />);
+    fireEvent.click(screen.getByText("member@example.com"));
+    expect(pick.mock.calls).toEqual([["PROFILE"]]);
+    const [a, p] = screen.getAllByRole("checkbox");
+    expect([a.checked, p.checked]).toEqual([false, true]);
+  });
+});
+
 describe(`clicks reaching a clickable ancestor (${IMPL})`, () => {
   // antd's useBubbleLock: the label's click is followed by the browser's click on the input, which
   // antd stops bubbling; so an ancestor sees one click whether the box or the text is clicked.

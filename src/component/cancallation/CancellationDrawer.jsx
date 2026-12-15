@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Button, Tabs, Card, Row, Col, Tag, Table, Checkbox, Progress } from "antd";
+import { Button, Tabs, Card, Row, Col, Tag, Table, Progress } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Drawer } from "../../ui/drawer";
 import { Modal } from "../../ui/modal";
 import CustomSelect from "../common/CustomSelect";

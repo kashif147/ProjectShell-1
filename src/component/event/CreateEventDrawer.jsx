@@ -6,11 +6,11 @@ import {
   Row,
   Col,
   Card,
-  Checkbox,
   TimePicker,
   Input,
   Upload,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Switch } from "../../ui/switch";
 import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
