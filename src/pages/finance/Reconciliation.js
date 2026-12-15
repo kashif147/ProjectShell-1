@@ -5,7 +5,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Button, Input, Space, Spin } from "antd";
+import { Button, Space, Spin } from "antd";
+import { Input } from "../../ui/input";
 import { dialog } from "../../ui/dialogs";
 import { notification } from "../../ui/feedback";
 import axios from "axios";

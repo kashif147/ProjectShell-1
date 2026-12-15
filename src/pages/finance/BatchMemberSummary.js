@@ -8,10 +8,10 @@ import {
   Tag,
   Space,
   Card,
-  Input as AntInput,
   Select,
   Spin,
 } from "antd";
+import { Input as AntInput } from "../../ui/input";
 import { Dropdown } from "../../ui/dropdown";
 import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";

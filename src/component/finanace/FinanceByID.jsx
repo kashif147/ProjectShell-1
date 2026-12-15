@@ -12,8 +12,8 @@ import {
   Segmented,
   Tag,
   Alert,
-  Input,
 } from "antd";
+import { Input } from "../../ui/input";
 import { Dropdown } from "../../ui/dropdown";
 import { Tooltip } from "../../ui/tooltip";
 import { dialog } from "../../ui/dialogs";
