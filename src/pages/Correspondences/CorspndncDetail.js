@@ -7,9 +7,9 @@ import {
   Button,
   Select,
   Table,
-  Checkbox,
   Space,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import { Tooltip } from "../../ui/tooltip";
 import { FiRefreshCcw } from "react-icons/fi";

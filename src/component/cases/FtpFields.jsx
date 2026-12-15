@@ -1,5 +1,6 @@
 import React from "react";
-import { Row, Col, Checkbox } from "antd";
+import { Row, Col } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import MyInput from "../common/MyInput";
 import CustomSelect from "../common/CustomSelect";
 import MyDatePicker1 from "../common/MyDatePicker1";

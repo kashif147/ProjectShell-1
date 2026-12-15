@@ -12,7 +12,9 @@
 .ps-check {
   position: relative;
   display: inline-flex;
-  align-items: flex-start;
+  /* antd: the text sits on the line's baseline, so a box inline in running text lines up with the
+     words around it; the control is centred on the option (below) */
+  align-items: baseline;
   gap: 6px;
   max-width: 100%;
   margin: 0;
@@ -28,8 +30,15 @@
   font-weight: 400;
   color: var(--ps-text);
   cursor: pointer;
-  /* top, not middle: stacked options (menus, lists) keep antd's 22px rows (middle made them 23) */
-  vertical-align: top;
+}
+/* antd's zero-width no-break space: a label-less box still has a text baseline, so it lines up
+   in running text and table cells as antd's did */
+.ps-check::after {
+  content: "\a0";
+  width: 0;
+  overflow: hidden;
+  /* not spaced by the gap */
+  margin-inline-start: -6px;
 }
 
 .ps-check__control {

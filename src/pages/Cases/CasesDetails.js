@@ -10,10 +10,10 @@ import {
   Input,
   DatePicker,
   Select,
-  Checkbox,
   Tag,
   Spin,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Dropdown } from "../../ui/dropdown";
 import { Tooltip } from "../../ui/tooltip";
 import { PopConfirm } from "../../ui/popconfirm";
