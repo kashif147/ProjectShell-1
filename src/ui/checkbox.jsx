@@ -20,6 +20,7 @@
 import React from "react";
 import { ConfigProvider } from "antd";
 import "./styles/choice.css";
+import useBubbleLock from "./useBubbleLock";
 
 // antd's disabled context (Form `disabled`, ConfigProvider `componentDisabled`) still disables these,
 // as it did antd's own controls; read through the public hook so the app and Jest see the same copy.
@@ -52,9 +53,11 @@ const CheckboxBase = React.forwardRef(function Checkbox(props, ref) {
     checked: checkedProp,
     onChange,
     type = "checkbox",
+    onClick,
     ...rest
   } = props;
   const group = React.useContext(CheckboxGroupContext);
+  const [onLabelClick, onInputClick] = useBubbleLock(onClick);
   const inGroup = group && !skipGroup;
   const inputRef = React.useRef(null);
   const isControlled = Object.prototype.hasOwnProperty.call(props, "checked");
@@ -112,6 +115,7 @@ const CheckboxBase = React.forwardRef(function Checkbox(props, ref) {
       style={style}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      onClick={onLabelClick}
     >
       <span className="ps-check__control">
         <input
@@ -122,6 +126,7 @@ const CheckboxBase = React.forwardRef(function Checkbox(props, ref) {
           name={inGroup && group.name ? group.name : rest.name}
           checked={checked}
           disabled={disabled}
+          onClick={onInputClick}
           onChange={handleChange}
         />
         <span className="ps-check__box" aria-hidden="true">
