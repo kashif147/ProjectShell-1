@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Space, Input, Checkbox, Button, Table } from 'antd'
+import { Space, Input, Button, Table } from 'antd'
+import { Checkbox } from '../../ui/checkbox';
 import { Dropdown } from '../../ui/dropdown';
 import { Menu } from '../../ui/menu';
 import { DownOutlined } from "@ant-design/icons";

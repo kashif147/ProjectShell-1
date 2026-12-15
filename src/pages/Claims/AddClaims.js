@@ -1,6 +1,7 @@
 
 import React from 'react';
-import { Row, Col, Input, DatePicker, Button, Checkbox } from 'antd';
+import { Row, Col, Input, DatePicker, Button } from 'antd';
+import { Checkbox } from '../../ui/checkbox';
 
 const { TextArea } = Input;
 function AddClaims() {

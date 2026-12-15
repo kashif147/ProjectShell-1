@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useCallback,
 } from "react";
-import { Table, Pagination, Space, Form, Input, Checkbox } from "antd";
+import { Table, Pagination, Space, Form, Input } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTableColumns } from "../../context/TableColumnsContext ";
 import { BsSliders, BsThreeDotsVertical } from "react-icons/bs";

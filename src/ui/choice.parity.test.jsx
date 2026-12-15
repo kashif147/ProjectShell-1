@@ -917,3 +917,48 @@ describe(`choice-pair and nested-label checkbox shapes (${IMPL})`, () => {
     expect([a.checked, p.checked]).toEqual([false, true]);
   });
 });
+
+describe(`menu-item and uncontrolled-with-value checkbox shapes (${IMPL})`, () => {
+  test("checkbox inside a Menu item with its own onClick (claims cover menu): same calls either way", () => {
+    const { Menu } = antd;
+    const item = jest.fn();
+    const change = jest.fn();
+    render(
+      <Menu
+        items={[
+          {
+            key: "2",
+            onClick: () => item("2"),
+            label: (
+              <Checkbox checked={false} onChange={(e) => change(e.target.checked)}>
+                Life Assurance (Member)
+              </Checkbox>
+            ),
+          },
+        ]}
+      />,
+    );
+    fireEvent.click(box("Life Assurance (Member)"));
+    fireEvent.click(screen.getByText("Life Assurance (Member)"));
+    // antd: the item's onClick runs for both clicks; the box reports checked=true each time (controlled false)
+    expect(item).toHaveBeenCalledTimes(2);
+    expect(change.mock.calls).toEqual([[true], [true]]);
+  });
+
+  test("uncontrolled box given a value (Bulk Registration): toggles itself, e.target.value and checked", () => {
+    const seen = jest.fn();
+    render(
+      <Checkbox value={undefined} onChange={(e) => seen([e.target.checked, e.target.value])}>
+        Bulk Registration
+      </Checkbox>,
+    );
+    fireEvent.click(box("Bulk Registration"));
+    expect(box("Bulk Registration").checked).toBe(true);
+    fireEvent.click(box("Bulk Registration"));
+    expect(box("Bulk Registration").checked).toBe(false);
+    expect(seen.mock.calls.map((c) => c[0])).toEqual([
+      [true, undefined],
+      [false, undefined],
+    ]);
+  });
+});

@@ -14,7 +14,6 @@ import {
   CalendarOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import Checkbox from "antd/es/checkbox/Checkbox";
 import ReminderSubCard from "./ReminderSubCard";
 import MyMenu from "../common/MyMenu";
 import { BsFiletypeXls } from "react-icons/bs";
