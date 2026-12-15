@@ -18,6 +18,7 @@
 import React from "react";
 import { ConfigProvider } from "antd";
 import "./styles/choice.css";
+import useBubbleLock from "./useBubbleLock";
 
 // antd's disabled context (Form `disabled`, ConfigProvider `componentDisabled`) still disables these,
 // as it did antd's own controls; read through the public hook so the app and Jest see the same copy.
@@ -49,9 +50,11 @@ const InternalRadio = React.forwardRef(function Radio(props, ref) {
     checked: checkedProp,
     onChange,
     optionType: optionTypeProp,
+    onClick,
     ...rest
   } = props;
   const group = React.useContext(RadioGroupContext);
+  const [onLabelClick, onInputClick] = useBubbleLock(onClick);
   const groupOptionType = React.useContext(RadioOptionTypeContext);
   const isButton = optionTypeProp === "button" || groupOptionType === "button";
   const inputRef = React.useRef(null);
@@ -98,6 +101,7 @@ const InternalRadio = React.forwardRef(function Radio(props, ref) {
       style={style}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      onClick={onLabelClick}
     >
       <input
         {...rest}
@@ -107,6 +111,7 @@ const InternalRadio = React.forwardRef(function Radio(props, ref) {
         name={group ? group.name : rest.name}
         checked={checked}
         disabled={disabled}
+        onClick={onInputClick}
         onChange={handleChange}
       />
       {!isButton && <span className="ps-radio__dot" aria-hidden="true" />}
