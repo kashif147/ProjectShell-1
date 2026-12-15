@@ -8,9 +8,9 @@ import {
   Col,
   Tag,
   Table,
-  Checkbox,
   Empty,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Modal } from "../../ui/modal";
 import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";

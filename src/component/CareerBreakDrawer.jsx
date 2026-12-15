@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import MyDrawer from './common/MyDrawer'
 import MyDatePicker from './common/MyDatePicker'
-import { Input, Table, Space, Checkbox } from 'antd'
+import { Input, Table, Space } from 'antd'
+import { Checkbox } from '../ui/checkbox';
 import { FaRegCircleQuestion } from "react-icons/fa6";
 import { AiFillDelete } from "react-icons/ai";
 import { FaEdit } from "react-icons/fa";

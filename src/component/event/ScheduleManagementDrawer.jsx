@@ -6,8 +6,8 @@ import {
   Col,
   TimePicker,
   Input,
-  Checkbox,
 } from 'antd';
+import { Checkbox } from '../../ui/checkbox';
 import { Switch } from '../../ui/switch';
 import { dialog } from "../../ui/dialogs";
 import { EnvironmentOutlined, PlusOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons';

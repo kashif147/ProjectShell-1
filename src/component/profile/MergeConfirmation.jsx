@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Checkbox, Button, Row, Col } from 'antd';
+import { Button, Row, Col } from 'antd';
+import { Checkbox } from '../../ui/checkbox';
 import { Drawer } from '../../ui/drawer';
 import { CheckCircleOutlined, WarningOutlined } from '@ant-design/icons';
 import '../../styles/MyDrawer.css';

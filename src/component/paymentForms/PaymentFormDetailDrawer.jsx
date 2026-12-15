@@ -7,12 +7,12 @@ import {
   Form,
   Select,
   DatePicker,
-  Checkbox,
   Row,
   Col,
   Alert,
   InputNumber,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import { PopConfirm } from "../../ui/popconfirm";
 import { Drawer } from "../../ui/drawer";

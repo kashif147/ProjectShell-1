@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Row, Col, Input, Checkbox, Alert, Spin } from "antd";
+import { Row, Col, Input, Alert, Spin } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Dropdown } from "../../ui/dropdown";
 import { message } from "../../ui/feedback";
 import { LoadingOutlined } from "@ant-design/icons";
