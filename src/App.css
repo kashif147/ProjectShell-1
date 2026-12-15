@@ -1551,6 +1551,11 @@ tr {
   color: var(--labelColor) !important;
   font-weight: 450;
 }
+/* The kit checkbox sets its own weight later in the bundle; keep the weight antd's .lbl
+   checkboxes had (the other .lbl values are !important, or set again in MyDetails.css) */
+.lbl.ps-check {
+  font-weight: 450;
+}
 
 .primary-contact {
   font-size: 14px;
@@ -2485,7 +2490,9 @@ table tbody tr:nth-child(odd):hover td {
     border-color: var(--app-brand-accent);
     box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
   } */
-.form-checkbox {
+/* .ps-check too: the kit checkbox's own margin comes later in the bundle and would win a tie */
+.form-checkbox,
+.form-checkbox.ps-check {
   margin-left: 8px;
   font-size: 14px;
   /* Consistent font size for the checkbox */

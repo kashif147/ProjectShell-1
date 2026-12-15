@@ -8,12 +8,12 @@ import {
 } from "react";
 import {
   Table,
-  Checkbox,
   DatePicker,
   TimePicker,
   Select,
   Switch,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";

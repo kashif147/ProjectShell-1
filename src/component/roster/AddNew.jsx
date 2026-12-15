@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Form, Select, DatePicker, Checkbox, Button, Divider } from "antd";
+import { Form, Select, DatePicker, Button, Divider } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Modal } from "../../ui/modal";
 import moment from "moment";
 

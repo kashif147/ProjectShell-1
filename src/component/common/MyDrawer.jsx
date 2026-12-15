@@ -5,10 +5,10 @@ import {
   Pagination,
   Input,
   Table,
-  Checkbox,
   Row,
   Col,
 } from "antd";
+import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import MySelect from "./MySelect";
 import { Drawer } from "../../ui/drawer";

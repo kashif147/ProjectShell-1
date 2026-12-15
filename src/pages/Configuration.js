@@ -18,10 +18,10 @@ import {
   Space,
   Pagination,
   Divider,
-  Checkbox,
   Button,
   Spin,
 } from "antd";
+import { Checkbox } from "../ui/checkbox";
 import { dialog } from "../ui/dialogs";
 import { SearchOutlined } from "@ant-design/icons";
 import {
@@ -227,7 +227,9 @@ const FilterDropdown = ({
             >
               <Checkbox
                 checked={selectedKeys?.includes(option.value) || false}
-                style={{ marginRight: 8 }}
+                // 6, not 8: App.css gave antd's checkbox margin-right: 6px !important, so 6 is what
+                // this row has always shown
+                style={{ marginRight: 6 }}
               />
               <span style={{ fontSize: "14px" }}>{option.text}</span>
             </div>
