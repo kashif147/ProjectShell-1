@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Alert, Input, Space, Spin } from "antd";
+import { Alert, Space, Spin } from "antd";
+import { Input } from "../../ui/input";
 import { dialog } from "../../ui/dialogs";
 import { message } from "../../ui/feedback";
 import { useLocation, Link } from "react-router-dom";

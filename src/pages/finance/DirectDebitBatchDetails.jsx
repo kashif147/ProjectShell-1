@@ -9,10 +9,10 @@ import {
   Card,
   Descriptions,
   Alert,
-  Input,
   Space,
   Spin,
 } from "antd";
+import { Input } from "../../ui/input";
 import { Modal } from "../../ui/modal";
 import { PopConfirm } from "../../ui/popconfirm";
 import { message } from "../../ui/feedback";
