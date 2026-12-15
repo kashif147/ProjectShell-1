@@ -1000,3 +1000,146 @@ describe(`clicks reaching a clickable ancestor (${IMPL})`, () => {
     expect([parent.mock.calls.length, change.mock.calls]).toEqual([2, [["b"], ["a"]]]);
   });
 });
+
+describe(`application and membership form checkbox shapes (${IMPL})`, () => {
+  // MembershipForm's consent group, its handleChange reduced to the consent fields: the main box
+  // reads `consent` and writes `consentCorrespondence` (which sets `consent` and all four); each option
+  // sets `consentCorrespondence` when all four or none are ticked, never `consent`.
+  function ConsentGroup({ initial, onMain }) {
+    const [f, setF] = React.useState(initial);
+    const handleChange = (field, value) => {
+      const u = { ...f, [field]: value };
+      if (field === "consentCorrespondence") {
+        u.consent = value;
+        u.consentSMS = value;
+        u.consentEmail = value;
+        u.consentPost = value;
+        u.consentApp = value;
+      }
+      if (["consentSMS", "consentEmail", "consentPost", "consentApp"].includes(field)) {
+        const all = u.consentSMS && u.consentEmail && u.consentPost && u.consentApp;
+        const any = u.consentSMS || u.consentEmail || u.consentPost || u.consentApp;
+        if (all) u.consentCorrespondence = true;
+        else if (!any) u.consentCorrespondence = false;
+      }
+      setF(u);
+    };
+    const n = [f.consentSMS, f.consentEmail, f.consentPost, f.consentApp].filter(Boolean).length;
+    const ind = n > 0 && n < 4;
+    return (
+      <div>
+        <Checkbox
+          checked={f.consent}
+          indeterminate={ind}
+          className={ind ? "consent-checkbox-indeterminate" : ""}
+          onChange={(e) => {
+            onMain(e.target.checked);
+            handleChange("consentCorrespondence", e.target.checked);
+          }}
+        >
+          I consent
+        </Checkbox>
+        {["SMS", "Email", "Post", "App"].map((k) => (
+          <Checkbox key={k} checked={f[`consent${k}`]} onChange={(e) => handleChange(`consent${k}`, e.target.checked)}>
+            {k}
+          </Checkbox>
+        ))}
+        <output data-testid="consent">{`${f.consent ? 1 : 0}/${f.consentCorrespondence ? 1 : 0}`}</output>
+      </div>
+    );
+  }
+  const off = { consent: false, consentCorrespondence: false, consentSMS: false, consentEmail: false, consentPost: false, consentApp: false };
+  const subs = () => ["SMS", "Email", "Post", "App"].map((k) => (box(k).checked ? 1 : 0)).join("");
+  const main = () => box("I consent");
+  const mainState = () => `${main().checked ? "on" : "off"}${main().indeterminate ? "+ind" : ""}`;
+
+  test("consent: options tick one by one (partly, then all), main box from each state; indeterminate is the DOM property", () => {
+    const onMain = jest.fn();
+    render(<ConsentGroup initial={off} onMain={onMain} />);
+    expect([mainState(), subs()]).toEqual(["off", "0000"]);
+    fireEvent.click(screen.getByText("SMS"));
+    expect([mainState(), subs(), screen.getByTestId("consent").textContent]).toEqual(["off+ind", "1000", "0/0"]);
+    // unticked and partly ticked -> main ticks all four
+    fireEvent.click(screen.getByText("I consent"));
+    expect([onMain.mock.calls.at(-1)[0], mainState(), subs()]).toEqual([true, "on", "1111"]);
+    // ticked and partly ticked -> main clears all four
+    fireEvent.click(screen.getByText("Email"));
+    expect([mainState(), subs(), screen.getByTestId("consent").textContent]).toEqual(["on+ind", "1011", "1/1"]);
+    fireEvent.click(screen.getByText("I consent"));
+    expect([onMain.mock.calls.at(-1)[0], mainState(), subs()]).toEqual([false, "off", "0000"]);
+    // all four ticked one by one: consentCorrespondence set, main box (reads `consent`) stays unticked
+    ["SMS", "Email", "Post", "App"].forEach((k) => fireEvent.click(screen.getByText(k)));
+    expect([mainState(), subs(), screen.getByTestId("consent").textContent]).toEqual(["off", "1111", "0/1"]);
+    fireEvent.click(main());
+    expect([onMain.mock.calls.at(-1)[0], mainState(), subs(), screen.getByTestId("consent").textContent]).toEqual([true, "on", "1111", "1/1"]);
+    // unticking every option leaves `consent` set: main shows ticked, not partly
+    ["SMS", "Email", "Post", "App"].forEach((k) => fireEvent.click(box(k)));
+    expect([mainState(), subs(), screen.getByTestId("consent").textContent]).toEqual(["on", "0000", "1/0"]);
+    expect(onMain).toHaveBeenCalledTimes(3);
+  });
+
+  test("consent read-only: disabled boxes show the state and fire nothing", () => {
+    const onMain = jest.fn();
+    const onSub = jest.fn();
+    render(
+      <div>
+        <Checkbox checked indeterminate disabled onChange={onMain}>
+          I consent
+        </Checkbox>
+        <Checkbox checked disabled onChange={onSub}>
+          SMS
+        </Checkbox>
+        <Checkbox checked={false} disabled onChange={onSub}>
+          Email
+        </Checkbox>
+      </div>,
+    );
+    fireEvent.click(screen.getByText("I consent"));
+    fireEvent.click(box("SMS"));
+    fireEvent.click(screen.getByText("Email"));
+    expect([main().disabled, main().checked, main().indeterminate, box("SMS").checked, box("Email").checked]).toEqual([true, true, true, true, false]);
+    expect([onMain.mock.calls.length, onSub.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  test("application toggle chips (Batch Entry / Process / Reject): e.target.name and checked, one call per text click, disabled silent", () => {
+    // ApplicationMgtDrawer's handleChange reads { name, checked } from e.target.
+    const seen = [];
+    function Chips({ approveDisabled }) {
+      const [sel, setSel] = React.useState({ Bulk: false, Approve: false, Reject: false });
+      const handleChange = (e) => {
+        const { name, checked } = e.target;
+        seen.push([name, checked]);
+        setSel((p) => ({ ...p, [name]: checked }));
+      };
+      return (
+        <div>
+          <Checkbox className="application-form-toggle-chip" name="Bulk" checked={sel.Bulk} onChange={handleChange}>
+            Batch Entry
+          </Checkbox>
+          <Checkbox className="application-form-toggle-chip application-form-action--process" name="Approve" checked={sel.Approve} disabled={approveDisabled} onChange={handleChange}>
+            Process
+          </Checkbox>
+          <Checkbox className="application-form-toggle-chip application-form-action--reject" name="Reject" checked={sel.Reject} onChange={handleChange}>
+            Reject
+          </Checkbox>
+        </div>
+      );
+    }
+    const { rerender } = render(<Chips approveDisabled />);
+    fireEvent.click(screen.getByText("Batch Entry"));
+    fireEvent.click(screen.getByText("Process"));
+    fireEvent.click(screen.getByText("Reject"));
+    expect(seen).toEqual([
+      ["Bulk", true],
+      ["Reject", true],
+    ]);
+    rerender(<Chips approveDisabled={false} />);
+    fireEvent.click(screen.getByText("Process"));
+    fireEvent.click(screen.getByText("Batch Entry"));
+    expect(seen.slice(2)).toEqual([
+      ["Approve", true],
+      ["Bulk", false],
+    ]);
+    expect([box("Batch Entry").checked, box("Process").checked, box("Reject").checked]).toEqual([false, true, true]);
+  });
+});
