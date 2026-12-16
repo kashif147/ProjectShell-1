@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import MyDrawer from '../common/MyDrawer';
-import { Button, Select, Input, Table, Space } from 'antd';
+import { Button, Select, Table, Space } from "antd";
+import { Input } from "../../ui/input";
 import { Checkbox } from '../../ui/checkbox';
 import { useMsal } from '@azure/msal-react';
 import { FaRegCircleQuestion } from "react-icons/fa6";

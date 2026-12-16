@@ -5,8 +5,8 @@ import {
   Row,
   Col,
   TimePicker,
-  Input,
-} from 'antd';
+} from "antd";
+import { Input } from "../../ui/input";
 import { Checkbox } from '../../ui/checkbox';
 import { Switch } from '../../ui/switch';
 import { dialog } from "../../ui/dialogs";

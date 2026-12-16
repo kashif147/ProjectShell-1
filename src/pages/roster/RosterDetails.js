@@ -1,6 +1,7 @@
 import { React, useState } from 'react'
 import { Calendar, momentLocalizer } from 'react-big-calendar'
-import { Button, Select, TimePicker, Input, Table } from 'antd'
+import { Button, Select, TimePicker, Table } from "antd";
+import { Input } from "../../ui/input";
 import { FaAngleRight } from "react-icons/fa";
 import { FaAngleLeft } from "react-icons/fa";
 import moment from 'moment'

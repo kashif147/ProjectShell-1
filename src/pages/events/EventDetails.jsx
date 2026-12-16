@@ -2,16 +2,16 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
-    Button,
-    Row,
-    Col,
-    Input,
-    Tag,
-    Avatar,
-    Typography,
-    Descriptions,
-    Popover
-} from 'antd';
+  Button,
+  Row,
+  Col,
+  Tag,
+  Avatar,
+  Typography,
+  Descriptions,
+  Popover,
+} from "antd";
+import { Input } from "../../ui/input";
 import { message } from "../../ui/feedback";
 import {
     SearchOutlined,

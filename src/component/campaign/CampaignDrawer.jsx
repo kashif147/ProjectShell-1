@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import {
   Form,
-  Input,
   Select,
   DatePicker,
   Button,
@@ -9,6 +8,7 @@ import {
   Typography,
   Divider,
 } from "antd";
+import { Input } from "../../ui/input";
 import { Switch } from "../../ui/switch";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";

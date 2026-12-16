@@ -4,7 +4,6 @@ import {
   Spin,
   Flex,
   Select,
-  Input,
 } from "antd";
 import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
@@ -263,7 +262,6 @@ const upsertSubscriptionDetailsForSubmit = async ({
   }
 };
 
-const { Search: AntdSearch } = Input;
 const { Option } = Select;
 
 function AppFormGrid({ children, cols = 3, className = "" }) {

@@ -1,9 +1,8 @@
 
 import React from 'react';
-import { Row, Col, Input, DatePicker, Button } from 'antd';
+import { Row, Col, DatePicker, Button } from 'antd';
 import { Checkbox } from '../../ui/checkbox';
 
-const { TextArea } = Input;
 function AddClaims() {
     const handleCancel = () => {
       };

@@ -8,12 +8,12 @@ import React, {
 import { useLocation } from "react-router-dom";
 import {
   Button,
-  Input,
   List,
   Avatar,
   Space,
   Spin,
 } from "antd";
+import { Input } from "../ui/input";
 import { message } from "../ui/feedback";
 import {
   RobotOutlined,
