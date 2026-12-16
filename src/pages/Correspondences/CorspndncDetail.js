@@ -3,12 +3,12 @@ import ChatComponent from "../../component/corespondence/ChatComponent";
 import "../../styles/Correspondence.css";
 import {
   Tabs,
-  Input,
   Button,
   Select,
   Table,
   Space,
 } from "antd";
+import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import { Tooltip } from "../../ui/tooltip";
