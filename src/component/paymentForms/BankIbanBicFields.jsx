@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import { Col, Form, Input, Row } from "antd";
+import { Col, Form, Row } from "antd";
+import { Input } from "../../ui/input";
 import {
   BIC_INPUT_PROPS,
   bicFormItemProps,

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Button, Card, Input, Skeleton, Space } from "antd";
+import { Alert, Button, Card, Skeleton, Space } from "antd";
+import { Input } from "../../../ui/input";
 import { Switch } from "../../../ui/switch";
 import MyAlert from "../../common/MyAlert";
 import ConnectionStatusBadge from "./ConnectionStatusBadge";

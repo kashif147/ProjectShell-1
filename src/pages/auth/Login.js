@@ -1,6 +1,7 @@
 import { React, useState, useEffect, useCallback, useRef } from "react";
 import "../../styles/Login.css";
-import { Button, Divider, Input, Spin, Card, Typography } from "antd";
+import { Button, Divider, Spin, Card, Typography } from "antd";
+import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";

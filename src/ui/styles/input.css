@@ -318,3 +318,30 @@ textarea.ps-input.ps-input--textarea {
   line-height: 1.45;
   resize: vertical;
 }
+
+/* ---------- Inside antd Space.Compact (until Space moves to the kit) ----------
+ * antd joins its own compact items through a context the kit cannot read: inner corners square,
+ * a 1px overlap so the borders meet, the hovered / focused item on top. The kit field does the same
+ * here, and an antd Button joined to it stretches to the field's 36px instead of keeping 32px. */
+.ant-space-compact > .ps-input:not(:last-child),
+.ant-space-compact > .ps-input-affix:not(:last-child) {
+  margin-inline-end: -1px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.ant-space-compact > .ps-input:not(:first-child),
+.ant-space-compact > .ps-input-affix:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.ant-space-compact > .ps-input:hover,
+.ant-space-compact > .ps-input:focus,
+.ant-space-compact > .ps-input-affix:hover,
+.ant-space-compact > .ps-input-affix:focus-within {
+  position: relative;
+  z-index: 2;
+}
+.ant-space-compact:has(> .ps-input, > .ps-input-affix) > .ant-btn {
+  height: auto;
+  align-self: stretch;
+}
