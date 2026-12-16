@@ -381,6 +381,13 @@
 [data-ps-drawer][hidden] {
   display: none;
 }
+/* antd popups opened from the drawer (Select, DatePicker, table column filters) are mounted in
+   this root (ConfigProvider getPopupContainer in drawer.jsx), beside the panel, so they inherit
+   the root's pointer-events: none and clicks fall through them. Give them clicks back. :where
+   keeps the specificity at one attribute, so antd's own motion rules still win. */
+[data-ps-drawer] > :where(:not(.ps-drawer-mask, .ps-drawer)) {
+  pointer-events: auto;
+}
 [data-ps-drawer] .ps-drawer-mask {
   position: fixed;
   inset: 0;
