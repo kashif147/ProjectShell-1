@@ -133,7 +133,9 @@ input.ps-input {
 
 .ps-input-affix > .ps-input {
   flex: 1 1 auto;
-  width: auto;
+  /* 100% (as antd) rather than auto: a percentage width lets the input give up its intrinsic
+     size, so the field fits a shrink-to-fit container such as a dropdown menu. */
+  width: 100%;
   height: 100%;
   padding: 0;
   font: inherit;

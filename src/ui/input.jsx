@@ -37,6 +37,16 @@ const FormItemStatusContext = Form.Item.useStatus.Context;
 function useMergedValue(props) {
   const controlled = props.value !== undefined;
   const [inner, setInner] = React.useState(props.defaultValue);
+  // As rc-util's useMergedState: when value goes back to undefined (controlled to uncontrolled),
+  // the inner value resets, so the field does not show text typed before it was controlled.
+  const mounted = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    if (props.value === undefined) setInner(undefined);
+  }, [props.value]);
   const value = controlled ? props.value : inner;
   return [value === undefined || value === null ? "" : String(value), setInner];
 }

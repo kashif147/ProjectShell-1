@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import {
-  Input,
   Row,
   Col,
   Button,
 } from "antd";
+import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
 import { Dropdown } from "../../ui/dropdown";
 import { Menu } from "../../ui/menu";
