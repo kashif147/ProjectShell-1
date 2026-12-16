@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import { Alert, Button, Card, Input, Space, Typography } from "antd";
+import { Alert, Button, Card, Space, Typography } from "antd";
+import { Input } from "../../ui/input";
 import { scanCheckinPass } from "../../services/eventsApi";
 
 // P5 organiser check-in. The attendee shows their check-in pass (QR) from the portal; a USB/

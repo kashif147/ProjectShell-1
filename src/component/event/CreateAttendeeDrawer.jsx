@@ -6,8 +6,8 @@ import {
   Typography,
   Tag,
   Space,
-  Input,
-} from 'antd';
+} from "antd";
+import { Input } from "../../ui/input";
 import { Radio } from '../../ui/radio';
 import { Drawer } from '../../ui/drawer';
 import { Tooltip } from '../../ui/tooltip';

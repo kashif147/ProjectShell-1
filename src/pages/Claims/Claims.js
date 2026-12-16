@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Button, Form, Input, Table } from 'antd';
+import { Button, Form, Table } from "antd";
+import { Input } from "../../ui/input";
 import { PopConfirm } from '../../ui/popconfirm';
 
 // EditableRow component for wrapping rows with Form

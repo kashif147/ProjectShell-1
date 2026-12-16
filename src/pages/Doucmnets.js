@@ -1,6 +1,6 @@
 import React from 'react'
 import { CiMenuBurger } from "react-icons/ci";
-import { Input } from 'antd'
+import { Input } from "../ui/input";
 import { BiSolidPrinter } from "react-icons/bi";
 import ChatComponent from '../component/corespondence/ChatComponent'
 

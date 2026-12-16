@@ -7,9 +7,9 @@ import {
   Col,
   Card,
   TimePicker,
-  Input,
   Upload,
 } from "antd";
+import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
 import { Switch } from "../../ui/switch";
 import { Tooltip } from "../../ui/tooltip";

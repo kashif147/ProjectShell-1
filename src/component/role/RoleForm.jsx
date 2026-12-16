@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Form, Input, Select, Button, Space } from "antd";
+import { Form, Select, Button, Space } from "antd";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import { getTenantsList, ROLE_CATEGORIES } from "../../constants/Roles";
@@ -12,7 +12,6 @@ import { useSelector } from "react-redux";
 import { updateFtn } from "../../utils/Utilities";
 
 const { Option } = Select;
-const { TextArea } = Input;
 
 const RoleForm = ({ isEdit, onClose, role }) => {
   const dispatch = useDispatch();

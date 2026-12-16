@@ -10,7 +10,6 @@ import { useSelector, useDispatch } from "react-redux";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
 import {
   Form,
-  Input,
   Select,
   DatePicker,
   Row,
@@ -36,7 +35,6 @@ import { updateBatchDetail } from "../../features/profiles/BatchDetailsSlice";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 
-const { TextArea } = Input;
 const { Title, Text } = Typography;
 
 const requiredBatchColumns = ["Membership No", "Value for Periods Selected"];
