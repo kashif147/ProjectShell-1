@@ -3,11 +3,11 @@ import {
   Button,
   Space,
   Pagination,
-  Input,
   Table,
   Row,
   Col,
 } from "antd";
+import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import MySelect from "./MySelect";
@@ -18,7 +18,7 @@ import { AiFillDelete } from "react-icons/ai";
 import { FaEdit } from "react-icons/fa";
 import { FaFile } from "react-icons/fa";
 import MyDatePicker from "./MyDatePicker";
-import TextArea from "antd/es/input/TextArea";
+import { TextArea } from "../../ui/input";
 import { FaUserAlt } from "react-icons/fa";
 import { BiRefresh } from "react-icons/bi";
 import { useDispatch, useSelector } from "react-redux";
