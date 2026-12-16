@@ -137,7 +137,7 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
     const onApply = jest.fn();
     render(<Harness Filter={NumberFilter} label="Amount" initialOperator="==" onApply={onApply} />);
     await open("Amount");
-    const amount = inPanel("input.ant-input-number-input");
+    const amount = inPanel("input[role=\"spinbutton\"]");
     await act(async () => fireEvent.change(amount, { target: { value: "5" } }));
     await act(async () => fireEvent.blur(amount));
     await wait(20);
@@ -153,9 +153,9 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
     expect(badge().getAttribute("title")).toBe("1");
 
     await open("Amount");
-    expect(inPanel("input.ant-input-number-input").value).toBe("5.00");
+    expect(inPanel("input[role=\"spinbutton\"]").value).toBe("5.00");
     await act(async () => fireEvent.click(radio("Between (range)")));
-    const [min, max] = visibleMenu().querySelectorAll("input.ant-input-number-input");
+    const [min, max] = visibleMenu().querySelectorAll("input[role=\"spinbutton\"]");
     await act(async () => fireEvent.change(min, { target: { value: "1" } }));
     await act(async () => fireEvent.change(max, { target: { value: "9.5" } }));
     await act(async () => fireEvent.blur(max));
@@ -187,7 +187,7 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
     render(<Harness Filter={DateRang} label="Created At" initialOperator="between" onApply={onApply} />);
     await open("Created At");
     await act(async () => fireEvent.click(radio("Within the last")));
-    const num = inPanel("input.ant-input-number-input");
+    const num = inPanel("input[role=\"spinbutton\"]");
     await act(async () => fireEvent.change(num, { target: { value: "3" } }));
     await act(async () => fireEvent.blur(num));
     // Open the unit Select (its popup renders in document.body, outside the panel DOM).
@@ -217,7 +217,7 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
 
     await open("Created At");
     expect(radio("Within the last").querySelector("input[type=radio]").checked).toBe(true);
-    expect(inPanel("input.ant-input-number-input").value).toBe("3");
+    expect(inPanel("input[role=\"spinbutton\"]").value).toBe("3");
     await act(async () => fireEvent.click(button("Reset")));
     await wait(50);
     expect(onApply).toHaveBeenLastCalledWith({

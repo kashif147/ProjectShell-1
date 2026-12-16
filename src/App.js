@@ -1,9 +1,10 @@
 import "./App.css";
 import "./styles/Utilites.css";
 import "./styles/GlobalChatbot.css";
-// Kit Input styles (Phase 3c) load once, early in main.css, so every screen stylesheet (main or a lazy
+// Kit Input and InputNumber styles (Phase 3c) load once, early in main.css, so every screen stylesheet (main or a lazy
 // chunk) comes after them, as antd's injected styles did; lazy chunks then carry no later copy.
 import "./ui/styles/input.css";
+import "./ui/styles/input-number.css";
 import Entry from "./Entry";
 import React, { useEffect, useRef } from "react";
 import AuthProvider from "./pages/auth/AuthProvider";

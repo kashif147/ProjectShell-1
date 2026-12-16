@@ -5,11 +5,11 @@ import {
   Col,
   Button,
   Select,
-  InputNumber,
   Table,
   Statistic,
   Space,
 } from "antd";
+import { InputNumber } from "../../ui/input-number";
 import { Switch } from "../../ui/switch";
 import { message } from "../../ui/feedback";
 import { ReloadOutlined } from "@ant-design/icons";

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Row, Col, InputNumber, Alert } from "antd";
+import { Row, Col, Alert } from "antd";
+import { InputNumber } from "../../ui/input-number";
 import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import { message } from "../../ui/feedback";

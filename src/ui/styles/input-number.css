@@ -1,0 +1,299 @@
+/*
+ * Kit InputNumber (src/ui/input-number.jsx), Refined field standard (Phase 3c-5), matching the kit
+ * Input (input.css): 36px control (sm 32, lg 44; compact density from the tokens), 6px radius,
+ * 1px control border, hover text-2, brand border + 3px ring on focus, danger border for an error
+ * (warning amber), disabled / read-only on surface-2 with readable text. Step buttons show on hover
+ * and focus, as antd's. Plain classes (no .ps-ui scope); the engine's DOM is rc-input-number's
+ * with the ps-number prefix:
+ *   .ps-number > (.ps-number-handler-wrap) + .ps-number-input-wrap > input.ps-number-input
+ *   prefix:  .ps-number-affix-wrapper > .ps-number-prefix + .ps-number
+ *   addons:  .ps-number-group-wrapper > .ps-number-wrapper.ps-number-group > addon + .ps-number + addon
+ */
+
+.ps-number,
+.ps-number-affix-wrapper {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-block;
+  width: 90px;
+  min-width: 0;
+  height: var(--ps-control-h);
+  margin: 0;
+  padding: 0;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ps-text);
+  vertical-align: top;
+  background-color: var(--ps-surface);
+  border: 1px solid var(--ps-line-control);
+  border-radius: var(--ps-radius-control);
+  box-shadow: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.ps-number-input-wrap {
+  height: 100%;
+}
+
+input.ps-number-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 12px;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none !important;
+  -webkit-appearance: textfield;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input.ps-number-input::placeholder {
+  color: var(--ps-text-3);
+  opacity: 1;
+}
+input.ps-number-input::-webkit-inner-spin-button,
+input.ps-number-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ps-number:hover:where(:not(.ps-number-disabled):not(.ps-number-focused):not(.ps-number--error):not(.ps-number--warning)),
+.ps-number-affix-wrapper:hover:where(:not(.ps-number-affix-wrapper-disabled):not(:focus-within):not(.ps-number--error):not(.ps-number--warning)) {
+  border-color: var(--ps-text-2);
+}
+
+/* The engine sets ps-number-focused on the number itself but never tells the affix wrapper (a
+   prefixed field) that it has focus, so the wrapper uses :focus-within. */
+.ps-number.ps-number-focused,
+.ps-number-affix-wrapper:focus-within {
+  background-color: var(--ps-surface);
+  border-color: var(--ps-brand) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
+}
+
+.ps-number.ps-number--error,
+.ps-number-affix-wrapper.ps-number--error {
+  border-color: var(--ps-danger) !important;
+}
+.ps-number.ps-number--error.ps-number-focused,
+.ps-number-affix-wrapper.ps-number--error:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-danger) 16%, transparent);
+}
+.ps-number.ps-number--warning,
+.ps-number-affix-wrapper.ps-number--warning {
+  border-color: var(--ps-warning) !important;
+}
+.ps-number.ps-number--warning.ps-number-focused,
+.ps-number-affix-wrapper.ps-number--warning:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-warning) 16%, transparent);
+}
+
+.ps-number.ps-number-disabled,
+.ps-number-affix-wrapper.ps-number-affix-wrapper-disabled {
+  background-color: var(--ps-surface-2) !important;
+  border-color: var(--ps-line) !important;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.ps-number-disabled input.ps-number-input {
+  color: var(--ps-text);
+  -webkit-text-fill-color: var(--ps-text);
+  cursor: not-allowed;
+  opacity: 1;
+}
+/* read-only reaches only the number itself, so a prefixed field's wrapper reads it with :has(). */
+.ps-number.ps-number-readonly:not(.ps-number-affix-wrapper .ps-number),
+.ps-number-affix-wrapper:has(> .ps-number-readonly) {
+  background-color: var(--ps-surface-2);
+}
+
+.ps-number--borderless,
+.ps-number-affix-wrapper.ps-number--borderless {
+  background-color: transparent;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.ps-number--filled,
+.ps-number-affix-wrapper.ps-number--filled {
+  background-color: var(--ps-surface-2);
+  border-color: transparent;
+}
+
+/* Sizes */
+.ps-number.ps-number--sm,
+.ps-number-affix-wrapper.ps-number-affix-wrapper--sm {
+  height: var(--ps-control-h-sm);
+  font-size: 13px;
+}
+.ps-number--sm input.ps-number-input {
+  padding: 0 10px;
+}
+.ps-number.ps-number--lg,
+.ps-number-affix-wrapper.ps-number-affix-wrapper--lg {
+  height: var(--ps-control-h-lg);
+  font-size: 15px;
+}
+.ps-number--lg input.ps-number-input {
+  padding: 0 14px;
+}
+
+/* ---------- step buttons (shown on hover and focus) ---------- */
+.ps-number-handler-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 22px;
+  height: 100%;
+  background: var(--ps-surface);
+  border-left: 1px solid var(--ps-line);
+  border-radius: 0 var(--ps-radius-control) var(--ps-radius-control) 0;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.ps-number:hover .ps-number-handler-wrap,
+.ps-number-focused .ps-number-handler-wrap {
+  opacity: 1;
+}
+.ps-number-disabled .ps-number-handler-wrap,
+.ps-number-readonly .ps-number-handler-wrap {
+  display: none;
+}
+.ps-number-handler {
+  display: flex;
+  flex: 1 1 50%;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--ps-text-2);
+  cursor: pointer;
+  user-select: none;
+}
+.ps-number-handler + .ps-number-handler {
+  border-top: 1px solid var(--ps-line);
+}
+.ps-number-handler:hover {
+  color: var(--ps-text);
+  background: var(--ps-surface-2);
+}
+.ps-number-handler-up-disabled,
+.ps-number-handler-down-disabled {
+  color: var(--ps-text-3);
+  cursor: not-allowed;
+}
+.ps-number-handler-up-disabled:hover,
+.ps-number-handler-down-disabled:hover {
+  color: var(--ps-text-3);
+  background: transparent;
+}
+.ps-number-handler-up-inner,
+.ps-number-handler-down-inner {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- prefix: the affix wrapper is the box ---------- */
+.ps-number-affix-wrapper {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 12px;
+  cursor: text;
+}
+.ps-number-affix-wrapper > .ps-number {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+.ps-number-affix-wrapper > .ps-number input.ps-number-input {
+  padding-left: 0;
+}
+.ps-number-prefix,
+.ps-number-suffix {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--ps-text-2);
+}
+.ps-number-prefix {
+  margin-right: 6px;
+}
+.ps-number-suffix {
+  margin: 0 12px 0 6px;
+}
+
+/* ---------- addons (addonBefore / addonAfter) ---------- */
+.ps-number-group-wrapper {
+  display: inline-block;
+  width: 90px;
+  min-width: 0;
+  vertical-align: top;
+}
+.ps-number-wrapper.ps-number-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+.ps-number-group > :is(.ps-number, .ps-number-affix-wrapper) {
+  flex: 1 1 auto;
+  width: auto;
+}
+.ps-number-group-addon {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 11px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  color: var(--ps-text-2);
+  background: var(--ps-surface-2);
+  border: 1px solid var(--ps-line-control);
+}
+.ps-number-group-addon:first-child {
+  border-right: 0;
+  border-radius: var(--ps-radius-control) 0 0 var(--ps-radius-control);
+}
+.ps-number-group-addon:last-child {
+  border-left: 0;
+  border-radius: 0 var(--ps-radius-control) var(--ps-radius-control) 0;
+}
+.ps-number-group > .ps-number-group-addon:first-child + :is(.ps-number, .ps-number-affix-wrapper) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.ps-number-group > :is(.ps-number, .ps-number-affix-wrapper):not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.ps-number-group > :is(.ps-number, .ps-number-affix-wrapper):not(:last-child) .ps-number-handler-wrap {
+  border-radius: 0;
+}
+.ps-number-group-wrapper--error .ps-number-group-addon {
+  border-color: var(--ps-danger);
+}
+.ps-number-group-wrapper--warning .ps-number-group-addon {
+  border-color: var(--ps-warning);
+}
+.ps-number-group-wrapper--sm .ps-number-group-addon {
+  padding: 0 9px;
+  font-size: 13px;
+}
+.ps-number-group-wrapper--lg .ps-number-group-addon {
+  padding: 0 13px;
+  font-size: 15px;
+}
