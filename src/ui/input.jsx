@@ -626,10 +626,15 @@ const TextArea = React.forwardRef(function TextArea(props, ref) {
     const el = areaRef.current;
     if (!autoSize || !el) return;
     const { min, max, border } = autoSizeBounds(el, autoSize);
+    // Measure at zero height (as antd's autosize does): with "auto" an empty textarea keeps its
+    // default two rows, so minRows: 1 would open two lines tall.
     const prev = el.style.height;
-    el.style.height = "auto";
+    const prevOverflow = el.style.overflowY;
+    el.style.height = "0px";
+    el.style.overflowY = "hidden";
     const needed = el.scrollHeight + border;
     el.style.height = prev;
+    el.style.overflowY = prevOverflow;
     const height = Math.min(Math.max(needed, min), max);
     setAutoStyle({
       height,
