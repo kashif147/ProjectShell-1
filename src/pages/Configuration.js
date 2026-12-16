@@ -11,7 +11,6 @@ import MyDrawer from "../component/common/MyDrawer";
 import { LuRefreshCw } from "react-icons/lu";
 // import { selectGroupedLookups, selectGroupedLookupsByType } from "../features/LookupsSlice";
 import {
-  Input,
   Table,
   Row,
   Col,
@@ -21,6 +20,7 @@ import {
   Button,
   Spin,
 } from "antd";
+import { Input } from "../ui/input";
 import { Checkbox } from "../ui/checkbox";
 import { dialog } from "../ui/dialogs";
 import { SearchOutlined } from "@ant-design/icons";

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Space, Input, Button, Table } from 'antd'
+import { Space, Button, Table } from 'antd'
+import { Input } from '../../ui/input'
 import { Checkbox } from '../../ui/checkbox';
 import { Dropdown } from '../../ui/dropdown';
 import { Menu } from '../../ui/menu';
