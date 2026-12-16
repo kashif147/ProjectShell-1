@@ -3,7 +3,6 @@ import {
   Button,
   Space,
   Upload,
-  Input,
   Form,
   Select,
   DatePicker,
@@ -11,6 +10,7 @@ import {
   Col,
   Alert,
 } from "antd";
+import { Input } from "../../ui/input";
 import { InputNumber } from "../../ui/input-number";
 import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
