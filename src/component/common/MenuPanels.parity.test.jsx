@@ -315,7 +315,12 @@ describe(`Menu-based panels on ${ANTD ? "antd" : "the kit"}`, () => {
     expect(menuOpen()).toBe(false);
 
     await open();
-    await click(document.querySelector(".ant-dropdown-menu-root input.ant-input"));
+    // The menu's search box (the menu's only text input; antd's or, since 3c-9, the kit's).
+    const searchBox = document.querySelector(
+      '.ant-dropdown-menu-root input:not([type="checkbox"])',
+    );
+    expect(searchBox).not.toBeNull();
+    await click(searchBox);
     await wait(50);
     expect(menuOpen()).toBe(false);
   });

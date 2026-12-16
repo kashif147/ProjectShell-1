@@ -199,6 +199,13 @@ input.ps-input {
   width: auto;
 }
 
+/* As in the affix above: 100% (as antd) lets a bare input give up its intrinsic size, so a Search
+   in a shrink-to-fit container such as a dropdown menu keeps its button inside (CreateClaim's
+   Create menu). With a definite group width the flex result is the same as auto. */
+.ps-input-group > .ps-input {
+  width: 100%;
+}
+
 .ps-input-group__addon {
   box-sizing: border-box;
   display: inline-flex;
