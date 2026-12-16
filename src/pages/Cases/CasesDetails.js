@@ -107,6 +107,20 @@ function formatDate(value, withTime = false) {
   return d.format(withTime ? "DD/MM/YYYY HH:mm" : "DD/MM/YYYY");
 }
 
+// "Created By / On" as read-only text rather than a disabled field, so the date and time always
+// show in full and only the name shortens ("…") when the row runs out of room. The full value is
+// in a tooltip on hover and on keyboard focus.
+function CreatedByOn({ by, on }) {
+  return (
+    <Tooltip title={`${by} · ${on}`} trigger={["hover", "focus"]}>
+      <span className="summary-readonly-value" tabIndex={0}>
+        <span className="summary-readonly-value__name">{by}</span>
+        <span className="summary-readonly-value__when">· {on}</span>
+      </span>
+    </Tooltip>
+  );
+}
+
 function stripHtml(html) {
   if (!html) return "";
   const tmp = document.createElement("div");
@@ -1424,10 +1438,9 @@ function CasesDetails() {
 
                   <div className="summary-field-single">
                     <span className="summary-label">Created By / On</span>
-                    <Input
-                      value={`${activeIssue.createdByName || activeIssue.createdBy || "-"} · ${formatDate(activeIssue.createdOn, true)}`}
-                      bordered={false}
-                      disabled
+                    <CreatedByOn
+                      by={activeIssue.createdByName || activeIssue.createdBy || "-"}
+                      on={formatDate(activeIssue.createdOn, true)}
                     />
                   </div>
 
