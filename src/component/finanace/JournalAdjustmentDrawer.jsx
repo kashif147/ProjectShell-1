@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Row, Col, InputNumber, Button, Space } from "antd";
+import { Row, Col, Button, Space } from "antd";
+import { InputNumber } from "../../ui/input-number";
 import { message } from "../../ui/feedback";
 import axios from "axios";
 import dayjs from "dayjs";

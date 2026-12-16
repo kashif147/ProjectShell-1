@@ -10,8 +10,8 @@ import {
   Row,
   Col,
   Alert,
-  InputNumber,
 } from "antd";
+import { InputNumber } from "../../ui/input-number";
 import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import { PopConfirm } from "../../ui/popconfirm";

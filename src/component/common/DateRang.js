@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from "react";
 import {
-  Input,
   Row,
   Col,
   Button,
   DatePicker,
   TimePicker,
   Space,
-  InputNumber,
   Select,
   Badge,
 } from "antd";
+import { InputNumber } from "../../ui/input-number";
 import { Radio } from "../../ui/radio";
 import { Dropdown } from "../../ui/dropdown";
 import { Menu } from "../../ui/menu";
