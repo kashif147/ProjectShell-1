@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Table, Input as AntInput, Button, Space, Select } from "antd";
+import { Table, Button, Space, Select } from "antd";
+import { Input as AntInput } from "../../ui/input";
 import { Modal } from "../../ui/modal";
 import { message } from "../../ui/feedback";
 import { SearchOutlined, UserOutlined } from "@ant-design/icons";

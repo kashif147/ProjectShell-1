@@ -86,7 +86,7 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
     await open("Reason");
     expect(panelOpen()).toBe(true);
     await act(async () => fireEvent.click(radio("Starts with")));
-    const input = inPanel("input.ant-input");
+    const input = inPanel("input[placeholder=\"Enter text\"]");
     await act(async () => fireEvent.click(input));
     await act(async () => fireEvent.change(input, { target: { value: "ab c" } }));
     await wait(20);
@@ -107,7 +107,7 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
 
     await open("Reason");
     expect(radio("Starts with").querySelector("input[type=radio]").checked).toBe(true);
-    expect(inPanel("input.ant-input").value).toBe("ab c");
+    expect(inPanel("input[placeholder=\"Enter text\"]").value).toBe("ab c");
     await act(async () => fireEvent.keyDown(document.activeElement, { key: "Escape", code: "Escape", keyCode: 27, which: 27 }));
     await wait(50);
     expect(panelOpen()).toBe(false);
