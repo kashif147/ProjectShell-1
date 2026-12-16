@@ -318,6 +318,17 @@
 
 /* The kit InputNumber (3c-5) in a my-input box: the box is the field, so the number, its addon group
    and the "€" addon fill it; the addon keeps a divider and the surface-2 fill, without its own frame. */
+/* These boxes are placed by hand (refund, write-off) and never get the .focused class, so the box
+   takes the field focus ring from the kit number's own focused state. */
+:is(.ps-field, .my-input-wrapper) .my-input-container:has(.ps-number-focused) {
+  background-color: var(--ps-surface);
+  border-color: var(--ps-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
+}
+:is(.ps-field, .my-input-wrapper) .my-input-container.error:has(.ps-number-focused) {
+  border-color: var(--ps-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-danger) 16%, transparent);
+}
 :is(.ps-field, .my-input-wrapper) .my-input-container :is(.ps-number-group-wrapper, .ps-number-wrapper.ps-number-group) {
   height: 100%;
 }

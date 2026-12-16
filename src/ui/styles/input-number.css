@@ -66,12 +66,14 @@ input.ps-number-input::-webkit-outer-spin-button {
 }
 
 .ps-number:hover:where(:not(.ps-number-disabled):not(.ps-number-focused):not(.ps-number--error):not(.ps-number--warning)),
-.ps-number-affix-wrapper:hover:where(:not(.ps-number-affix-wrapper-disabled):not(.ps-number-affix-wrapper-focused):not(.ps-number--error):not(.ps-number--warning)) {
+.ps-number-affix-wrapper:hover:where(:not(.ps-number-affix-wrapper-disabled):not(:focus-within):not(.ps-number--error):not(.ps-number--warning)) {
   border-color: var(--ps-text-2);
 }
 
+/* The engine sets ps-number-focused on the number itself but never tells the affix wrapper (a
+   prefixed field) that it has focus, so the wrapper uses :focus-within. */
 .ps-number.ps-number-focused,
-.ps-number-affix-wrapper.ps-number-affix-wrapper-focused {
+.ps-number-affix-wrapper:focus-within {
   background-color: var(--ps-surface);
   border-color: var(--ps-brand) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
@@ -82,7 +84,7 @@ input.ps-number-input::-webkit-outer-spin-button {
   border-color: var(--ps-danger) !important;
 }
 .ps-number.ps-number--error.ps-number-focused,
-.ps-number-affix-wrapper.ps-number--error.ps-number-affix-wrapper-focused {
+.ps-number-affix-wrapper.ps-number--error:focus-within {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-danger) 16%, transparent);
 }
 .ps-number.ps-number--warning,
@@ -90,7 +92,7 @@ input.ps-number-input::-webkit-outer-spin-button {
   border-color: var(--ps-warning) !important;
 }
 .ps-number.ps-number--warning.ps-number-focused,
-.ps-number-affix-wrapper.ps-number--warning.ps-number-affix-wrapper-focused {
+.ps-number-affix-wrapper.ps-number--warning:focus-within {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-warning) 16%, transparent);
 }
 
@@ -107,8 +109,9 @@ input.ps-number-input::-webkit-outer-spin-button {
   cursor: not-allowed;
   opacity: 1;
 }
+/* read-only reaches only the number itself, so a prefixed field's wrapper reads it with :has(). */
 .ps-number.ps-number-readonly:not(.ps-number-affix-wrapper .ps-number),
-.ps-number-affix-wrapper.ps-number-affix-wrapper-readonly {
+.ps-number-affix-wrapper:has(> .ps-number-readonly) {
   background-color: var(--ps-surface-2);
 }
 
