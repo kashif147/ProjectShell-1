@@ -1,0 +1,17 @@
+# Real-browser tests
+
+`npm run test:browser` runs `run.cjs`: it compiles the app's Tailwind CSS, bundles
+`drawer-popups.entry.jsx` (the kit Drawer with antd Select, searchable and multi-select,
+DatePicker, TimePicker, a table column filter and a nested drawer) and clicks through it with
+real mouse clicks in Google Chrome (`playwright-core`, no browser download; set
+`PS_CHROME_PATH` for another Chrome or Chromium).
+
+It guards the #98 regression fixed in #130: antd popups mounted in the kit drawer's root
+inherited `pointer-events: none`, so clicks on options fell through. Jest runs in jsdom, which
+does no hit-testing, so it cannot catch this.
+
+Pass another checkout to test that tree instead, for example an older commit in a worktree:
+`npm run test:browser -- ../some-worktree`. Before #130 the select, search, multi-select,
+column filter and nested-drawer checks fail.
+
+These files are outside `src/`, so the app build and Jest ignore them.
