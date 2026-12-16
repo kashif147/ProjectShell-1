@@ -98,6 +98,32 @@ describe(`Input (${IMPL})`, () => {
     expect(b).toHaveValue("typed");
   });
 
+  test("switching between controlled and uncontrolled (the grid toolbar search across routes) shows the same values", () => {
+    const seen = [];
+    const onChange = jest.fn();
+    const ui = (value, allowClear) => (
+      <Input placeholder="search" value={value} allowClear={allowClear} onChange={onChange} />
+    );
+    const { rerender } = render(ui("abc", true));
+    const field = () => screen.getByPlaceholderText("search");
+    seen.push(field().value);
+    rerender(ui(undefined, false));
+    seen.push(field().value);
+    fireEvent.change(field(), { target: { value: "typed" } });
+    seen.push(field().value);
+    rerender(ui("", true));
+    seen.push(field().value);
+    rerender(ui(undefined, false));
+    seen.push(field().value);
+    fireEvent.change(field(), { target: { value: "again" } });
+    seen.push(field().value);
+    rerender(ui("xyz", true));
+    seen.push(field().value);
+    // Observed on antd 5.29 first: going back to uncontrolled clears the field.
+    expect(seen).toEqual(["abc", "", "typed", "", "", "again", "xyz"]);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
   test("a host that stores e.target.value updates as the user types", () => {
     function Host() {
       const [v, setV] = React.useState("");
