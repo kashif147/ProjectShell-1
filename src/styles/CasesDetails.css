@@ -705,6 +705,44 @@
   max-width: 180px;
 }
 
+/* "Created By / On" (CreatedByOn in CasesDetails.js): looks like the kit read-only fields beside
+   it (36px, surface background, 6px corners, transparent 1px border and 12px left inset so the
+   values line up), but the name shortens with "…" and the date and time never do. The right
+   inset is 2px rather than 12px to leave the name as much room as the row allows. */
+.summary-readonly-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  height: var(--ps-control-h);
+  padding: 0 2px 0 12px;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  border-radius: var(--ps-radius-control);
+  background-color: var(--ps-surface-2);
+  color: var(--ps-text);
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.summary-readonly-value:focus-visible {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: 1px;
+}
+
+.summary-readonly-value__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-readonly-value__when {
+  flex: none;
+}
+
 .summary-field-single .ant-switch {
   flex-shrink: 0;
   flex-grow: 0;
