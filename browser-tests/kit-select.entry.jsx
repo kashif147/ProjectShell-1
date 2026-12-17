@@ -11,6 +11,7 @@ import { Modal } from "APP/ui/modal";
 import { Dropdown } from "APP/ui/dropdown";
 import { Popover, PopoverContent, PopoverTrigger } from "APP/ui/components/popover";
 import { Select } from "APP/ui/select";
+import MySelect from "APP/component/common/MySelect";
 import "TAILWIND_CSS";
 import "APP/ui/styles/input.css";
 import "APP/ui/styles/select.css";
@@ -72,6 +73,40 @@ function ClearCases() {
   );
 }
 
+// MySelect's root onClick stops clicks; with antd its list is a React child of the root, so option
+// clicks stop there too. The real MySelect (kit) against antd's Select given MySelect's props.
+window.__hostClicks = { antd: 0, kit: 0 };
+const MY_OPTIONS = [{ value: "v1", label: "Weekly" }, { value: "v2", label: "Daily" }, { value: "v3", label: "Monthly" }];
+function AntMySelect(props) {
+  return (
+    <AntSelect showSearch optionFilterProp="children" style={props.isSimple ? { width: "100%" } : undefined} onClick={(e) => e.stopPropagation()} onChange={props.onChange} placeholder={props.placeholder}>
+      {(props.options || []).map((o) => <AntSelect.Option key={o.value} value={o.label}>{o.label}</AntSelect.Option>)}
+    </AntSelect>
+  );
+}
+function MySelectHosts() {
+  const [modal, setModal] = React.useState(null);
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 240px)", gap: "12px 24px", marginTop: 24 }}>
+      {["antd", "kit"].map((impl) => {
+        const S = impl === "antd" ? AntMySelect : MySelect;
+        return (
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          <div key={impl} data-testid={`myhost-${impl}`} onClick={() => { window.__hostClicks[impl] += 1; }}>
+            <S options={MY_OPTIONS} placeholder={`my-${impl}`} onChange={() => {}} />
+          </div>
+        );
+      })}
+      {["antd", "kit"].map((impl) => (
+        <button key={impl} type="button" data-testid={`open-mymodal-${impl}`} onClick={() => setModal(impl)}>modal {impl}</button>
+      ))}
+      <AntModal open={!!modal} title="Add Member" onCancel={() => setModal(null)} onOk={() => setModal(null)}>
+        <div data-testid="mymodal">{modal === "antd" ? <AntMySelect isSimple /> : modal === "kit" ? <MySelect isSimple={true} /> : null}</div>
+      </AntModal>
+    </div>
+  );
+}
+
 function Page() {
   const [which, setWhich] = React.useState(null);
   const [nested, setNested] = React.useState(false);
@@ -116,6 +151,7 @@ function Page() {
       </Popover>
       {field("onPage", { showSearch: true, optionFilterProp: "label" })}
       <ClearCases />
+      <MySelectHosts />
 
       <Drawer open={which === "kitDrawer"} title="Kit drawer" width={640} onClose={close("kitDrawer")}>
         <div style={{ padding: 24, display: "grid", gap: 16 }}>

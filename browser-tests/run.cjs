@@ -294,6 +294,54 @@ async function runKitSelect(page, clickAt) {
     });
   });
 
+  await kit("MySelect: option clicks stay inside; empty list in an antd modal (antd vs kit)", async () => {
+    const res = {};
+    let step = "";
+    try {
+    for (const impl of ["antd", "kit"]) {
+      step = `${impl}: host`;
+      await page.evaluate(() => { window.__hostClicks = { antd: 0, kit: 0 }; });
+      const host = page.locator(`[data-testid="myhost-${impl}"]`);
+      await host.scrollIntoViewIfNeeded();
+      const hb = await host.locator(impl === "antd" ? ".ant-select" : ".ps-select").first().boundingBox();
+      await page.mouse.click(hb.x + hb.width / 2, hb.y + hb.height / 2);
+      await page.waitForTimeout(400);
+      step = `${impl}: option`;
+      const opt = page.locator(impl === "antd" ? ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option" : ".ps-select__popup .ps-select__option").filter({ hasText: /^Monthly$/ }).first();
+      const ob = await opt.boundingBox();
+      await page.mouse.click(ob.x + ob.width / 2, ob.y + ob.height / 2);
+      await page.waitForTimeout(400);
+      const shown = await host.locator(impl === "antd" ? ".ant-select-selection-item" : ".ps-select__value").first().textContent();
+      res[`pick:${impl}`] = { hostClicks: await page.evaluate((i) => window.__hostClicks[i], impl), shown };
+      await page.mouse.click(5, 5);
+      await page.waitForTimeout(300);
+
+      step = `${impl}: modal`;
+      await page.locator(`[data-testid="open-mymodal-${impl}"]`).click();
+      await page.waitForTimeout(600);
+      const sel = page.locator(`[data-testid="mymodal"] ${impl === "antd" ? ".ant-select" : ".ps-select"}`);
+      const sb = await sel.boundingBox();
+      await page.mouse.click(sb.x + sb.width / 2, sb.y + sb.height / 2);
+      await page.waitForTimeout(400);
+      const listSel = impl === "antd" ? ".ant-select-dropdown:not(.ant-select-dropdown-hidden)" : ".ps-select__popup";
+      const list = page.locator(listSel);
+      const empty = (await list.count()) > 0 && /No data/.test(await list.first().textContent());
+      step = `${impl}: empty list`;
+      const lb = await list.first().boundingBox();
+      await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
+      await page.waitForTimeout(300);
+      const modalAfterClick = await page.locator(".ant-modal-wrap:visible").count();
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+      res[`modal:${impl}`] = { empty, modalAfterClick, listAfterEsc: await page.locator(listSel).count(), modalAfterEsc: await page.locator(".ant-modal-wrap:visible").count() };
+      if (res[`modal:${impl}`].modalAfterEsc) { await page.keyboard.press("Escape"); await page.waitForTimeout(500); }
+    }
+    } catch (e) { throw new Error(`${step}: ${e.message.split("\n")[0]}`); }
+    check("MySelect option click: host onClick not reached, value shown (kit as antd)", res["pick:kit"], res["pick:antd"]);
+    check("MySelect option click: antd keeps it inside", res["pick:antd"], { hostClicks: 0, shown: "Monthly" });
+    check("MySelect empty list in an antd modal: kit as antd", res["modal:kit"], res["modal:antd"]);
+  });
+
   await kit("kit select in a kit drawer", async () => {
     await openWith("kit drawer");
     await clickAt(box("inDrawer"));

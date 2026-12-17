@@ -497,6 +497,8 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
   // ---- mouse --------------------------------------------------------------------------------
   const handleControlMouseDown = (event) => {
     if (rest.onMouseDown) rest.onMouseDown(event);
+    // a mousedown from the list (portalled, but a React child of the root) is the list's own
+    if (rootRef.current && !rootRef.current.contains(event.target)) return;
     if (disabled) return;
     if (event.target !== inputRef.current) event.preventDefault();
     if (inputRef.current && document.activeElement !== inputRef.current) inputRef.current.focus();
@@ -654,70 +656,73 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
               <ClearIcon />
             </span>
           ) : null}
+          {/* The list is portalled in the DOM but stays inside the root in the React tree, as
+              antd's does: events from it pass the root's own handlers (e.g. an onClick that
+              stops propagation) on their way to the host. */}
+          {showPopup
+            ? createPortal(
+                <PopperPrimitive.Content
+                  side="bottom"
+                  align="start"
+                  sideOffset={4}
+                  collisionPadding={8}
+                  avoidCollisions
+                  className="ps-select__popper"
+                  style={{ zIndex }}
+                >
+                  <div
+                    ref={listRef}
+                    id={listId}
+                    role="listbox"
+                    aria-multiselectable={multiple || undefined}
+                    className={cx("ps-select__popup", popupClassNames)}
+                    style={{ ...popupStyle, maxHeight: listHeight, ...dropdownStyle }}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onScroll={windowed ? (e) => setListScrollTop(e.currentTarget.scrollTop) : undefined}
+                  >
+                    {visible.length ? (
+                      windowRows(visible, windowed, listScrollTop, listHeight, (entry, index) => {
+                        const selected = values.includes(entry.value) && !entry.created;
+                        return (
+                          <div
+                            key={`${toText(entry.value)}-${index}`}
+                            id={`${listId}-${index}`}
+                            data-index={index}
+                            style={windowed ? { height: ROW_HEIGHT } : undefined}
+                            role="option"
+                            aria-selected={selected}
+                            aria-disabled={entry.disabled || undefined}
+                            title={entry.title !== undefined ? entry.title : typeof entry.label === "string" ? entry.label : undefined}
+                            className={cx(
+                              "ps-select__option",
+                              index === activeIndex && "ps-select__option--active",
+                              selected && "ps-select__option--selected",
+                              entry.disabled && "ps-select__option--disabled",
+                            )}
+                            onMouseMove={() => {
+                              if (!entry.disabled && index !== activeIndex) setActiveIndex(index);
+                            }}
+                            onClick={() => pickEntry(entry)}
+                          >
+                            <span className="ps-select__option-label">{entry.label}</span>
+                            {multiple && selected ? (
+                              <span className="ps-select__option-check">
+                                <CheckIcon />
+                              </span>
+                            ) : null}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="ps-select__empty">{emptyContent}</div>
+                    )}
+                  </div>
+                </PopperPrimitive.Content>,
+                getPortalContainer(),
+              )
+            : null}
         </div>
       </PopperPrimitive.Anchor>
-      {showPopup
-        ? createPortal(
-            <PopperPrimitive.Content
-              side="bottom"
-              align="start"
-              sideOffset={4}
-              collisionPadding={8}
-              avoidCollisions
-              className="ps-select__popper"
-              style={{ zIndex }}
-            >
-              <div
-                ref={listRef}
-                id={listId}
-                role="listbox"
-                aria-multiselectable={multiple || undefined}
-                className={cx("ps-select__popup", popupClassNames)}
-                style={{ ...popupStyle, maxHeight: listHeight, ...dropdownStyle }}
-                onMouseDown={(e) => e.preventDefault()}
-                onScroll={windowed ? (e) => setListScrollTop(e.currentTarget.scrollTop) : undefined}
-              >
-                {visible.length ? (
-                  windowRows(visible, windowed, listScrollTop, listHeight, (entry, index) => {
-                    const selected = values.includes(entry.value) && !entry.created;
-                    return (
-                      <div
-                        key={`${toText(entry.value)}-${index}`}
-                        id={`${listId}-${index}`}
-                        data-index={index}
-                        style={windowed ? { height: ROW_HEIGHT } : undefined}
-                        role="option"
-                        aria-selected={selected}
-                        aria-disabled={entry.disabled || undefined}
-                        title={entry.title !== undefined ? entry.title : typeof entry.label === "string" ? entry.label : undefined}
-                        className={cx(
-                          "ps-select__option",
-                          index === activeIndex && "ps-select__option--active",
-                          selected && "ps-select__option--selected",
-                          entry.disabled && "ps-select__option--disabled",
-                        )}
-                        onMouseMove={() => {
-                          if (!entry.disabled && index !== activeIndex) setActiveIndex(index);
-                        }}
-                        onClick={() => pickEntry(entry)}
-                      >
-                        <span className="ps-select__option-label">{entry.label}</span>
-                        {multiple && selected ? (
-                          <span className="ps-select__option-check">
-                            <CheckIcon />
-                          </span>
-                        ) : null}
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="ps-select__empty">{emptyContent}</div>
-                )}
-              </div>
-            </PopperPrimitive.Content>,
-            getPortalContainer(),
-          )
-        : null}
     </PopperPrimitive.Root>
   );
 });
