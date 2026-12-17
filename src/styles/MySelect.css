@@ -220,3 +220,42 @@
 .my-input-ant-select-dropdown .ant-select-item {
   font-size: 14px;
 }
+
+/* Phase 3d-2: CustomSelect's searchable / clearable branch is the kit Select (.ps-select, which
+   keeps the my-input-ant-select class). The box is .my-input-container's, as with antd above: no
+   border, radius, ring or fill of its own; disabled values in the same ink. Selectors mirror the
+   antd ones so they win over the same rules elsewhere. */
+.my-input-container .my-input-ant-select.ps-select {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* arrow 12px in; the clear sits left of the arrow, which stays shown (as the antd rules above) */
+.my-input-container .my-input-ant-select.ps-select .ps-select__arrow {
+  right: 12px;
+}
+
+.my-input-container .my-input-ant-select.ps-select .ps-select__clear {
+  right: 28px;
+}
+
+.my-input-container .my-input-ant-select.ps-select--has-clear:hover .ps-select__arrow {
+  visibility: visible;
+}
+
+.my-input-container.disabled .my-input-ant-select.ps-select--disabled {
+  background: transparent;
+  cursor: not-allowed;
+}
+
+/* With antd the disabled input's own background covered the placeholder, so a disabled select
+   with no value showed an empty box (read-only forms); kept. A disabled value still shows. */
+.my-input-container .my-input-ant-select.ps-select--disabled .ps-select__placeholder {
+  visibility: hidden;
+}
+
+.my-input-container.disabled .my-input-ant-select.ps-select--disabled .ps-select__value {
+  color: #212529 !important;
+}

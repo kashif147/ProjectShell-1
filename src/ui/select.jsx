@@ -30,15 +30,23 @@ import { stackedZIndex } from "./lib/overlay";
  * - Form: `disabled` / `size` from antd's Form / ConfigProvider, `status` from the Form.Item; Form.Item
  *   injects value / onChange / id. id, aria-*, autoFocus, tabIndex go on the input; className, style,
  *   data-*, title, mouse handlers on the root. ref: focus(), blur(), nativeElement.
+ * - Long lists: over 100 options only the rows in view are rendered (fixed 36px rows), as antd's
+ *   virtual list; `virtual={false}` renders every row.
  * - Presentation: placeholder, allowClear, disabled, status, size, variant / bordered={false},
- *   suffixIcon, loading, maxTagCount, popupClassName / classNames.popup / dropdownStyle,
+ *   suffixIcon, loading, maxTagCount, classNames.popup.root / popupClassName / dropdownStyle,
  *   popupMatchSelectWidth, open / onDropdownVisibleChange / onOpenChange.
  * Not supported (not used in the app): labelInValue, fieldNames, optionRender / labelRender /
- * tagRender, OptGroup, dropdownRender / popupRender, virtual scrolling. `getPopupContainer` is
+ * tagRender, OptGroup, dropdownRender / popupRender. `getPopupContainer` is
  * ignored: the list portals into the kit container with a z-index above the layer it opens from.
  */
 
 const BASE_Z_INDEX = 1050;
+// Long lists render only the rows in view (as antd's virtual list does), so a list of thousands
+// of options opens and scrolls as fast as a short one. Rows are a fixed 36px in that mode.
+const VIRTUAL_MIN_OPTIONS = 100;
+const ROW_HEIGHT = 36;
+const LIST_PADDING = 4;
+const OVERSCAN = 6;
 const FormItemStatusContext = Form.Item.useStatus.Context;
 const cx = (...a) => a.flat().filter(Boolean).join(" ");
 const isNil = (v) => v === undefined || v === null;
@@ -190,6 +198,10 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
   const status = statusProp || formItem.status || undefined;
   const size = sizeProp ?? componentSize;
   const borderless = variant === "borderless" || bordered === false;
+  // as antd 5.29: classNames.popup.root, else popupClassName / dropdownClassName (a string in
+  // classNames.popup is ignored)
+  const popupClassNames =
+    (classNamesProp && classNamesProp.popup && classNamesProp.popup.root) || popupClassName || dropdownClassName;
 
   // ---- data ---------------------------------------------------------------------------------
   const entries = React.useMemo(() => buildEntries(options, children), [options, children]);
@@ -211,6 +223,7 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
   const rootRef = React.useRef(null);
   const inputRef = React.useRef(null);
   const listRef = React.useRef(null);
+  const [listScrollTop, setListScrollTop] = React.useState(0);
   const pickedRef = React.useRef(false);
   const [listId] = React.useState(() => `ps-select-list-${++uid}`);
 
@@ -271,12 +284,36 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
     setActiveIndex(firstEnabled(visible));
   }, [visible.length, searchText]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const windowed = virtual !== false && visible.length > VIRTUAL_MIN_OPTIONS;
+
+  // a new list (search, other options) starts at the top
+  React.useEffect(() => {
+    setListScrollTop(0);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [visible.length, searchText, open]);
+
   // scroll the active option into view (keyboard)
   React.useEffect(() => {
-    if (!open || activeIndex < 0 || !listRef.current) return;
-    const el = listRef.current.querySelector(`[data-index="${activeIndex}"]`);
+    const list = listRef.current;
+    if (!open || activeIndex < 0 || !list) return;
+    if (windowed) {
+      // the row may not be rendered yet: place it from its index
+      const top = LIST_PADDING + activeIndex * ROW_HEIGHT;
+      const view = list.clientHeight || listHeight;
+      let next = list.scrollTop;
+      if (top < next + LIST_PADDING) next = top - LIST_PADDING;
+      else if (top + ROW_HEIGHT > next + view - LIST_PADDING) next = top + ROW_HEIGHT - view + LIST_PADDING;
+      const max = Math.max(0, LIST_PADDING * 2 + visible.length * ROW_HEIGHT - view);
+      next = Math.max(0, Math.min(next, max));
+      if (next !== list.scrollTop) {
+        list.scrollTop = next;
+        setListScrollTop(next);
+      }
+      return;
+    }
+    const el = list.querySelector(`[data-index="${activeIndex}"]`);
     if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
-  }, [activeIndex, open]);
+  }, [activeIndex, open, windowed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // outside pointer down closes (focus leaving closes too, through blur)
   React.useEffect(() => {
@@ -346,7 +383,18 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
     add.forEach((w) => onSelect && onSelect(w, dataOf(w)));
   };
 
+  // As antd (checked in Chrome): clearing while the list is open closes it when the value that
+  // results is empty (undefined / null / [], or uncontrolled); if the parent keeps a value ("",
+  // an object, or ignores the change) the list stays open. Focus stays on the input either way.
+  const pendingClearRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!pendingClearRef.current) return;
+    pendingClearRef.current = false;
+    if (open && values.length === 0) setOpen(false);
+  });
+
   const doClear = () => {
+    pendingClearRef.current = true;
     if (multiple) {
       setRawValue([]);
       if (onChange) onChange([], []);
@@ -624,18 +672,20 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
                 id={listId}
                 role="listbox"
                 aria-multiselectable={multiple || undefined}
-                className={cx("ps-select__popup", popupClassName, dropdownClassName, classNamesProp && classNamesProp.popup)}
+                className={cx("ps-select__popup", popupClassNames)}
                 style={{ ...popupStyle, maxHeight: listHeight, ...dropdownStyle }}
                 onMouseDown={(e) => e.preventDefault()}
+                onScroll={windowed ? (e) => setListScrollTop(e.currentTarget.scrollTop) : undefined}
               >
                 {visible.length ? (
-                  visible.map((entry, index) => {
+                  windowRows(visible, windowed, listScrollTop, listHeight, (entry, index) => {
                     const selected = values.includes(entry.value) && !entry.created;
                     return (
                       <div
                         key={`${toText(entry.value)}-${index}`}
                         id={`${listId}-${index}`}
                         data-index={index}
+                        style={windowed ? { height: ROW_HEIGHT } : undefined}
                         role="option"
                         aria-selected={selected}
                         aria-disabled={entry.disabled || undefined}
@@ -671,6 +721,22 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
     </PopperPrimitive.Root>
   );
 });
+
+// All rows, or (windowed) the rows in view plus OVERSCAN either side between two spacers that
+// keep the list's full scroll height. Indexes stay the list indexes (ids, keyboard, data-index).
+function windowRows(entries, windowed, scrollTop, listHeight, renderRow) {
+  if (!windowed) return entries.map(renderRow);
+  const inView = Math.ceil(listHeight / ROW_HEIGHT);
+  const start = Math.max(0, Math.floor((scrollTop - LIST_PADDING) / ROW_HEIGHT) - OVERSCAN);
+  const end = Math.min(entries.length, start + inView + 2 * OVERSCAN);
+  const rows = [];
+  for (let i = start; i < end; i += 1) rows.push(renderRow(entries[i], i));
+  return [
+    <div key="__before" aria-hidden="true" style={{ height: start * ROW_HEIGHT }} />,
+    ...rows,
+    <div key="__after" aria-hidden="true" style={{ height: (entries.length - end) * ROW_HEIGHT }} />,
+  ];
+}
 
 const Select = SelectBase;
 Select.Option = Option;

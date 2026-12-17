@@ -588,7 +588,11 @@
 .membership-form.compact
   .my-input-container
   .my-input-ant-select
-  .ant-select-selection-search-input {
+  .ant-select-selection-search-input,
+.membership-form.compact
+  .my-input-container
+  .my-input-ant-select
+  :is(.ps-select__value, .ps-select__placeholder, .ps-select__input) {
   color: var(--membership-ink) !important;
   line-height: 38px !important;
   font-size: 13.5px !important;

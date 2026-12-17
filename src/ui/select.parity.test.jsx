@@ -608,6 +608,27 @@ describe(`Select (${IMPL})`, () => {
     expect(document.activeElement).toBe(input(container));
   });
 
+  test("popup class: classNames.popup.root or popupClassName; a string classNames.popup is ignored", () => {
+    const listHas = (cls) => !!document.querySelector(`${K.openList}.${cls}, .${cls} ${K.option}, ${K.openList} .${cls}`);
+    const a = render(<Select options={OPTS} classNames={{ popup: "as-string" }} />);
+    act(() => open(a.container));
+    flush();
+    expect(isOpen()).toBe(true);
+    expect(document.querySelector(".as-string")).toBeNull();
+    a.unmount();
+    document.body.innerHTML = "";
+    const b = render(<Select options={OPTS} classNames={{ popup: { root: "as-root" } }} />);
+    act(() => open(b.container));
+    flush();
+    expect(listHas("as-root")).toBe(true);
+    b.unmount();
+    document.body.innerHTML = "";
+    const c = render(<Select options={OPTS} popupClassName="as-prop" />);
+    act(() => open(c.container));
+    flush();
+    expect(listHas("as-prop")).toBe(true);
+  });
+
   test("className and style land on the root", () => {
     const { container } = render(<Select className="summary-input" style={{ width: 180 }} options={OPTS} />);
     const root = q(container, K.root);

@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useState } from "react";
-import { Select } from "antd";
+import { Select } from "../../ui/select";
 import "../../styles/MySelect.css";
 import { FieldError, FieldLabelRow, fieldAria } from "./fieldParts";
 

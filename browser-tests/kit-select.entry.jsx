@@ -5,7 +5,7 @@
 // Not part of the app build (outside src/). Bundled only when the app tree has src/ui/select.jsx.
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { Drawer as AntDrawer, Modal as AntModal } from "antd";
+import { Drawer as AntDrawer, Modal as AntModal, Select as AntSelect } from "antd";
 import { Drawer } from "APP/ui/drawer";
 import { Modal } from "APP/ui/modal";
 import { Dropdown } from "APP/ui/dropdown";
@@ -30,9 +30,47 @@ const OPTIONS = [
   { value: "gamma", label: "Gamma" },
 ];
 
+// a long list (windowed rendering) as large lookups are
+const MANY = Array.from({ length: 2000 }, (_, i) => ({ value: `m${i}`, label: `Member ${String(i).padStart(4, "0")}` }));
+
 const field = (testId, extra = {}) => (
   <Select data-testid={testId} placeholder={testId} options={OPTIONS} onChange={set(testId)} style={{ width: 240 }} {...extra} />
 );
+
+// Clearing while the list is open (antd closes it only when the resulting value is empty): the
+// same controlled hosts around antd's Select and the kit's.
+function ClearHost({ impl, id, mapClear, multiple }) {
+  const [v, setV] = React.useState(multiple ? ["alpha"] : "alpha");
+  const S = impl === "antd" ? AntSelect : Select;
+  return (
+    <S
+      data-testid={`${impl}-${id}`}
+      style={{ width: 200 }}
+      allowClear
+      mode={multiple ? "multiple" : undefined}
+      options={OPTIONS}
+      value={v}
+      onChange={(x) => setV(mapClear(x))}
+    />
+  );
+}
+const CLEAR_CASES = {
+  toUndefined: (x) => x,
+  toEmptyString: (x) => (x === undefined ? "" : x),
+  ignored: () => "alpha",
+};
+function ClearCases() {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 220px)", gap: "12px 24px", marginTop: 220 }}>
+      {Object.entries(CLEAR_CASES).flatMap(([id, mapClear]) =>
+        ["antd", "kit"].map((impl) => <ClearHost key={`${impl}-${id}`} impl={impl} id={id} mapClear={mapClear} />),
+      )}
+      {["antd", "kit"].map((impl) => (
+        <ClearHost key={`${impl}-multiple`} impl={impl} id="multiple" mapClear={(x) => x} multiple />
+      ))}
+    </div>
+  );
+}
 
 function Page() {
   const [which, setWhich] = React.useState(null);
@@ -77,12 +115,14 @@ function Page() {
         </PopoverContent>
       </Popover>
       {field("onPage", { showSearch: true, optionFilterProp: "label" })}
+      <ClearCases />
 
       <Drawer open={which === "kitDrawer"} title="Kit drawer" width={640} onClose={close("kitDrawer")}>
         <div style={{ padding: 24, display: "grid", gap: 16 }}>
           {field("inDrawer")}
           {field("inDrawerSearch", { showSearch: true, optionFilterProp: "label" })}
           {field("inDrawerMulti", { mode: "multiple" })}
+          {field("inDrawerMany", { options: MANY, showSearch: true, optionFilterProp: "label" })}
           <button type="button" onClick={() => setNested(true)}>
             Open nested
           </button>
