@@ -10,6 +10,9 @@
  * defaultValue shown as given, duplicate labels, the empty list, disabled, the isMenu / isSimple /
  * width root styles, and the root onClick that stops clicks (on the box and on an option) from
  * reaching the host's own click handlers.
+ *
+ * The inline border / radius MySelect put on antd's wrapper (never visible there; on the kit it hid
+ * the box's border) were removed with the swap: that assertion was dropped after the antd baseline run.
  */
 import React from "react";
 import { act, fireEvent, render } from "@testing-library/react";
