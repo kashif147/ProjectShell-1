@@ -4,7 +4,6 @@ import {
   Table,
   Button,
   DatePicker,
-  Select,
   Row,
   Col,
   Space,
@@ -17,6 +16,7 @@ import {
   Collapse,
   Tabs,
 } from "antd";
+import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { Tooltip } from "../../ui/tooltip";
 import { message } from "../../ui/feedback";

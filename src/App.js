@@ -5,6 +5,7 @@ import "./styles/GlobalChatbot.css";
 // chunk) comes after them, as antd's injected styles did; lazy chunks then carry no later copy.
 import "./ui/styles/input.css";
 import "./ui/styles/input-number.css";
+import "./ui/styles/select.css";
 import Entry from "./Entry";
 import React, { useEffect, useRef } from "react";
 import AuthProvider from "./pages/auth/AuthProvider";

@@ -1,0 +1,343 @@
+/*
+ * Kit Select (src/ui/select.jsx), Refined field standard (Phase 3d): the box matches the kit Input
+ * (36px, sm 32, lg 44; 6px radius, control border, hover text-2, brand border + 3px ring when
+ * focused, danger / warning border, disabled on surface-2), and the list matches the kit menus
+ * (8px radius, border, overlay shadow, 36px options).
+ *
+ * Plain classes (no .ps-ui scope) so it works anywhere. App.css styles every input:focus,
+ * input:disabled and input::placeholder with !important; the inner input repeats !important only
+ * where those globals would otherwise win.
+ */
+
+.ps-select {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: var(--ps-control-h);
+  margin: 0;
+  padding: 0 32px 0 12px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ps-text);
+  vertical-align: top;
+  background-color: var(--ps-surface);
+  border: 1px solid var(--ps-line-control);
+  border-radius: var(--ps-radius-control);
+  cursor: pointer;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.ps-select--searchable {
+  cursor: text;
+}
+
+.ps-select:hover:where(:not(.ps-select--disabled):not(.ps-select--focused):not(.ps-select--error):not(.ps-select--warning)) {
+  border-color: var(--ps-text-2);
+}
+
+.ps-select.ps-select--focused,
+.ps-select.ps-select--open {
+  border-color: var(--ps-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
+}
+
+.ps-select.ps-select--error {
+  border-color: var(--ps-danger);
+}
+.ps-select.ps-select--error.ps-select--focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-danger) 16%, transparent);
+}
+.ps-select.ps-select--warning {
+  border-color: var(--ps-warning);
+}
+.ps-select.ps-select--warning.ps-select--focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-warning) 16%, transparent);
+}
+
+.ps-select.ps-select--disabled {
+  color: var(--ps-text);
+  background-color: var(--ps-surface-2);
+  border-color: var(--ps-line);
+  cursor: not-allowed;
+}
+
+.ps-select.ps-select--sm {
+  height: var(--ps-control-h-sm);
+}
+.ps-select.ps-select--lg {
+  height: var(--ps-control-h-lg);
+}
+
+.ps-select.ps-select--borderless {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ps-select.ps-select--filled {
+  background-color: var(--ps-surface-2);
+}
+
+.ps-select--has-clear:hover .ps-select__arrow {
+  visibility: hidden;
+}
+
+/* ---------- inside the box ---------- */
+.ps-select__control {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+
+.ps-select__search {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+}
+
+.ps-select__input,
+.ps-select__input:focus,
+.ps-select__input:disabled {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ps-text);
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ps-select__input::-webkit-search-cancel-button,
+.ps-select__input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ps-select:not(.ps-select--searchable) .ps-select__input {
+  cursor: pointer;
+  caret-color: transparent;
+}
+.ps-select--disabled .ps-select__input {
+  cursor: not-allowed;
+  -webkit-text-fill-color: var(--ps-text);
+}
+
+.ps-select__value,
+.ps-select__placeholder {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.ps-select__placeholder {
+  color: var(--ps-text-3);
+}
+.ps-select__value--faded {
+  color: var(--ps-text-3);
+}
+
+.ps-select__arrow,
+.ps-select__clear {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  color: var(--ps-text-2);
+  line-height: 1;
+  pointer-events: none;
+}
+.ps-select__clear {
+  z-index: 1;
+  color: var(--ps-text-3);
+  background: var(--ps-surface);
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 0.12s ease, color 0.12s ease;
+}
+.ps-select:hover .ps-select__clear {
+  opacity: 1;
+}
+.ps-select__clear:hover {
+  color: var(--ps-text);
+}
+.ps-select--borderless .ps-select__clear,
+.ps-select--filled .ps-select__clear {
+  background: transparent;
+}
+
+.ps-select__spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ps-line-control);
+  border-top-color: var(--ps-brand);
+  border-radius: 50%;
+  animation: ps-select-spin 0.8s linear infinite;
+}
+@keyframes ps-select-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-select__spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---------- multiple / tags ---------- */
+.ps-select.ps-select--multiple {
+  height: auto;
+  min-height: var(--ps-control-h);
+  padding: 3px 32px 3px 4px;
+}
+.ps-select.ps-select--multiple.ps-select--sm {
+  min-height: var(--ps-control-h-sm);
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.ps-select--multiple .ps-select__control {
+  flex-wrap: wrap;
+  gap: 4px;
+  height: auto;
+  min-height: calc(var(--ps-control-h) - 8px);
+}
+.ps-select--multiple .ps-select__search {
+  position: relative;
+  inset: auto;
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding-left: 4px;
+}
+.ps-select--multiple .ps-select__input {
+  width: auto;
+  height: 24px;
+}
+.ps-select--multiple .ps-select__placeholder {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.ps-select__tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--ps-text);
+  background: var(--ps-surface-2);
+  border: 1px solid var(--ps-line);
+  border-radius: 4px;
+  cursor: default;
+}
+.ps-select__tag--rest {
+  padding-right: 8px;
+}
+.ps-select__tag-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-select__tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--ps-text-3);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.ps-select__tag-remove:hover {
+  color: var(--ps-text);
+  background: var(--ps-line);
+}
+
+/* ---------- list ---------- */
+.ps-select__popup {
+  box-sizing: border-box;
+  padding: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  color: var(--ps-text);
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line);
+  border-radius: var(--ps-radius-menu);
+  box-shadow: var(--ps-shadow-overlay);
+  outline: none;
+}
+
+.ps-select__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  line-height: 1.4;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+.ps-select__option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-select__option-check {
+  display: inline-flex;
+  flex: none;
+  color: var(--ps-brand);
+}
+.ps-select__option--active {
+  background: var(--ps-surface-2);
+}
+.ps-select__option--selected {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--ps-brand) 10%, transparent);
+}
+.ps-select__option--selected.ps-select__option--active {
+  background: color-mix(in srgb, var(--ps-brand) 14%, transparent);
+}
+.ps-select__option--disabled {
+  color: var(--ps-text-3);
+  background: none;
+  cursor: not-allowed;
+}
+
+.ps-select__empty {
+  padding: 10px 12px;
+  color: var(--ps-text-3);
+}

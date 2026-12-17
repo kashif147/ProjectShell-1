@@ -4,10 +4,10 @@ import {
   Row,
   Col,
   Button,
-  Select,
   Table,
   Space,
 } from "antd";
+import { Select } from "../../ui/select";
 import { Switch } from "../../ui/switch";
 import { message } from "../../ui/feedback";
 import { ReloadOutlined } from "@ant-design/icons";

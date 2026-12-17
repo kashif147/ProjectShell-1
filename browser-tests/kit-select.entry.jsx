@@ -1,0 +1,115 @@
+// Test page for browser-tests/run.cjs: the kit Select (src/ui/select.jsx, Phase 3d) inside every
+// overlay it can open from: kit Drawer (and a nested one), kit Modal, a kit Dropdown custom panel,
+// a kit Popover, and the legacy antd Modal and Drawer. Values land on window.__vals and overlay
+// closes on window.__closes so the runner can check what a real mouse click or key did.
+// Not part of the app build (outside src/). Bundled only when the app tree has src/ui/select.jsx.
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { Drawer as AntDrawer, Modal as AntModal } from "antd";
+import { Drawer } from "APP/ui/drawer";
+import { Modal } from "APP/ui/modal";
+import { Dropdown } from "APP/ui/dropdown";
+import { Popover, PopoverContent, PopoverTrigger } from "APP/ui/components/popover";
+import { Select } from "APP/ui/select";
+import "TAILWIND_CSS";
+import "APP/ui/styles/input.css";
+import "APP/ui/styles/select.css";
+
+window.__vals = {};
+window.__closes = {};
+const set = (key) => (value) => {
+  window.__vals[key] = value;
+};
+const closed = (key) => {
+  window.__closes[key] = (window.__closes[key] || 0) + 1;
+};
+
+const OPTIONS = [
+  { value: "alpha", label: "Alpha" },
+  { value: "beta", label: "Beta" },
+  { value: "gamma", label: "Gamma" },
+];
+
+const field = (testId, extra = {}) => (
+  <Select data-testid={testId} placeholder={testId} options={OPTIONS} onChange={set(testId)} style={{ width: 240 }} {...extra} />
+);
+
+function Page() {
+  const [which, setWhich] = React.useState(null);
+  const [nested, setNested] = React.useState(false);
+  const [popover, setPopover] = React.useState(false);
+  const open = (w) => () => setWhich(w);
+  const close = (w) => () => {
+    closed(w);
+    setWhich(null);
+  };
+  return (
+    <div style={{ padding: 24, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+      <button type="button" onClick={open("kitDrawer")}>kit drawer</button>
+      <button type="button" onClick={open("kitModal")}>kit modal</button>
+      <button type="button" onClick={open("antModal")}>antd modal</button>
+      <button type="button" onClick={open("antDrawer")}>antd drawer</button>
+      <Dropdown
+        trigger={["click"]}
+        onOpenChange={(o) => {
+          if (!o) closed("panel");
+        }}
+        popupRender={() => (
+          <div data-testid="panel" style={{ padding: 12, background: "#fff" }}>
+            {field("inPanel")}
+          </div>
+        )}
+      >
+        <button type="button">panel</button>
+      </Dropdown>
+      <Popover
+        open={popover}
+        onOpenChange={(o) => {
+          if (!o) closed("popover");
+          setPopover(o);
+        }}
+      >
+        <PopoverTrigger asChild>
+          <button type="button">popover</button>
+        </PopoverTrigger>
+        <PopoverContent>
+          <div data-testid="popover">{field("inPopover")}</div>
+        </PopoverContent>
+      </Popover>
+      {field("onPage", { showSearch: true, optionFilterProp: "label" })}
+
+      <Drawer open={which === "kitDrawer"} title="Kit drawer" width={640} onClose={close("kitDrawer")}>
+        <div style={{ padding: 24, display: "grid", gap: 16 }}>
+          {field("inDrawer")}
+          {field("inDrawerSearch", { showSearch: true, optionFilterProp: "label" })}
+          {field("inDrawerMulti", { mode: "multiple" })}
+          <button type="button" onClick={() => setNested(true)}>
+            Open nested
+          </button>
+        </div>
+        <Drawer
+          open={nested}
+          title="Nested"
+          width={420}
+          onClose={() => {
+            closed("nested");
+            setNested(false);
+          }}
+        >
+          <div style={{ padding: 24 }}>{field("inNested")}</div>
+        </Drawer>
+      </Drawer>
+      <Modal open={which === "kitModal"} title="Kit modal" onCancel={close("kitModal")} footer={null}>
+        {field("inKitModal", { showSearch: true, optionFilterProp: "label" })}
+      </Modal>
+      <AntModal open={which === "antModal"} title="antd modal" onCancel={close("antModal")} footer={null}>
+        {field("inAntModal", { showSearch: true, optionFilterProp: "label" })}
+      </AntModal>
+      <AntDrawer open={which === "antDrawer"} title="antd drawer" onClose={close("antDrawer")}>
+        {field("inAntDrawer")}
+      </AntDrawer>
+    </div>
+  );
+}
+
+createRoot(document.getElementById("root")).render(<Page />);

@@ -36,15 +36,15 @@ function compileTailwind() {
   return css;
 }
 
-function bundle(tailwindCss) {
+function bundle(tailwindCss, entry = "drawer-popups.entry.jsx", name = "index") {
   const webpack = require(path.join(NM, "webpack"));
   return new Promise((resolve, reject) => {
     webpack(
       {
         mode: "development",
         devtool: false,
-        entry: path.join(__dirname, "drawer-popups.entry.jsx"),
-        output: { path: OUT, filename: "bundle.js" },
+        entry: path.join(__dirname, entry),
+        output: { path: OUT, filename: `${name}.js` },
         resolve: {
           extensions: [".js", ".jsx"],
           alias: { APP: path.join(APP, "src"), TAILWIND_CSS: tailwindCss },
@@ -78,8 +78,8 @@ function bundle(tailwindCss) {
           return reject(new Error(errors.slice(0, 3).map((e) => e.message).join("\n")));
         }
         fs.writeFileSync(
-          path.join(OUT, "index.html"),
-          '<!DOCTYPE html><html><body><div id="root"></div><script src="bundle.js"></script></body></html>',
+          path.join(OUT, `${name}.html`),
+          `<!DOCTYPE html><html><body><div id="root"></div><script src="${name}.js"></script></body></html>`,
         );
         resolve();
       },
@@ -226,13 +226,144 @@ async function run() {
     check("mask click closes the drawer", { drawers: await drawers(), outer: (await closes()).outer }, { drawers: 0, outer: 2 });
   });
 
+  if (HAS_KIT_SELECT) await runKitSelect(page, clickAt);
   check("no page errors", pageErrors, []);
   await browser.close();
 }
 
+// ---- kit Select (Phase 3d) inside every overlay it opens from ---------------------------------
+const HAS_KIT_SELECT = fs.existsSync(path.join(APP, "src/ui/select.jsx"));
+
+async function runKitSelect(page, clickAt) {
+  const vals = () => page.evaluate(() => window.__vals);
+  const closes = () => page.evaluate(() => window.__closes);
+  const box = (testId) => page.locator(`.ps-select[data-testid="${testId}"]`);
+  const option = (label) => page.locator(".ps-select__popup .ps-select__option").filter({ hasText: new RegExp(`^${label}$`) });
+  const listOpen = () => page.locator(".ps-select__popup").count();
+  const shown = (selector) => page.locator(selector).count();
+  const kit = async (name, fn) => {
+    await page.goto("file://" + path.join(OUT, "kit.html"));
+    await page.waitForSelector(".ps-select");
+    try {
+      await fn();
+    } catch (e) {
+      results.push({ name: `${name}: could not complete`, ok: false, actual: e.message.split("\n")[0], expected: "no error" });
+    }
+  };
+  const openWith = (label) => clickAt(page.getByRole("button", { name: label, exact: true }));
+  const KIT_DRAWERS = "[data-ps-drawer]:not([hidden]) .ps-drawer";
+
+  await kit("kit select on the page", async () => {
+    await clickAt(box("onPage"));
+    await page.keyboard.type("gam");
+    await clickAt(option("Gamma"));
+    check("kit select (page): search + mouse pick", (await vals()).onPage, "gamma");
+    check("kit select (page): list closed after the pick", await listOpen(), 0);
+  });
+
+  await kit("kit select in a kit drawer", async () => {
+    await openWith("kit drawer");
+    await clickAt(box("inDrawer"));
+    await clickAt(option("Beta"));
+    check("kit select (kit drawer): mouse pick", (await vals()).inDrawer, "beta");
+    await clickAt(box("inDrawerSearch"));
+    await page.keyboard.type("alp");
+    await clickAt(option("Alpha"));
+    check("kit select (kit drawer): search + mouse pick", (await vals()).inDrawerSearch, "alpha");
+    await clickAt(box("inDrawerMulti"));
+    await clickAt(option("Alpha"));
+    await clickAt(option("Gamma"));
+    check("kit select (kit drawer): multiple mouse picks", (await vals()).inDrawerMulti, ["alpha", "gamma"]);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    check("kit select (kit drawer): Escape closes only the list", { list: await listOpen(), drawers: await shown(KIT_DRAWERS) }, { list: 0, drawers: 1 });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    check("kit select (kit drawer): next Escape closes the drawer", { drawers: await shown(KIT_DRAWERS), closes: (await closes()).kitDrawer }, { drawers: 0, closes: 1 });
+  });
+
+  await kit("kit select keyboard in a kit drawer", async () => {
+    await openWith("kit drawer");
+    await clickAt(box("inDrawer"));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(200);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    check("kit select (kit drawer): ArrowDown + Enter picks", (await vals()).inDrawer, "beta");
+    check("kit select (kit drawer): drawer still open", await shown(KIT_DRAWERS), 1);
+  });
+
+  await kit("kit select in a nested kit drawer", async () => {
+    await openWith("kit drawer");
+    await clickAt(page.getByRole("button", { name: "Open nested" }));
+    await page.waitForTimeout(400);
+    await clickAt(box("inNested"));
+    await clickAt(option("Gamma"));
+    check("kit select (nested drawer): mouse pick", (await vals()).inNested, "gamma");
+    check("kit select (nested drawer): both drawers open", await shown(KIT_DRAWERS), 2);
+  });
+
+  await kit("kit select in a kit modal", async () => {
+    await openWith("kit modal");
+    await page.waitForTimeout(300);
+    await clickAt(box("inKitModal"));
+    await page.keyboard.type("be");
+    check("kit select (kit modal): typing reaches the search", await box("inKitModal").locator("input").inputValue(), "be");
+    await clickAt(option("Beta"));
+    check("kit select (kit modal): mouse pick", (await vals()).inKitModal, "beta");
+    await clickAt(box("inKitModal"));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    check("kit select (kit modal): Escape closes only the list", { list: await listOpen(), closes: (await closes()).kitModal || 0 }, { list: 0, closes: 0 });
+  });
+
+  await kit("kit select in an antd modal", async () => {
+    await openWith("antd modal");
+    await page.waitForTimeout(400);
+    await clickAt(box("inAntModal"));
+    await page.keyboard.type("ga");
+    await clickAt(option("Gamma"));
+    check("kit select (antd modal): search + mouse pick", (await vals()).inAntModal, "gamma");
+    await clickAt(box("inAntModal"));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    check("kit select (antd modal): Escape closes only the list", { list: await listOpen(), closes: (await closes()).antModal || 0 }, { list: 0, closes: 0 });
+  });
+
+  await kit("kit select in an antd drawer", async () => {
+    await openWith("antd drawer");
+    await page.waitForTimeout(400);
+    await clickAt(box("inAntDrawer"));
+    await clickAt(option("Alpha"));
+    check("kit select (antd drawer): mouse pick", (await vals()).inAntDrawer, "alpha");
+    check("kit select (antd drawer): drawer stays open", (await closes()).antDrawer || 0, 0);
+  });
+
+  await kit("kit select in a kit dropdown panel", async () => {
+    await openWith("panel");
+    await clickAt(box("inPanel"));
+    await clickAt(option("Beta"));
+    check("kit select (dropdown panel): mouse pick", (await vals()).inPanel, "beta");
+    check("kit select (dropdown panel): panel stays open", await shown('[data-testid="panel"]'), 1);
+  });
+
+  await kit("kit select in a kit popover", async () => {
+    await openWith("popover");
+    await clickAt(box("inPopover"));
+    await clickAt(option("Gamma"));
+    check("kit select (popover): mouse pick", (await vals()).inPopover, "gamma");
+    check("kit select (popover): popover stays open", await shown('[data-testid="popover"]'), 1);
+  });
+}
+
 (async () => {
   try {
-    await bundle(compileTailwind());
+    const css = compileTailwind();
+    await bundle(css);
+    if (HAS_KIT_SELECT) await bundle(css, "kit-select.entry.jsx", "kit");
     await run();
   } catch (e) {
     console.error("test run failed:", e.message);
