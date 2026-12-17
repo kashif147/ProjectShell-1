@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Card, Select, Button, Space } from "antd";
+import { Card, Button, Space } from "antd";
+import { Select } from "../../../ui/select";
 import ReportViewer from "./ReportViewer";
 import "./ReportViewer.css";
 

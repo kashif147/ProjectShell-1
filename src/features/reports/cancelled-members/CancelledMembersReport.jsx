@@ -5,11 +5,11 @@ import {
   Row,
   Col,
   DatePicker,
-  Select,
   Button,
   Space,
   Spin,
 } from "antd";
+import { Select } from "../../../ui/select";
 import { message } from "../../../ui/feedback";
 import { FilePdfOutlined, FileExcelOutlined, ReloadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";

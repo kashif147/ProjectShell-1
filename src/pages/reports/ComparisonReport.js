@@ -4,11 +4,11 @@ import {
   Row,
   Col,
   Button,
-  Select,
   Table,
   Statistic,
   Space,
 } from "antd";
+import { Select } from "../../ui/select";
 import { InputNumber } from "../../ui/input-number";
 import { Switch } from "../../ui/switch";
 import { message } from "../../ui/feedback";
