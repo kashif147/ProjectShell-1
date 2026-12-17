@@ -686,12 +686,13 @@
 
 .summary-field-single {
   display: flex;
-  gap: 120px;
   /* 120px wherever the row is at least 455px wide (the 1920px layout); on narrower rows
      (laptop widths: about 340px at 1536, 289px at 1366) the gap shrinks towards 12px so the
      values keep their room and dates stay readable. Every summary row uses this rule, so the
-     values stay aligned with each other. */
-  column-gap: clamp(12px, calc(100% - 335px), 120px);
+     values stay aligned with each other. One `gap` declaration only: with `gap` plus
+     `column-gap`, the production minifier sorts `gap` last and it resets the column gap to 120px
+     (#134 had no effect on DEV for that reason). The row never wraps, so row-gap is unused. */
+  gap: clamp(12px, calc(100% - 335px), 120px);
   margin-top: 4px;
   align-items: center;
 }
