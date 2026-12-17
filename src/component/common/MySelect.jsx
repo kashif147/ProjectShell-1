@@ -1,5 +1,5 @@
 import React from 'react';
-import { Select } from 'antd';
+import { Select } from '../../ui/select';
 
 function MySelect({ placeholder, options, defaultValue, value, onChange, isMenu, isSimple, width, disabled }) {
   const { Option } = Select;
@@ -17,13 +17,15 @@ function MySelect({ placeholder, options, defaultValue, value, onChange, isMenu,
       filterSort={(optionA, optionB) =>
         (optionA.children ?? '').toLowerCase().localeCompare((optionB.children ?? '').toLowerCase())
       }
+      // Only the width: with antd the border / radius here sat on the wrapper (antd draws the box on
+      // an inner element), so they never showed; on the kit Select the root is the box itself.
       style={
         isMenu
           ? { width: "100%" }
           : isSimple
-          ? { width: "100%", border: '0px solid #D9D9D9', borderRadius: "3px" }
+          ? { width: "100%" }
           : width
-          ? { width: width, border: '0px solid #D9D9D9', borderRadius: "3px" }
+          ? { width: width }
           : {}
       }
       onChange={onChange}
