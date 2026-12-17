@@ -846,6 +846,7 @@
 .application-mgt-shell .ant-select-selection-item > *,
 .application-mgt-shell .my-input-container .my-input-ant-select .ant-select-selection-item,
 .application-mgt-shell .my-input-container .my-input-ant-select .ant-select-selection-item > *,
+.application-mgt-shell .my-input-container .my-input-ant-select .ps-select__value,
 .application-mgt-shell .ant-picker-input > input {
   color: var(--app-form-ink) !important;
 }

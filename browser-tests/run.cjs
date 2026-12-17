@@ -261,6 +261,39 @@ async function runKitSelect(page, clickAt) {
     check("kit select (page): list closed after the pick", await listOpen(), 0);
   });
 
+  await kit("clear while the list is open (antd vs kit)", async () => {
+    const results = {};
+    for (const id of ["toUndefined", "toEmptyString", "ignored", "multiple"]) {
+      for (const impl of ["antd", "kit"]) {
+        const root = impl === "antd"
+          ? page.locator(`.ant-select:has([data-testid="antd-${id}"]), .ant-select[data-testid="antd-${id}"]`).first()
+          : page.locator(`.ps-select[data-testid="kit-${id}"]`);
+        const listOpen = impl === "antd" ? ".ant-select-dropdown:not(.ant-select-dropdown-hidden)" : ".ps-select__popup";
+        await root.scrollIntoViewIfNeeded();
+        const bx = await root.boundingBox();
+        await page.mouse.click(bx.x + bx.width - 70, bx.y + bx.height / 2);
+        await page.waitForTimeout(400);
+        const openBefore = (await page.locator(listOpen).count()) > 0;
+        await page.mouse.move(bx.x + bx.width - 14, bx.y + bx.height / 2);
+        await page.waitForTimeout(200);
+        const cb = await root.locator(impl === "antd" ? ".ant-select-clear" : ".ps-select__clear").first().boundingBox();
+        await page.mouse.click(cb.x + cb.width / 2, cb.y + cb.height / 2);
+        await page.waitForTimeout(600);
+        const openAfter = (await page.locator(listOpen).count()) > 0;
+        const focus = await page.evaluate(() => document.activeElement.tagName);
+        results[`${impl}:${id}`] = { openBefore, openAfter, focus };
+        await page.keyboard.press("Escape");
+        await page.mouse.click(5, 5);
+        await page.waitForTimeout(400);
+      }
+      check(`clear while open (${id}): kit as antd`, results[`kit:${id}`], results[`antd:${id}`]);
+    }
+    // the antd behaviour itself, so a change in antd is seen
+    check("clear while open: antd closes only when the value becomes empty", Object.fromEntries(Object.entries(results).filter(([k]) => k.startsWith("antd:")).map(([k, v]) => [k, v.openAfter])), {
+      "antd:toUndefined": false, "antd:toEmptyString": true, "antd:ignored": true, "antd:multiple": false,
+    });
+  });
+
   await kit("kit select in a kit drawer", async () => {
     await openWith("kit drawer");
     await clickAt(box("inDrawer"));
@@ -280,6 +313,46 @@ async function runKitSelect(page, clickAt) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
     check("kit select (kit drawer): next Escape closes the drawer", { drawers: await shown(KIT_DRAWERS), closes: (await closes()).kitDrawer }, { drawers: 0, closes: 1 });
+  });
+
+  await kit("kit select long list in a kit drawer", async () => {
+    await openWith("kit drawer");
+    const t0 = Date.now();
+    await clickAt(box("inDrawerMany"));
+    await page.waitForSelector(".ps-select__popup .ps-select__option");
+    const openMs = Date.now() - t0;
+    check("kit select (long list): opens with a window of rows, not 2000", (await page.locator(".ps-select__popup .ps-select__option").count()) < 40, true);
+    check("kit select (long list): opens promptly", openMs < 1500, true);
+    const list = page.locator(".ps-select__popup");
+    const lb = await list.boundingBox();
+    await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2);
+    for (let i = 0; i < 40; i += 1) await page.mouse.wheel(0, 4000);
+    await page.waitForTimeout(300);
+    await clickAt(option("Member 1999"));
+    check("kit select (long list): wheel to the end + mouse pick", (await vals()).inDrawerMany, "m1999");
+    // reopened by a click: the list opens on the selected last option
+    await clickAt(box("inDrawerMany"));
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(200);
+    const activeInView = () =>
+      page.evaluate(() => {
+        const a = document.querySelector(".ps-select__option--active");
+        const l = document.querySelector(".ps-select__popup");
+        if (!a || !l) return "none";
+        const ra = a.getBoundingClientRect();
+        const rl = l.getBoundingClientRect();
+        return ra.top >= rl.top - 1 && ra.bottom <= rl.bottom + 1 ? a.textContent : `${a.textContent} (out of view)`;
+      });
+    check("kit select (long list): ArrowDown from the selected last option wraps to the first, in view", await activeInView(), "Member 0000");
+    await page.keyboard.press("ArrowUp");
+    await page.waitForTimeout(200);
+    check("kit select (long list): ArrowUp wraps to the last, in view", await activeInView(), "Member 1999");
+    await page.keyboard.type("1234");
+    await page.waitForTimeout(200);
+    check("kit select (long list): search narrows the list", await page.locator(".ps-select__popup .ps-select__option").allInnerTexts(), ["Member 1234"]);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    check("kit select (long list): Enter picks the search result", (await vals()).inDrawerMany, "m1234");
   });
 
   await kit("kit select keyboard in a kit drawer", async () => {

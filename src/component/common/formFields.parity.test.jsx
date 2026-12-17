@@ -179,11 +179,18 @@ const OPTIONS = [
   { key: "id-c", label: "Charlie" },
 ];
 
+// CustomSelect's searchable branch is the kit Select from 3d-2 (MySelect is still antd until 3d-3);
+// the same assertions run against whichever is rendered.
+const kitSel = () => !!document.querySelector(".ps-select");
+const SEL = () =>
+  kitSel()
+    ? { control: ".ps-select__control", option: ".ps-select__option", clear: ".ps-select__clear", search: ".ps-select__input" }
+    : { control: ".ant-select-selector", option: ".ant-select-item-option", clear: ".ant-select-clear", search: ".ant-select-selection-search-input" };
 async function openAntdSelect(container) {
-  await act(async () => fireEvent.mouseDown(container.querySelector(".ant-select-selector")));
+  await act(async () => fireEvent.mouseDown(container.querySelector(SEL().control)));
 }
-const antdOption = (text) =>
-  [...document.querySelectorAll(".ant-select-item-option")].find((el) => el.textContent === text);
+const selectOptions = () => [...document.querySelectorAll(SEL().option)];
+const antdOption = (text) => selectOptions().find((el) => el.textContent === text);
 
 describe("CustomSelect", () => {
   test("native select when clearing is off: labelled, placeholder first, the DOM change event passed through", () => {
@@ -224,7 +231,7 @@ describe("CustomSelect", () => {
     expect(select.value).toBe("Alpha");
   });
 
-  test("searchable / clearable (antd): choose sends {target:{name,value}}, clear sends an empty value", async () => {
+  test("searchable / clearable: choose sends {target:{name,value}}, clear sends an empty value", async () => {
     const onChange = jest.fn();
     function Host() {
       const [v, setV] = React.useState("");
@@ -246,10 +253,10 @@ describe("CustomSelect", () => {
     const { container } = render(<Host />);
     expect(screen.getByLabelText(/County/)).toBeInTheDocument();
     await openAntdSelect(container);
-    expect([...document.querySelectorAll(".ant-select-item-option")].map((o) => o.textContent)).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(selectOptions().map((o) => o.textContent)).toEqual(["Alpha", "Bravo", "Charlie"]);
     await act(async () => fireEvent.click(antdOption("Bravo")));
     expect(lastTarget(onChange)).toEqual({ name: "county", value: "Bravo" });
-    await act(async () => fireEvent.mouseDown(container.querySelector(".ant-select-clear")));
+    await act(async () => fireEvent.mouseDown(container.querySelector(SEL().clear)));
     expect(lastTarget(onChange)).toEqual({ name: "county", value: "" });
   });
 
@@ -258,9 +265,9 @@ describe("CustomSelect", () => {
       <CustomSelect label="Town" name="town" options={OPTIONS} value="" onChange={() => {}} showSearch />,
     );
     await openAntdSelect(container);
-    const input = container.querySelector(".ant-select-selection-search-input");
+    const input = container.querySelector(SEL().search);
     await act(async () => fireEvent.change(input, { target: { value: "ar" } }));
-    expect([...document.querySelectorAll(".ant-select-item-option")].map((o) => o.textContent)).toEqual(["Charlie"]);
+    expect(selectOptions().map((o) => o.textContent)).toEqual(["Charlie"]);
   });
 
   test("error text shown unless disabled", () => {
