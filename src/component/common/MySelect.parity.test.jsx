@@ -218,4 +218,45 @@ describe(`MySelect parity (${IMPL})`, () => {
     expect(onChange.mock.calls[0][0]).toBe("Alpha");
     expect(hostClick).not.toHaveBeenCalled();
   });
+
+  // MyDeatails' Division -> District -> Station chain (DEV has no region data, 2026-12-18): options
+  // are { key, label } with no value, and each pick's label is what loads the next list.
+  test("dependent lists: a { key, label } pick's label fills the next MySelect, which then picks", async () => {
+    const DISTRICTS = { North: [{ key: "d1", label: "Ballymun" }, { key: "d2", label: "Artane" }] };
+    const STATIONS = { Artane: [{ key: "s1", label: "Coolock" }, { key: "s2", label: "Raheny" }] };
+    const seen = [];
+    function Chain() {
+      const [districts, setDistricts] = React.useState([]);
+      const [stations, setStations] = React.useState([]);
+      return (
+        <>
+          <div data-testid="division">
+            <MySelect isSimple options={[{ key: "v1", label: "North" }, { key: "v2", label: "South" }]} onChange={(l) => { seen.push(["division", l]); setDistricts(DISTRICTS[l] || []); }} />
+          </div>
+          <div data-testid="district">
+            <MySelect isSimple options={districts} onChange={(l) => { seen.push(["district", l]); setStations(STATIONS[l] || []); }} />
+          </div>
+          <div data-testid="station">
+            <MySelect isSimple options={stations} onChange={(l) => seen.push(["station", l])} />
+          </div>
+        </>
+      );
+    }
+    const { getByTestId } = render(<Chain />);
+    const box = (id) => getByTestId(id);
+    await openList(box("district"));
+    expect(optionTexts()).toEqual([]);
+    await openList(box("division"));
+    await pick("North");
+    await flush();
+    await openList(box("district"));
+    expect(optionTexts()).toEqual(["Artane", "Ballymun"]);
+    await pick("Artane");
+    await flush();
+    await openList(box("station"));
+    expect(optionTexts()).toEqual(["Coolock", "Raheny"]);
+    await pick("Raheny");
+    expect(seen).toEqual([["division", "North"], ["district", "Artane"], ["station", "Raheny"]]);
+    expect([shown(box("division")), shown(box("district")), shown(box("station"))]).toEqual(["North", "Artane", "Raheny"]);
+  });
 });
