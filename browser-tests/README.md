@@ -23,3 +23,10 @@ Pass another checkout to test that tree instead, for example an older commit in 
 column filter and nested-drawer checks fail.
 
 These files are outside `src/`, so the app build and Jest ignore them.
+
+## Before/after comparison
+
+`compare/` holds the offline comparison harness used for each migration increment: real CRM
+screens from two trees, each with its own production build CSS, every select driven by mouse and
+keyboard, and SAME / DIFF per screen. See `compare/README.md`. It is run by hand, not by
+`npm run test:browser`.

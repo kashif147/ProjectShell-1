@@ -1,0 +1,58 @@
+# Offline before/after comparison
+
+`compare.cjs` mounts real CRM screens (`screens.entry.jsx`) from two trees, the "before" commit
+and the "after" tree, and drives every select on them in Google Chrome. Each side is styled with
+its **own minified production build CSS** (`npm run build`), not the dev stylesheets, so CSS
+order and minification are what DEV will serve.
+
+```bash
+# this working tree against develop, two screens, with screenshots
+node browser-tests/compare/compare.cjs --before origin/develop --screens mydet,roster+rec --shots
+
+# two commits
+node browser-tests/compare/compare.cjs --before 49ff61d --after 9de90a2 --screens mydet
+```
+
+Per screen it prints `SAME` or `DIFF` for:
+
+- **pre**: the clicks that open the drawer under test (`PRE` in `compare.cjs`, e.g. `roster+rec`
+  opens New Event, then Recursion);
+- **selects**: each select's box, text, border and arrow geometry;
+- **act**: open by mouse (the first 10 options), pick the 2nd option by mouse, and on a searchable
+  select type two letters (`zz` on an empty list) and press Escape twice (text, list, shown value
+  and open overlays after each step). A select under a drawer or modal mask is skipped;
+- **reqs**: requests made after load (method, path, and the body of anything but GET);
+- **errs**: page errors.
+
+The geometry and actions are compared without the implementation's name, so an antd select
+swapped for the kit with the same behaviour reads `SAME`. Approved visual changes (36px height,
+6px corners, Inter) show as `selects DIFF`; read those lines.
+
+## Data and network
+
+There is no backend. `fixtures.cjs` answers known API paths with **fictional** data and aborts
+every other request, so nothing leaves the machine except Chrome loading Bootstrap from the same
+CDN file `public/index.html` uses. Never put DEV, UAT or production records, ids, names, URLs or
+tokens in `fixtures.cjs` or `screens.entry.jsx`; the repository is public.
+
+## Generated files
+
+Everything generated goes under `<os tmpdir>/ps-compare/`:
+
+- `trees/<sha>`: a git worktree per "before" commit (it uses this repo's `node_modules`);
+- `sides/<key>`: each side's bundle and copied production CSS (reused for a fixed commit; the
+  working tree is rebuilt unless `--reuse`);
+- `runs/<time>`: `result.json` and the screenshots.
+
+Building the working tree's production CSS writes its own `build/` folder (gitignored). Remove
+old worktrees with `git worktree remove <path>` (or delete the folder and `git worktree prune`).
+
+## Adding screens
+
+Import the component in `screens.entry.jsx` and add a `case`; add its opening clicks to `PRE` and
+its key to `ALL` in `compare.cjs`, and any API data it needs to `fixtures.cjs`. Imports must
+exist in both trees.
+
+Known check (2026-12-18): `--before 49ff61d` (antd) against `--after 9de90a2` reads `act SAME` on
+`mydet` and `roster+rec`; against `--after 08b853c` (before the Escape fix #140) it reads
+`act DIFF` on both.
