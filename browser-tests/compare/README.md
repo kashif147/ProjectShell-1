@@ -17,12 +17,16 @@ Per screen it prints `SAME` or `DIFF` for:
 
 - **pre**: the clicks that open the drawer under test (`PRE` in `compare.cjs`, e.g. `roster+rec`
   opens New Event, then Recursion);
-- **selects**: each select's box, text, border and arrow geometry;
+- **selects**: each select's box, text, border and arrow geometry (for antd, also the root's own
+  rect and border when app CSS gives it one, e.g. a wrapper border around the box);
 - **act**: open by mouse (the first 10 options, or with a value the selected option and whether
   it is in view: antd's virtual list draws only the rows in view), pick the 2nd option (or the
   selected one's neighbour) by mouse, and on a searchable
   select type two letters (`zz` on an empty list) and press Escape twice (text, list, shown value
-  and open overlays after each step). A select under a drawer or modal mask is skipped;
+  and open overlays after each step); a select inside a `<form>` is also driven by keyboard only
+  (focus, Enter on the closed field, ArrowDown twice + Enter, ArrowDown + Escape) with the form's
+  submit events counted (an Enter that submits the form shows here). A select under a drawer or
+  modal mask is skipped;
 - **reqs**: requests made after load (method, path, and the body of anything but GET);
 - **errs**: page errors.
 

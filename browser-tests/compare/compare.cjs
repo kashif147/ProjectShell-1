@@ -17,7 +17,8 @@
  * For every select on the screen (antd `.ant-select` or kit `.ps-select`, in page order) it records
  * the box, text and arrow geometry, then: open by mouse (the first 10 options, or the selected one
  * and whether it is in view), pick the 2nd option (or the selected one's neighbour) by mouse, and when it is searchable type two letters ("zz" on an empty list) and press Escape twice (text, list, value and
- * open overlays after each). Requests made after load are recorded (method, path, body); nothing
+ * open overlays after each); inside a <form>, also keyboard only (Enter on the closed field,
+ * ArrowDown twice + Enter, ArrowDown + Escape) with the form submit events counted. Requests made after load are recorded (method, path, body); nothing
  * reaches a server: fixtures.cjs answers known paths and the rest is aborted. Each screen prints
  * SAME or DIFF per part; all results go to a JSON file in the run folder.
  *
@@ -66,10 +67,12 @@ const PRE = {
   tcancal: ["#tab2", "+ Add Member"],
   trem: ["#tab2", "+ Add Member"],
   prov: ["Edit provisioning"],
+  // the empty Create: both selects in their error state
+  "permform+err": ["Create"],
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
-  "permform", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
+  "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -181,6 +184,9 @@ async function runScreen(browser, side, screen, runDir) {
   await p.addInitScript(() => {
     Date.now = () => 1765800000000;
     Math.random = () => 0.42;
+    // every form submit event (an implicit submit from Enter included); the page is not navigated
+    window.__submits = 0;
+    document.addEventListener("submit", (e) => { window.__submits += 1; e.preventDefault(); }, true);
   });
   await p.route("**/*", (r) => {
     const q = r.request();
@@ -256,7 +262,15 @@ async function runScreen(browser, side, screen, runDir) {
       text: text ? text.textContent : "",
       disabled: /disabled/.test(r.className),
       searchable: !!input && !input.readOnly && !input.disabled,
+      inForm: !!r.closest("form"),
       box: [R(rb.left), R(rb.top), R(rb.width), R(rb.height)],
+      // antd draws the box on an inner element: its root's own rect and border when app CSS gives
+      // the root a border too (e.g. a wrapper border around the box)
+      outer: box === r ? null : (() => {
+        const ob = r.getBoundingClientRect();
+        const os = getComputedStyle(r);
+        return os.borderTopStyle === "none" || os.borderTopWidth === "0px" ? null : [R(ob.left), R(ob.top), R(ob.width), R(ob.height), os.borderTopWidth, os.borderTopColor, os.borderTopLeftRadius];
+      })(),
       border: [bs.borderTopWidth, bs.borderTopStyle, bs.borderTopColor, bs.borderTopLeftRadius, bs.backgroundColor],
       txt: text ? [R(rt.left - rb.left), R(rt.top + rt.height / 2 - rb.top - rb.height / 2), ts.fontSize, ts.fontWeight, ts.fontFamily.split(",")[0].replace(/"/g, ""), ts.color] : null,
       arrow: arrow ? [R(arrow.getBoundingClientRect().right - rb.right), R(arrow.getBoundingClientRect().width), getComputedStyle(arrow).color] : null,
@@ -343,6 +357,26 @@ async function runScreen(browser, side, screen, runDir) {
           esc.push(await state(i));
         }
         st.push(["search+escape", esc]);
+      }
+      if (g.inForm) {
+        // keyboard inside a <form>, no click: focus the field, Enter (closed); ArrowDown twice and
+        // Enter (pick); ArrowDown and Escape. Records the list, value, overlays and submit events.
+        phase = `s${i}:keys`;
+        const keys = [];
+        const step = async (label, presses) => {
+          for (const k of presses) {
+            await p.keyboard.press(k);
+            await p.waitForTimeout(300);
+          }
+          keys.push([label, await state(i), await p.evaluate(() => window.__submits)]);
+        };
+        await root.evaluate((e) => e.querySelector("input").focus());
+        await p.waitForTimeout(200);
+        await step("enter", ["Enter"]);
+        if ((await state(i)).list) await step("escape", ["Escape"]);
+        await step("down,down,enter", ["ArrowDown", "ArrowDown", "Enter"]);
+        await step("down,escape", ["ArrowDown", "Escape"]);
+        st.push(["keys", keys]);
       }
       st.push(["after", await state(i)]);
     } catch (e) {
