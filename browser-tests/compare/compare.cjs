@@ -72,7 +72,7 @@ const PRE = {
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
-  "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
+  "casedet", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -193,7 +193,9 @@ async function runScreen(browser, side, screen, runDir) {
     const u = q.url();
     if ((u.startsWith("file:") && ASSET.test(u)) || u.startsWith("https://cdn.jsdelivr.net/npm/bootstrap@")) return r.continue().catch(() => {});
     const url = new URL(u);
-    if (q.method() !== "OPTIONS" && phase !== "load") reqs.push(`${phase}: ${q.method()} ${url.pathname.split("/").slice(-3).join("/")}${q.method() === "GET" ? "" : " " + (q.postData() || "").slice(0, 300)}`);
+    // a relative URL (an unset base URL) resolves under the side's own folder: keep what follows it
+    const where = u.startsWith("file:") ? `file:${url.pathname.slice(side.out.length)}` : url.pathname.split("/").slice(-3).join("/");
+    if (q.method() !== "OPTIONS" && phase !== "load") reqs.push(`${phase}: ${q.method()} ${where}${q.method() === "GET" ? "" : " " + (q.postData() || "").slice(0, 300)}`);
     const f = fixture(q.method(), url.pathname);
     return f ? r.fulfill(f) : r.abort();
   });

@@ -27,7 +27,9 @@ Per screen it prints `SAME` or `DIFF` for:
   (focus, Enter on the closed field, ArrowDown twice + Enter, ArrowDown + Escape) with the form's
   submit events counted (an Enter that submits the form shows here). A select under a drawer or
   modal mask is skipped;
-- **reqs**: requests made after load (method, path, and the body of anything but GET);
+- **reqs**: requests made after load (method, path, and the body of anything but GET; a relative
+  URL, from an API base URL that is unset offline, is shown from the side's folder on, so both
+  sides read alike);
 - **errs**: page errors.
 
 The geometry and actions are compared without the implementation's name, so an antd select
@@ -57,7 +59,8 @@ old worktrees with `git worktree remove <path>` (or delete the folder and `git w
 
 Import the component in `screens.entry.jsx` and add a `case`; add its opening clicks to `PRE` and
 its key to `ALL` in `compare.cjs`, and any API data it needs to `fixtures.cjs`. Imports must
-exist in both trees.
+exist in both trees. A screen that needs a route gives its path in `screens.entry.jsx`'s `MemoryRouter` (e.g.
+`casedet`: `CasesDetails` at `/CasesDetails?issueId=I1`, a fictional case).
 
 Known check (2026-12-18): `--before 49ff61d` (antd) against `--after 9de90a2` reads `act SAME` on
 `mydet` and `roster+rec`; against `--after 08b853c` (before the Escape fix #140) it reads
