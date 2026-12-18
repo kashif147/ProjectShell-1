@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import {
   Form,
-  Select,
   Button,
   Space,
 } from "antd";
+import { Select } from "../../../ui/select";
 import { InputNumber } from "../../../ui/input-number";
 import { Input } from "../../../ui/input";
 import { Switch } from "../../../ui/switch";

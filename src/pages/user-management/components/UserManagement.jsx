@@ -3,7 +3,6 @@ import {
   Space,
   Button,
   Tag,
-  Select,
   Row,
   Col,
   Card,
@@ -11,6 +10,7 @@ import {
   Switch,
   Avatar,
 } from "antd";
+import { Select } from "../../../ui/select";
 import { Input } from "../../../ui/input";
 import { Tooltip } from "../../../ui/tooltip";
 import {
