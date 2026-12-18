@@ -528,6 +528,45 @@ describe(`Select (${IMPL})`, () => {
     expect(shownValue(container)).toBe(DUPLICATE_LABEL_SHOWN);
   });
 
+  test("async options replaced after a pick (case pickers): [pinned] the label shown", () => {
+    // controlled: the value's option leaves the list (a new search), then a value never listed
+    const A = [{ value: "a", label: "Alpha" }];
+    const B = [{ value: "b", label: "Beta" }];
+    const { container, rerender } = render(<Select value="a" options={A} />);
+    expect(shownValue(container)).toBe("Alpha");
+    rerender(<Select value="a" options={B} />);
+    expect(shownValue(container)).toBe(LABEL_AFTER_OPTIONS_REPLACED.controlled);
+    rerender(<Select value="c" options={B} />);
+    expect(shownValue(container)).toBe("c");
+  });
+
+  test("value={undefined} with a pick, then the options cleared (LinkedCasesPicker): [pinned]", () => {
+    const onChange = jest.fn();
+    const A = [{ value: "a", label: "Alpha" }];
+    const { container, rerender } = render(<Select showSearch value={undefined} filterOption={false} options={A} onChange={onChange} />);
+    open(container);
+    flush();
+    pick("Alpha");
+    flush();
+    expect(onChange.mock.calls[0][0]).toBe("a");
+    rerender(<Select showSearch value={undefined} filterOption={false} options={[]} onChange={onChange} />);
+    flush();
+    expect(shownValue(container)).toBe(LABEL_AFTER_OPTIONS_REPLACED.uncontrolled);
+  });
+
+  test("options cleared in the same update as the pick (LinkedCasesPicker's onChange): [pinned]", () => {
+    function Host() {
+      const [opts, setOpts] = React.useState([{ value: "a", label: "Alpha" }]);
+      return <Select showSearch value={undefined} filterOption={false} options={opts} onChange={() => setOpts([])} />;
+    }
+    const { container } = render(<Host />);
+    open(container);
+    flush();
+    pick("Alpha");
+    flush();
+    expect(shownValue(container)).toBe(LABEL_AFTER_OPTIONS_REPLACED.uncontrolled);
+  });
+
   test("keyboard: ArrowDown opens, arrows move (skip disabled), Enter picks, Escape closes", () => {
     const onChange = jest.fn();
     const { container } = render(<Select options={OPTS} onChange={onChange} />);
@@ -665,6 +704,8 @@ const ON_SEARCH_BLUR_SEQUENCE = ["ab", ""]; // blur with search text left: onSea
 const MAX_TAG_TAGS = ["Dublin", "+ 2 ..."];
 const TAG_NEW_OPTION_ARG = [{}];
 const DUPLICATE_PICK_KEY = "b";
+// a value whose option has left the list: what the box shows (rc-select keeps a label cache)
+const LABEL_AFTER_OPTIONS_REPLACED = { controlled: "Alpha", uncontrolled: "Alpha" };
 // two options with one value: antd shows the label of the last of them (its value map keeps the last)
 const DUPLICATE_LABEL_SHOWN = "Audit Department";
 // antd 5 default optionFilterProp is "value": label / children / other fields are not searched.
