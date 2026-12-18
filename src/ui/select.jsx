@@ -207,7 +207,15 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
   const entries = React.useMemo(() => buildEntries(options, children), [options, children]);
   const [rawValue, setRawValue] = useMergedState(valueProp, defaultValue);
   const values = multiple ? asArray(rawValue) : isNil(rawValue) ? [] : [rawValue];
-  const findEntry = React.useCallback((v) => entries.find((e) => e.value === v), [entries]);
+  // as antd's value map: when options share a value, the last of them is that value's option (its
+  // label is shown, and it is the option passed to onChange / onSelect / onDeselect)
+  const findEntry = React.useCallback(
+    (v) => {
+      for (let i = entries.length - 1; i >= 0; i -= 1) if (entries[i].value === v) return entries[i];
+      return undefined;
+    },
+    [entries],
+  );
   const dataOf = (v) => {
     const e = findEntry(v);
     return e ? e.data : {};
@@ -352,19 +360,21 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
   const pickEntry = (entry) => {
     if (!entry || entry.disabled) return;
     pickedRef.current = true;
+    // the value's option (the last one sharing the value, as antd); a created tag's own data
+    const data = (findEntry(entry.value) || entry).data;
     if (multiple) {
       if (values.includes(entry.value)) {
-        if (onDeselect) onDeselect(entry.value, entry.data);
+        if (onDeselect) onDeselect(entry.value, data);
         commit(values.filter((v) => v !== entry.value));
       } else {
         const next = [...values, entry.value];
-        commit(next, { optionFor: (v) => (v === entry.value ? entry.data : undefined) });
-        if (onSelect) onSelect(entry.value, entry.data);
+        commit(next, { optionFor: (v) => (v === entry.value ? data : undefined) });
+        if (onSelect) onSelect(entry.value, data);
       }
       clearSearch();
     } else {
-      commit([entry.value], { optionFor: (v) => (v === entry.value ? entry.data : undefined) });
-      if (onSelect) onSelect(entry.value, entry.data);
+      commit([entry.value], { optionFor: (v) => (v === entry.value ? data : undefined) });
+      if (onSelect) onSelect(entry.value, data);
       clearSearch();
       setOpen(false);
     }
