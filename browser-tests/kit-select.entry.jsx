@@ -107,13 +107,13 @@ function MySelectHosts() {
   );
 }
 
-// Escape with search text, inside a kit drawer: antd vs kit, single and multiple. onSearch calls
+// Escape with search text, inside a kit drawer: antd vs kit, single, multiple and tags. onSearch calls
 // land on window.__search, drawer closes on window.__closes.escDrawer.
 window.__search = {};
 const ESC_OPTIONS = [{ value: "alpha", label: "Alpha" }, { value: "gamma", label: "Gamma" }, { value: "delta", label: "Delta" }];
 function EscapeHost() {
   const [open, setOpen] = React.useState(false);
-  const [values, setValues] = React.useState({ "antd-single": "alpha", "kit-single": "alpha", "antd-multiple": ["alpha"], "kit-multiple": ["alpha"] });
+  const [values, setValues] = React.useState({ "antd-single": "alpha", "kit-single": "alpha", "antd-multiple": ["alpha"], "kit-multiple": ["alpha"], "antd-tags": ["alpha"], "kit-tags": ["alpha"] });
   const props = (impl, mode) => {
     const key = `${impl}-${mode}`;
     return {
@@ -121,7 +121,7 @@ function EscapeHost() {
       showSearch: true,
       optionFilterProp: "label",
       options: ESC_OPTIONS,
-      mode: mode === "multiple" ? "multiple" : undefined,
+      mode: mode === "single" ? undefined : mode,
       value: values[key],
       onChange: (v) => setValues((old) => ({ ...old, [key]: v })),
       onSearch: (t) => {
@@ -143,7 +143,7 @@ function EscapeHost() {
         }}
       >
         <div style={{ padding: 24, display: "grid", gap: 16 }}>
-          {["single", "multiple"].map((mode) => (
+          {["single", "multiple", "tags"].map((mode) => (
             <React.Fragment key={mode}>
               <div data-testid={`esc-wrap-antd-${mode}`}><AntSelect {...props("antd", mode)} /></div>
               <Select {...props("kit", mode)} />

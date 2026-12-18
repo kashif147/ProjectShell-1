@@ -443,7 +443,7 @@ async function runKitSelect(page, clickAt) {
 
   await kit("Escape with search text in a drawer (antd vs kit)", async () => {
     const res = {};
-    for (const mode of ["single", "multiple"]) {
+    for (const mode of ["single", "multiple", "tags"]) {
       for (const impl of ["antd", "kit"]) {
         const key = `${impl}-${mode}`;
         await page.goto("file://" + path.join(OUT, "kit.html"));
@@ -480,13 +480,15 @@ async function runKitSelect(page, clickAt) {
       const once = (steps) => steps.map((st) => ({ ...st, onSearch: st.onSearch.filter((t, i, a) => i === 0 || t !== a[i - 1]) }));
       check(`Escape with search text (${mode}): kit as antd`, once(res[`kit-${mode}`]), once(res[`antd-${mode}`]));
     }
-    // antd itself, so a change in antd is seen. Single: the first Escape clears the search (onSearch(""))
-    // and keeps the list open, the second closes the list, the third reaches the drawer. Multiple: the
-    // first clears the search without onSearch and closes the list, the second reaches the drawer.
+    // antd itself, so a change in antd is seen. Single and tags: the first Escape clears the search
+    // (onSearch("")) and keeps the list open, the second closes the list, the third reaches the drawer.
+    // Multiple: the first clears the search without onSearch and closes the list, the second reaches
+    // the drawer.
     const pin = (steps) => steps.map((st) => [st.input, st.list, st.drawerCloses, st.onSearch.join("|")]);
-    check("Escape with search text: antd pinned", { single: pin(res["antd-single"]), multiple: pin(res["antd-multiple"]) }, {
+    check("Escape with search text: antd pinned", { single: pin(res["antd-single"]), multiple: pin(res["antd-multiple"]), tags: pin(res["antd-tags"]) }, {
       single: [["ga", true, 0, "g|ga"], ["", true, 0, "g|ga||"], ["", false, 0, "g|ga||"], ["", false, 1, "g|ga||"]],
       multiple: [["ga", true, 0, "g|ga"], ["", false, 0, "g|ga"], ["", false, 1, "g|ga"], ["", false, 1, "g|ga"]],
+      tags: [["ga", true, 0, "g|ga"], ["", true, 0, "g|ga|"], ["", false, 0, "g|ga|"], ["", false, 1, "g|ga|"]],
     });
   });
 
