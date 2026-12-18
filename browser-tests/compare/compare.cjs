@@ -11,12 +11,12 @@
  *   --after    default: this working tree (uncommitted changes included).
  *   --screens  screen keys (see SCREENS below); "<screen>+<steps>" runs the PRE steps first.
  *   --shots    save a screenshot per screen and side.
- *   --reuse    reuse a side's bundle and production CSS from an earlier run when present
- *              (the before side is keyed by commit; the after side is rebuilt unless --reuse).
+ *   --reuse    reuse the working tree's production CSS from an earlier run (a commit's is always
+ *              reused once built; the bundles are always rebuilt).
  *
  * For every select on the screen (antd `.ant-select` or kit `.ps-select`, in page order) it records
- * the box, text and arrow geometry, then: open by mouse (options listed), pick the 2nd option by
- * mouse, and when it is searchable type two letters ("zz" on an empty list) and press Escape twice (text, list, value and
+ * the box, text and arrow geometry, then: open by mouse (the first 10 options, or the selected one
+ * and whether it is in view), pick the 2nd option (or the selected one's neighbour) by mouse, and when it is searchable type two letters ("zz" on an empty list) and press Escape twice (text, list, value and
  * open overlays after each). Requests made after load are recorded (method, path, body); nothing
  * reaches a server: fixtures.cjs answers known paths and the rest is aborted. Each screen prints
  * SAME or DIFF per part; all results go to a JSON file in the run folder.
@@ -65,9 +65,11 @@ const PRE = {
   "roster+rec": ["New Event", "Recursion"],
   tcancal: ["#tab2", "+ Add Member"],
   trem: ["#tab2", "+ Add Member"],
+  prov: ["Edit provisioning"],
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "role", "corn", "cancel", "undo",
-  "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec"];
+  "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
+  "permform", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -152,12 +154,12 @@ function cssText(out) {
 async function prepare(label, ref) {
   const t = tree(ref);
   const out = path.join(ROOT, "sides", t.key);
-  const have = fs.existsSync(path.join(out, "bundle.js")) && fs.existsSync(path.join(out, "prodcss"));
-  if (!(have && (t.fixed || REUSE))) {
-    console.log(`${label}: ${t.dir}`);
-    await bundle(t.dir, out);
-    prodCss(t.dir, out);
-  } else console.log(`${label}: reusing ${out}`);
+  // the bundle is always rebuilt (quick; the screens may have changed); the production CSS build
+  // is slow, so it is reused for a fixed commit, and for the working tree with --reuse
+  console.log(`${label}: ${t.dir}`);
+  await bundle(t.dir, out);
+  if (!(fs.existsSync(path.join(out, "prodcss")) && (t.fixed || REUSE))) prodCss(t.dir, out);
+  else console.log(`  reusing its production CSS (${out})`);
   return { label, dir: t.dir, out, css: cssText(out) };
 }
 
@@ -269,6 +271,15 @@ async function runScreen(browser, side, screen, runDir) {
     return { input: r && r.querySelector("input") ? r.querySelector("input").value : null, list: !!document.querySelector(sel), shown, overlays };
   }, [i, SEL.openList]);
   const options = () => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((o) => o.textContent), SEL.option);
+  // the drawn option marked selected, and whether it is inside the list's visible area
+  const selectedInList = () => p.evaluate(([sel, listSel]) => {
+    const o = [...document.querySelectorAll(sel)].find((x) => x.getAttribute("aria-selected") === "true" || /option-selected|option--selected/.test(x.className));
+    const list = document.querySelector(listSel);
+    if (!o || !list) return null;
+    const a = o.getBoundingClientRect();
+    const b = list.getBoundingClientRect();
+    return { text: o.textContent, inView: a.top >= b.top - 1 && a.bottom <= b.bottom + 1 };
+  }, [SEL.option, SEL.openList]);
   const clickAt = async (loc) => {
     await loc.evaluate((e) => e.scrollIntoView({ block: "center" }));
     await p.waitForTimeout(150);
@@ -301,11 +312,15 @@ async function runScreen(browser, side, screen, runDir) {
       phase = `s${i}:open`;
       await clickAt(root);
       const opts = await options();
-      // only the first 10 options: antd's virtual list draws just the rows in view (10 in a
-      // 256px list) while the kit draws up to 100, so the drawn count is not comparable
-      st.push(["open", (await state(i)).list, opts.slice(0, 10)]);
+      const sel = await selectedInList();
+      // antd's virtual list draws only the rows in view (10 in a 256px list, scrolled to the
+      // selected option) while the kit draws up to 100: with nothing selected the first 10 are
+      // compared, with a value the selected option (drawn and in view)
+      st.push(["open", (await state(i)).list, sel ? { selected: sel } : opts.slice(0, 10)]);
       if (opts.length) {
-        const target = opts[Math.min(1, opts.length - 1)];
+        // the option after the selected one (before it, when last), else the 2nd
+        const at = sel ? opts.indexOf(sel.text) : -1;
+        const target = at >= 0 ? opts[at + 1 < opts.length ? at + 1 : Math.max(0, at - 1)] : opts[Math.min(1, opts.length - 1)];
         phase = `s${i}:pick`;
         await clickAt(p.locator(SEL.option).filter({ hasText: new RegExp(`^${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).first());
         st.push(["pick", target, await state(i)]);
@@ -358,8 +373,10 @@ async function runScreen(browser, side, screen, runDir) {
     all[sc] = { before: A, after: B };
     // geometry and act compared without the impl name, so an antd -> kit swap with the same
     // behaviour reads SAME
-    const geo = (x) => x.selects.map((g) => g && { ...g, impl: undefined });
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [A.act, B.act], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    // the label (found by a heuristic) is shown but not compared
+    const geo = (x) => x.selects.map((g) => g && { ...g, impl: undefined, label: undefined });
+    const acts = (x) => x.act.map(([i, , st]) => [i, st]);
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     console.log(`${sc.padEnd(14)} selects ${A.selects.length}/${B.selects.length} (antd ${A.selects.filter((g) => g && g.impl === "antd").length}->${B.selects.filter((g) => g && g.impl === "antd").length})  ${line}`);
     for (const [k, [a, b]] of Object.entries(parts)) {

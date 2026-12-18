@@ -54,6 +54,12 @@ import CancallationDrawer from "APP/component/common/cancallation/CancallationDr
 import TrigerReminderDrawer from "APP/component/reminders/TrigerReminderDrawer";
 import CorspndncDetail from "APP/pages/Correspondences/CorspndncDetail";
 import RosterDetails from "APP/pages/roster/RosterDetails";
+// admin selects (3d-4)
+import PermissionForm from "APP/pages/permission-management/components/PermissionForm";
+import PermissionManagement from "APP/pages/permission-management/components/PermissionManagement";
+import RoleManagement from "APP/pages/role-management/components/RoleManagement";
+import UserManagement from "APP/pages/user-management/components/UserManagement";
+import ProvisioningSettings from "APP/component/tenant/auth/ProvisioningSettings";
 
 const s = new URLSearchParams(window.location.search).get("s") || "mydet";
 const noop = () => {};
@@ -75,6 +81,9 @@ const APPLICATION = {
   subscriptionDetails: { membershipStatus: "graduate", otherIrishTradeUnion: true, otherScheme: false, sendGapLetter: false },
 };
 const EDIT = s === "appedit";
+const PERMISSION = { name: "Delete roles", code: "ROLE_DELETE", description: "Remove a role", resource: "roles", action: "delete", category: "AUDIT", level: 40, isActive: true };
+const CONNECTION = { _id: "C1", connectionType: "entra", autoProvisionUsers: true, defaultRoleId: "R2" };
+const PROV_TEXT = { automatic: "Users are created at first sign-in.", preauthorised: "Users must be added first." };
 
 function Expose() {
   const { disableFtn } = useTableColumns();
@@ -115,6 +124,12 @@ function App() {
     case "trem": return <TrigerReminderDrawer isOpen onClose={noop} />;
     case "corsdet": return <CorspndncDetail />;
     case "roster": return <RosterDetails />;
+    case "permform": return <PermissionForm permission={null} onClose={noop} onSubmit={noop} />;
+    case "permformedit": return <PermissionForm permission={PERMISSION} onClose={noop} onSubmit={noop} />;
+    case "permmgmt": return <PermissionManagement onClose={noop} />;
+    case "rolemgmt": return <RoleManagement onClose={noop} />;
+    case "usermgmt": return <UserManagement onClose={noop} />;
+    case "prov": return <div style={{ width: 640, background: "#fff", padding: 16 }}><ProvisioningSettings tenantId="T1" connection={CONNECTION} canEdit disabled={false} descriptions={PROV_TEXT} onSave={() => Promise.resolve(false)} /></div>;
     default: return <div data-harness-unknown-screen={s}>unknown screen</div>;
   }
 }

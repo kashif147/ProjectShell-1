@@ -19,6 +19,8 @@ const RULES = [
   // [method, path pattern, body]
   ["GET", /\/lookup(s)?\/?$/i, { success: true, data: LOOKUPS }],
   ["GET", /\/lookuptype(s)?\/?$/i, { success: true, data: [] }],
+  // Entra provisioning: the roles a connection's default role may be (invented)
+  ["GET", /\/auth-connections\/default-role-options$/, { success: true, data: [{ _id: "R1", name: "Regional Officer", code: "REO" }, { _id: "R2", name: "Read Only", code: "RO" }] }],
 ];
 
 function fixture(method, pathname) {

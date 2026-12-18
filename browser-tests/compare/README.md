@@ -18,7 +18,9 @@ Per screen it prints `SAME` or `DIFF` for:
 - **pre**: the clicks that open the drawer under test (`PRE` in `compare.cjs`, e.g. `roster+rec`
   opens New Event, then Recursion);
 - **selects**: each select's box, text, border and arrow geometry;
-- **act**: open by mouse (the first 10 options), pick the 2nd option by mouse, and on a searchable
+- **act**: open by mouse (the first 10 options, or with a value the selected option and whether
+  it is in view: antd's virtual list draws only the rows in view), pick the 2nd option (or the
+  selected one's neighbour) by mouse, and on a searchable
   select type two letters (`zz` on an empty list) and press Escape twice (text, list, shown value
   and open overlays after each step). A select under a drawer or modal mask is skipped;
 - **reqs**: requests made after load (method, path, and the body of anything but GET);
@@ -40,8 +42,8 @@ tokens in `fixtures.cjs` or `screens.entry.jsx`; the repository is public.
 Everything generated goes under `<os tmpdir>/ps-compare/`:
 
 - `trees/<sha>`: a git worktree per "before" commit (it uses this repo's `node_modules`);
-- `sides/<key>`: each side's bundle and copied production CSS (reused for a fixed commit; the
-  working tree is rebuilt unless `--reuse`);
+- `sides/<key>`: each side's bundle (always rebuilt) and copied production CSS (built once per
+  commit; the working tree's is rebuilt unless `--reuse`);
 - `runs/<time>`: `result.json` and the screenshots.
 
 Building the working tree's production CSS writes its own `build/` folder (gitignored). Remove
