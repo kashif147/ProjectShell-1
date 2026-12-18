@@ -464,6 +464,14 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
       if (open) {
         event.preventDefault();
         event.stopPropagation();
+        // as antd: with search text, a single select's Escape only clears the search (onSearch("")) and
+        // keeps the list open; a multiple select drops the text (no onSearch) and closes
+        if (searchText !== "" && !multiple) {
+          if (onSearch) onSearch("");
+          clearSearch();
+          return;
+        }
+        clearSearch();
         setOpen(false);
       }
       return;

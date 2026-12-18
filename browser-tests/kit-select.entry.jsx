@@ -107,6 +107,54 @@ function MySelectHosts() {
   );
 }
 
+// Escape with search text, inside a kit drawer: antd vs kit, single and multiple. onSearch calls
+// land on window.__search, drawer closes on window.__closes.escDrawer.
+window.__search = {};
+const ESC_OPTIONS = [{ value: "alpha", label: "Alpha" }, { value: "gamma", label: "Gamma" }, { value: "delta", label: "Delta" }];
+function EscapeHost() {
+  const [open, setOpen] = React.useState(false);
+  const [values, setValues] = React.useState({ "antd-single": "alpha", "kit-single": "alpha", "antd-multiple": ["alpha"], "kit-multiple": ["alpha"] });
+  const props = (impl, mode) => {
+    const key = `${impl}-${mode}`;
+    return {
+      "data-testid": `esc-${key}`,
+      showSearch: true,
+      optionFilterProp: "label",
+      options: ESC_OPTIONS,
+      mode: mode === "multiple" ? "multiple" : undefined,
+      value: values[key],
+      onChange: (v) => setValues((old) => ({ ...old, [key]: v })),
+      onSearch: (t) => {
+        (window.__search[key] = window.__search[key] || []).push(t);
+      },
+      style: { width: 240 },
+    };
+  };
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>esc drawer</button>
+      <Drawer
+        open={open}
+        title="Escape drawer"
+        width={640}
+        onClose={() => {
+          closed("escDrawer");
+          setOpen(false);
+        }}
+      >
+        <div style={{ padding: 24, display: "grid", gap: 16 }}>
+          {["single", "multiple"].map((mode) => (
+            <React.Fragment key={mode}>
+              <div data-testid={`esc-wrap-antd-${mode}`}><AntSelect {...props("antd", mode)} /></div>
+              <Select {...props("kit", mode)} />
+            </React.Fragment>
+          ))}
+        </div>
+      </Drawer>
+    </>
+  );
+}
+
 function Page() {
   const [which, setWhich] = React.useState(null);
   const [nested, setNested] = React.useState(false);
@@ -152,6 +200,7 @@ function Page() {
       {field("onPage", { showSearch: true, optionFilterProp: "label" })}
       <ClearCases />
       <MySelectHosts />
+      <EscapeHost />
 
       <Drawer open={which === "kitDrawer"} title="Kit drawer" width={640} onClose={close("kitDrawer")}>
         <div style={{ padding: 24, display: "grid", gap: 16 }}>
