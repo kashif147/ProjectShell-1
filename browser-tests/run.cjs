@@ -505,6 +505,43 @@ async function runKitSelect(page, clickAt) {
     check("kit select (antd modal): Escape closes only the list", { list: await listOpen(), closes: (await closes()).antModal || 0 }, { list: 0, closes: 0 });
   });
 
+  // A picked value, then typed search text, then Escape three times, inside the kit and the antd
+  // modal: the text clears and the value shows again with the list still open, the list closes, and
+  // only the third Escape reaches the modal (the order the drawer scenario pins for antd).
+  for (const [label, id, key] of [["kit modal", "inKitModal", "kitModal"], ["antd modal", "inAntModal", "antModal"]]) {
+    await kit(`Escape with search text in a ${label}`, async () => {
+      await openWith(label);
+      await page.waitForTimeout(400);
+      await clickAt(box(id));
+      await clickAt(option("Beta"));
+      await clickAt(box(id));
+      await page.keyboard.type("ga");
+      await page.waitForTimeout(300);
+      // the field is read only while it is still on screen (a closed modal may unmount it)
+      const state = async () => {
+        const there = (await box(id).count()) > 0 && (await box(id).isVisible());
+        return {
+          input: there ? await box(id).locator("input").inputValue() : null,
+          list: await listOpen(),
+          value: there ? await box(id).locator(".ps-select__value").allTextContents() : null,
+          modalCloses: (await closes())[key] || 0,
+        };
+      };
+      const steps = [await state()];
+      for (let i = 0; i < 3; i += 1) {
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(500);
+        steps.push(await state());
+      }
+      check(`Escape with search text (${label}): text, value, list, modal`, steps.map((st, i) => (i === 3 ? { list: st.list, modalCloses: st.modalCloses } : st)), [
+        { input: "ga", list: 1, value: [], modalCloses: 0 },
+        { input: "", list: 1, value: ["Beta"], modalCloses: 0 },
+        { input: "", list: 0, value: ["Beta"], modalCloses: 0 },
+        { list: 0, modalCloses: 1 },
+      ]);
+    });
+  }
+
   await kit("kit select in an antd drawer", async () => {
     await openWith("antd drawer");
     await page.waitForTimeout(400);

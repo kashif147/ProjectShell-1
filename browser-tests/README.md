@@ -10,7 +10,9 @@ When the tree has the kit Select (`src/ui/select.jsx`, Phase 3d), it also bundle
 `kit-select.entry.jsx` and checks the kit Select in every overlay it opens from: on the page, a kit
 Drawer and a nested one, a kit Modal, a kit Dropdown panel, a kit Popover, and the legacy antd
 Modal and Drawer (mouse picks, typed search, multiple picks, ArrowDown + Enter, and Escape closing
-only the list, not the overlay around it).
+only the list, not the overlay around it). Escape after typed search text is compared with antd in a kit drawer
+(single, multiple and tags) and checked in the kit and antd modals: the text clears first, then the
+list closes, and only then does Escape reach the overlay.
 
 It guards the #98 regression fixed in #130: antd popups mounted in the kit drawer's root
 inherited `pointer-events: none`, so clicks on options fell through. Jest runs in jsdom, which
