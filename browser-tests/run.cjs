@@ -441,6 +441,57 @@ async function runKitSelect(page, clickAt) {
     check("kit select (kit modal): Escape closes only the list", { list: await listOpen(), closes: (await closes()).kitModal || 0 }, { list: 0, closes: 0 });
   });
 
+  await kit("Escape with search text in a drawer (antd vs kit)", async () => {
+    const res = {};
+    for (const mode of ["single", "multiple", "tags"]) {
+      for (const impl of ["antd", "kit"]) {
+        const key = `${impl}-${mode}`;
+        await page.goto("file://" + path.join(OUT, "kit.html"));
+        await page.waitForSelector(".ps-select");
+        await clickAt(page.getByRole("button", { name: "esc drawer", exact: true }));
+        await page.waitForTimeout(500);
+        const root = impl === "antd" ? page.locator(`[data-testid="esc-wrap-antd-${mode}"] .ant-select`) : box(`esc-${key}`);
+        const listSel = impl === "antd" ? ".ant-select-dropdown:not(.ant-select-dropdown-hidden)" : ".ps-select__popup";
+        const state = () => page.evaluate(([key, impl, listSel]) => {
+          const root = impl === "antd" ? document.querySelector(`[data-testid="esc-wrap-antd-${key.split("-")[1]}"] .ant-select`) : document.querySelector(`.ps-select[data-testid="esc-${key}"]`);
+          const shown = (sel) => [...root.querySelectorAll(sel)].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== "hidden" && getComputedStyle(e).opacity !== "0").map((e) => e.textContent);
+          return {
+            input: root.querySelector("input").value,
+            list: !!document.querySelector(listSel),
+            value: shown(impl === "antd" ? ".ant-select-selection-item-content, .ant-select-single .ant-select-selection-item" : ".ps-select__value, .ps-select__tag-text"),
+            drawerCloses: window.__closes.escDrawer || 0,
+            onSearch: (window.__search[key] || []).slice(),
+          };
+        }, [key, impl, listSel]);
+        const steps = [];
+        await clickAt(root);
+        await page.keyboard.type("ga");
+        await page.waitForTimeout(300);
+        steps.push(await state());
+        for (let i = 0; i < 3; i += 1) {
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(700);
+          steps.push(await state());
+        }
+        res[key] = steps;
+      }
+      // antd single sends onSearch("") twice on that Escape (the native clear of its search input, then
+      // its own reset); repeated equal calls are compared as one
+      const once = (steps) => steps.map((st) => ({ ...st, onSearch: st.onSearch.filter((t, i, a) => i === 0 || t !== a[i - 1]) }));
+      check(`Escape with search text (${mode}): kit as antd`, once(res[`kit-${mode}`]), once(res[`antd-${mode}`]));
+    }
+    // antd itself, so a change in antd is seen. Single and tags: the first Escape clears the search
+    // (onSearch("")) and keeps the list open, the second closes the list, the third reaches the drawer.
+    // Multiple: the first clears the search without onSearch and closes the list, the second reaches
+    // the drawer.
+    const pin = (steps) => steps.map((st) => [st.input, st.list, st.drawerCloses, st.onSearch.join("|")]);
+    check("Escape with search text: antd pinned", { single: pin(res["antd-single"]), multiple: pin(res["antd-multiple"]), tags: pin(res["antd-tags"]) }, {
+      single: [["ga", true, 0, "g|ga"], ["", true, 0, "g|ga||"], ["", false, 0, "g|ga||"], ["", false, 1, "g|ga||"]],
+      multiple: [["ga", true, 0, "g|ga"], ["", false, 0, "g|ga"], ["", false, 1, "g|ga"], ["", false, 1, "g|ga"]],
+      tags: [["ga", true, 0, "g|ga"], ["", true, 0, "g|ga|"], ["", false, 0, "g|ga|"], ["", false, 1, "g|ga|"]],
+    });
+  });
+
   await kit("kit select in an antd modal", async () => {
     await openWith("antd modal");
     await page.waitForTimeout(400);
