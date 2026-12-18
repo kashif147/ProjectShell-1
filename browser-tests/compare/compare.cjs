@@ -1,0 +1,427 @@
+#!/usr/bin/env node
+/*
+ * Offline before/after comparison of real CRM screens in Chrome, each side with its OWN minified
+ * production build CSS (not the dev stylesheets), for migration increments.
+ *
+ *   node browser-tests/compare/compare.cjs --before <git ref> [--after <git ref | path>]
+ *        [--screens mydet,roster+rec] [--shots] [--reuse]
+ *
+ *   --before   commit to compare against, usually origin/develop (checked out as a worktree in the
+ *              system temp folder; never in this repo).
+ *   --after    default: this working tree (uncommitted changes included).
+ *   --screens  screen keys (see SCREENS below); "<screen>+<steps>" runs the PRE steps first.
+ *   --shots    save a screenshot per screen and side.
+ *   --reuse    reuse the working tree's production CSS from an earlier run (a commit's is always
+ *              reused once built; the bundles are always rebuilt).
+ *
+ * For every select on the screen (antd `.ant-select` or kit `.ps-select`, in page order) it records
+ * the box, text and arrow geometry, then: open by mouse (the first 10 options, or the selected one
+ * and whether it is in view), pick the 2nd option (or the selected one's neighbour) by mouse, and when it is searchable type two letters ("zz" on an empty list) and press Escape twice (text, list, value and
+ * open overlays after each); inside a <form>, also keyboard only (Enter on the closed field,
+ * ArrowDown twice + Enter, ArrowDown + Escape) with the form submit events counted. Requests made after load are recorded (method, path, body); nothing
+ * reaches a server: fixtures.cjs answers known paths and the rest is aborted. Each screen prints
+ * SAME or DIFF per part; all results go to a JSON file in the run folder.
+ *
+ * Everything generated (worktrees, bundles, copied CSS, screenshots, JSON) goes under
+ * <os tmpdir>/ps-compare/. Nothing is written to the repo except the after tree's own `build/`
+ * (gitignored) when its production CSS is built.
+ */
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const crypto = require("crypto");
+const { execFileSync } = require("child_process");
+const { fixture } = require("./fixtures.cjs");
+
+const REPO = path.resolve(__dirname, "../..");
+const NM = path.join(REPO, "node_modules");
+const ROOT = path.join(os.tmpdir(), "ps-compare");
+process.env.BABEL_ENV = process.env.BABEL_ENV || "development";
+
+// ---- arguments ---------------------------------------------------------------------------------
+const args = process.argv.slice(2);
+const opt = (name, dflt) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : dflt;
+};
+const flag = (name) => args.includes(`--${name}`);
+const BEFORE = opt("before");
+const AFTER = opt("after", ".");
+const SHOTS = flag("shots");
+const REUSE = flag("reuse");
+if (!BEFORE) {
+  console.error("usage: compare.cjs --before <git ref> [--after <ref|path>] [--screens a,b] [--shots] [--reuse]");
+  process.exit(2);
+}
+
+// Steps clicked before the selects are read: a button name, "text:<exact text>", "#tab2" (second
+// tab), or "sel:<option>" (pick that option in the screen's first select).
+const PRE = {
+  claim: ["Create", "text:Critical Illness Scheme"],
+  "claim+partner": ["Create", "text:Life Assurance (Partner)"],
+  corrnew: ["sel:New Call"],
+  corsdet: ["sel:New Call"],
+  "mydet+legal": ["text:Legal Assistance", "Approvals"],
+  roster: ["New Event"],
+  "roster+rec": ["New Event", "Recursion"],
+  tcancal: ["#tab2", "+ Add Member"],
+  trem: ["#tab2", "+ Add Member"],
+  prov: ["Edit provisioning"],
+  // the empty Create: both selects in their error state
+  "permform+err": ["Create"],
+};
+const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "role", "corn", "cancel", "undo",
+  "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
+  "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
+const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
+
+// ---- trees -------------------------------------------------------------------------------------
+const git = (...a) => execFileSync("git", a, { cwd: REPO, encoding: "utf8" }).trim();
+function tree(ref) {
+  if (ref === "." || fs.existsSync(path.resolve(ref))) return { dir: path.resolve(ref), key: "worktree-" + crypto.createHash("sha1").update(path.resolve(ref)).digest("hex").slice(0, 8), fixed: false };
+  const sha = git("rev-parse", "--verify", `${ref}^{commit}`);
+  const dir = path.join(ROOT, "trees", sha.slice(0, 12));
+  if (!fs.existsSync(path.join(dir, "package.json"))) {
+    fs.mkdirSync(path.dirname(dir), { recursive: true });
+    git("worktree", "add", "--detach", dir, sha);
+  }
+  // the worktree uses this repo's installed packages
+  if (!fs.existsSync(path.join(dir, "node_modules"))) fs.symlinkSync(NM, path.join(dir, "node_modules"), "dir");
+  return { dir, key: sha.slice(0, 12), fixed: true };
+}
+
+// ---- bundle and production CSS -----------------------------------------------------------------
+function bundle(appDir, out) {
+  const webpack = require(path.join(NM, "webpack"));
+  fs.mkdirSync(out, { recursive: true });
+  return new Promise((resolve, reject) => {
+    webpack(
+      {
+        mode: "development",
+        devtool: false,
+        entry: path.join(__dirname, "screens.entry.jsx"),
+        output: { path: out, filename: "bundle.js" },
+        resolve: { extensions: [".js", ".jsx"], alias: { APP: path.join(appDir, "src") }, modules: ["node_modules", NM] },
+        resolveLoader: { modules: [NM] },
+        module: {
+          rules: [
+            {
+              test: /\.(js|jsx)$/,
+              exclude: /node_modules/,
+              use: {
+                loader: "babel-loader",
+                options: { presets: [[require.resolve(path.join(NM, "babel-preset-react-app")), { runtime: "automatic" }]], babelrc: false, configFile: false },
+              },
+            },
+            { test: /\.css$/, use: ["style-loader", { loader: "css-loader", options: { url: { filter: (u) => !u.startsWith("/") } } }] },
+            { test: /\.(woff2?|svg|png|jpe?g|gif|ttf|eot)$/, type: "asset/inline" },
+          ],
+        },
+        plugins: [new webpack.DefinePlugin({ "process.env.NODE_ENV": JSON.stringify("development"), "process.env": JSON.stringify({ NODE_ENV: "development" }) })],
+      },
+      (err, stats) => {
+        if (err) return reject(err);
+        if (stats.hasErrors()) return reject(new Error(stats.toJson({ all: false, errors: true }).errors.slice(0, 3).map((e) => e.message).join("\n")));
+        // Bootstrap from the same CDN file the app's public/index.html loads.
+        fs.writeFileSync(
+          path.join(out, "index.html"),
+          '<!doctype html><html><head><meta charset="utf-8"><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"></head><body style="background:#f3f4f6;margin:0"><div id="root"></div><script src="bundle.js"></script></body></html>',
+        );
+        resolve();
+      },
+    );
+  });
+}
+
+function prodCss(appDir, out) {
+  const dst = path.join(out, "prodcss");
+  fs.rmSync(dst, { recursive: true, force: true });
+  fs.mkdirSync(dst, { recursive: true });
+  console.log(`  production build of ${appDir} ...`);
+  execFileSync("npm", ["run", "build"], { cwd: appDir, stdio: "ignore" });
+  const src = path.join(appDir, "build/static/css");
+  for (const f of fs.readdirSync(src).filter((f) => f.endsWith(".css"))) fs.copyFileSync(path.join(src, f), path.join(dst, f));
+}
+
+// main.css first (as the app loads it), then the lazy chunks in a content-keyed order, the same
+// on both sides when a chunk is unchanged
+function cssText(out) {
+  const dir = path.join(out, "prodcss");
+  const h = (t) => crypto.createHash("sha1").update(t).digest("hex");
+  const files = fs.readdirSync(dir).map((f) => ({ f, t: fs.readFileSync(path.join(dir, f), "utf8") }));
+  return [...files.filter((x) => x.f.startsWith("main.")), ...files.filter((x) => !x.f.startsWith("main.")).sort((a, b) => h(a.t).localeCompare(h(b.t)))]
+    .map((x) => x.t)
+    .join("\n");
+}
+
+async function prepare(label, ref) {
+  const t = tree(ref);
+  const out = path.join(ROOT, "sides", t.key);
+  // the bundle is always rebuilt (quick; the screens may have changed); the production CSS build
+  // is slow, so it is reused for a fixed commit, and for the working tree with --reuse
+  console.log(`${label}: ${t.dir}`);
+  await bundle(t.dir, out);
+  if (!(fs.existsSync(path.join(out, "prodcss")) && (t.fixed || REUSE))) prodCss(t.dir, out);
+  else console.log(`  reusing its production CSS (${out})`);
+  return { label, dir: t.dir, out, css: cssText(out) };
+}
+
+// ---- driving a screen --------------------------------------------------------------------------
+const ASSET = /\.(js|css|html|woff2?|png|svg|ttf)(\?|$)/;
+const SEL = {
+  roots: ".ant-select, .ps-select",
+  openList: ".ant-select-dropdown:not(.ant-select-dropdown-hidden), .ps-select__popup",
+  option: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option, .ps-select__popup .ps-select__option",
+};
+
+async function runScreen(browser, side, screen, runDir) {
+  const p = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  p.setDefaultTimeout(3000);
+  const reqs = [];
+  const errs = [];
+  let phase = "load";
+  p.on("pageerror", (e) => errs.push(e.message.slice(0, 120)));
+  await p.addInitScript(() => {
+    Date.now = () => 1765800000000;
+    Math.random = () => 0.42;
+    // every form submit event (an implicit submit from Enter included); the page is not navigated
+    window.__submits = 0;
+    document.addEventListener("submit", (e) => { window.__submits += 1; e.preventDefault(); }, true);
+  });
+  await p.route("**/*", (r) => {
+    const q = r.request();
+    const u = q.url();
+    if ((u.startsWith("file:") && ASSET.test(u)) || u.startsWith("https://cdn.jsdelivr.net/npm/bootstrap@")) return r.continue().catch(() => {});
+    const url = new URL(u);
+    if (q.method() !== "OPTIONS" && phase !== "load") reqs.push(`${phase}: ${q.method()} ${url.pathname.split("/").slice(-3).join("/")}${q.method() === "GET" ? "" : " " + (q.postData() || "").slice(0, 300)}`);
+    const f = fixture(q.method(), url.pathname);
+    return f ? r.fulfill(f) : r.abort();
+  });
+  await p.goto(`file://${side.out}/index.html?s=${screen.split("+")[0]}`);
+  await p.waitForTimeout(3000);
+  // drop the dev stylesheets (style-loader), keep antd's runtime styles, add the production CSS
+  await p.evaluate(() => document.querySelectorAll("style:not([data-css-hash]):not([data-rc-order]):not([data-token-hash])").forEach((s) => s.remove()));
+  await p.addStyleTag({ content: side.css });
+  await p.waitForTimeout(500);
+
+  const out = { screen, pre: [], selects: [], act: [] };
+  for (const step of PRE[screen] || PRE[screen.split("+")[0]] || []) {
+    phase = "pre";
+    try {
+      if (step.startsWith("sel:")) {
+        await p.locator(SEL.roots).first().click();
+        await p.waitForTimeout(500);
+        await p.locator(SEL.option).filter({ hasText: step.slice(4) }).first().click();
+      } else {
+        const el = step === "#tab2" ? p.locator('[role="tab"]').nth(1)
+          : step.startsWith("text:") ? p.getByText(step.slice(5), { exact: true }).last()
+          : p.getByRole("button", { name: step }).last();
+        if (step === "Create") {
+          await el.hover();
+          await p.waitForTimeout(500);
+        }
+        await el.click();
+      }
+      await p.waitForTimeout(900);
+      out.pre.push([step, "ok"]);
+    } catch (e) {
+      out.pre.push([step, e.message.split("\n")[0].slice(0, 80)]);
+    }
+  }
+
+  // mark the selects (outside popups) in page order
+  const n = await p.evaluate((sel) => {
+    let i = 0;
+    for (const el of document.querySelectorAll(sel)) {
+      el.removeAttribute("data-cmp");
+      if (el.closest(".ant-select-dropdown, .ps-select__popup") || el.parentElement.closest(".ant-select, .ps-select")) continue;
+      el.setAttribute("data-cmp", String(i++));
+    }
+    return i;
+  }, SEL.roots);
+  const info = (i) => p.evaluate((i) => {
+    const r = document.querySelector(`[data-cmp="${i}"]`);
+    if (!r) return null;
+    const kit = r.classList.contains("ps-select");
+    const box = kit ? r : r.querySelector(".ant-select-selector") || r;
+    const text = r.querySelector(kit ? ".ps-select__value, .ps-select__placeholder" : ".ant-select-selection-item, .ant-select-selection-placeholder");
+    const arrow = r.querySelector(kit ? ".ps-select__arrow" : ".ant-select-arrow");
+    const input = r.querySelector("input");
+    const R = Math.round;
+    const vis = r.getClientRects().length > 0 && getComputedStyle(r).visibility !== "hidden";
+    const rb = box.getBoundingClientRect();
+    const bs = getComputedStyle(box);
+    const holder = r.closest(".drawer-inpts-container, .inpt-con, .ant-form-item, .my-input-wrapper, .form-group, label");
+    const lab = holder && holder.querySelector("label, p");
+    const ts = text && getComputedStyle(text);
+    const rt = text && text.getBoundingClientRect();
+    return {
+      impl: kit ? "kit" : "antd",
+      vis,
+      label: ((lab && lab.textContent) || r.getAttribute("aria-label") || "").trim().slice(0, 30),
+      text: text ? text.textContent : "",
+      disabled: /disabled/.test(r.className),
+      searchable: !!input && !input.readOnly && !input.disabled,
+      inForm: !!r.closest("form"),
+      box: [R(rb.left), R(rb.top), R(rb.width), R(rb.height)],
+      // antd draws the box on an inner element: its root's own rect and border when app CSS gives
+      // the root a border too (e.g. a wrapper border around the box)
+      outer: box === r ? null : (() => {
+        const ob = r.getBoundingClientRect();
+        const os = getComputedStyle(r);
+        return os.borderTopStyle === "none" || os.borderTopWidth === "0px" ? null : [R(ob.left), R(ob.top), R(ob.width), R(ob.height), os.borderTopWidth, os.borderTopColor, os.borderTopLeftRadius];
+      })(),
+      border: [bs.borderTopWidth, bs.borderTopStyle, bs.borderTopColor, bs.borderTopLeftRadius, bs.backgroundColor],
+      txt: text ? [R(rt.left - rb.left), R(rt.top + rt.height / 2 - rb.top - rb.height / 2), ts.fontSize, ts.fontWeight, ts.fontFamily.split(",")[0].replace(/"/g, ""), ts.color] : null,
+      arrow: arrow ? [R(arrow.getBoundingClientRect().right - rb.right), R(arrow.getBoundingClientRect().width), getComputedStyle(arrow).color] : null,
+    };
+  }, i);
+  const state = (i) => p.evaluate(([i, sel]) => {
+    const r = document.querySelector(`[data-cmp="${i}"]`);
+    const kit = r && r.classList.contains("ps-select");
+    const shown = r ? [...r.querySelectorAll(kit ? ".ps-select__value, .ps-select__tag-text" : ".ant-select-selection-item-content, .ant-select-single .ant-select-selection-item")]
+      .filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== "hidden" && getComputedStyle(e).opacity !== "0").map((e) => e.textContent) : null;
+    const overlays = [...document.querySelectorAll('[role="dialog"], .ant-drawer-open, .ant-modal-wrap')].filter((d) => d.getClientRects().length && getComputedStyle(d).display !== "none").length;
+    return { input: r && r.querySelector("input") ? r.querySelector("input").value : null, list: !!document.querySelector(sel), shown, overlays };
+  }, [i, SEL.openList]);
+  const options = () => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((o) => o.textContent), SEL.option);
+  // the drawn option marked selected, and whether it is inside the list's visible area
+  const selectedInList = () => p.evaluate(([sel, listSel]) => {
+    const o = [...document.querySelectorAll(sel)].find((x) => x.getAttribute("aria-selected") === "true" || /option-selected|option--selected/.test(x.className));
+    const list = document.querySelector(listSel);
+    if (!o || !list) return null;
+    const a = o.getBoundingClientRect();
+    const b = list.getBoundingClientRect();
+    return { text: o.textContent, inView: a.top >= b.top - 1 && a.bottom <= b.bottom + 1 };
+  }, [SEL.option, SEL.openList]);
+  const clickAt = async (loc) => {
+    await loc.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await p.waitForTimeout(150);
+    const b = await loc.boundingBox();
+    await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await p.waitForTimeout(400);
+  };
+
+  for (let i = 0; i < n; i++) out.selects.push(await info(i));
+  for (let i = 0; i < n; i++) {
+    const g = out.selects[i];
+    if (!g || g.disabled || !g.vis) {
+      out.act.push([i, g && g.label, g ? (g.disabled ? "disabled" : "hidden") : "gone"]);
+      continue;
+    }
+    const st = [];
+    try {
+      const root = p.locator(`[data-cmp="${i}"]`);
+      await root.evaluate((e) => e.scrollIntoView({ block: "center" }));
+      // a select under a drawer or modal mask is not clicked (the click would land on the mask)
+      const covered = await root.evaluate((e) => {
+        const b = e.getBoundingClientRect();
+        const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return !top || !e.contains(top);
+      });
+      if (covered) {
+        out.act.push([i, g.label, "covered"]);
+        continue;
+      }
+      phase = `s${i}:open`;
+      await clickAt(root);
+      const opts = await options();
+      const sel = await selectedInList();
+      // antd's virtual list draws only the rows in view (10 in a 256px list, scrolled to the
+      // selected option) while the kit draws up to 100: with nothing selected the first 10 are
+      // compared, with a value the selected option (drawn and in view)
+      st.push(["open", (await state(i)).list, sel ? { selected: sel } : opts.slice(0, 10)]);
+      if (opts.length) {
+        // the option after the selected one (before it, when last), else the 2nd
+        const at = sel ? opts.indexOf(sel.text) : -1;
+        const target = at >= 0 ? opts[at + 1 < opts.length ? at + 1 : Math.max(0, at - 1)] : opts[Math.min(1, opts.length - 1)];
+        phase = `s${i}:pick`;
+        await clickAt(p.locator(SEL.option).filter({ hasText: new RegExp(`^${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).first());
+        st.push(["pick", target, await state(i)]);
+      }
+      if ((await state(i)).list) {
+        await p.keyboard.press("Escape");
+        await p.waitForTimeout(300);
+      }
+      if (g.searchable) {
+        // two letters of the first option, or "zz" on an empty list (the empty list still shows
+        // what Escape does with the text)
+        phase = `s${i}:search`;
+        await clickAt(root);
+        await p.keyboard.type(opts.length ? opts[0].slice(0, 2) : "zz");
+        await p.waitForTimeout(300);
+        const esc = [await state(i)];
+        for (let k = 0; k < 2; k++) {
+          await p.keyboard.press("Escape");
+          await p.waitForTimeout(400);
+          esc.push(await state(i));
+        }
+        st.push(["search+escape", esc]);
+      }
+      if (g.inForm) {
+        // keyboard inside a <form>, no click: focus the field, Enter (closed); ArrowDown twice and
+        // Enter (pick); ArrowDown and Escape. Records the list, value, overlays and submit events.
+        phase = `s${i}:keys`;
+        const keys = [];
+        const step = async (label, presses) => {
+          for (const k of presses) {
+            await p.keyboard.press(k);
+            await p.waitForTimeout(300);
+          }
+          keys.push([label, await state(i), await p.evaluate(() => window.__submits)]);
+        };
+        await root.evaluate((e) => e.querySelector("input").focus());
+        await p.waitForTimeout(200);
+        await step("enter", ["Enter"]);
+        if ((await state(i)).list) await step("escape", ["Escape"]);
+        await step("down,down,enter", ["ArrowDown", "ArrowDown", "Enter"]);
+        await step("down,escape", ["ArrowDown", "Escape"]);
+        st.push(["keys", keys]);
+      }
+      st.push(["after", await state(i)]);
+    } catch (e) {
+      st.push(["err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
+    }
+    out.act.push([i, g.label, st]);
+  }
+  out.reqs = reqs;
+  out.errs = errs;
+  if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}.png`), fullPage: true });
+  await p.close();
+  return out;
+}
+
+// ---- main --------------------------------------------------------------------------------------
+(async () => {
+  const before = await prepare("before", BEFORE);
+  const after = await prepare("after", AFTER);
+  const runDir = path.join(ROOT, "runs", new Date().toISOString().replace(/[:.]/g, "-"));
+  fs.mkdirSync(runDir, { recursive: true });
+  const { chromium } = require("playwright-core");
+  const browser = await chromium.launch(process.env.PS_CHROME_PATH ? { executablePath: process.env.PS_CHROME_PATH } : { channel: "chrome" });
+  const all = {};
+  const J = JSON.stringify;
+  for (const sc of SCREENS) {
+    const A = await runScreen(browser, before, sc, runDir);
+    const B = await runScreen(browser, after, sc, runDir);
+    all[sc] = { before: A, after: B };
+    // geometry and act compared without the impl name, so an antd -> kit swap with the same
+    // behaviour reads SAME
+    // the label (found by a heuristic) is shown but not compared
+    const geo = (x) => x.selects.map((g) => g && { ...g, impl: undefined, label: undefined });
+    const acts = (x) => x.act.map(([i, , st]) => [i, st]);
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
+    console.log(`${sc.padEnd(14)} selects ${A.selects.length}/${B.selects.length} (antd ${A.selects.filter((g) => g && g.impl === "antd").length}->${B.selects.filter((g) => g && g.impl === "antd").length})  ${line}`);
+    for (const [k, [a, b]] of Object.entries(parts)) {
+      if (J(a) === J(b) || !Array.isArray(a)) continue;
+      for (let i = 0; i < Math.max(a.length, b.length); i++) if (J(a[i]) !== J(b[i])) console.log(`   ${k}[${i}]`, J(a[i]), "\n     ->", J(b[i]));
+    }
+  }
+  await browser.close();
+  fs.writeFileSync(path.join(runDir, "result.json"), JSON.stringify(all, null, 1));
+  console.log(`\nresults: ${runDir}`);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

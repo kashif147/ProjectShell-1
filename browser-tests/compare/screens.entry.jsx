@@ -1,0 +1,169 @@
+// Offline comparison harness: real CRM screens mounted on their own, one per `?s=<screen>`.
+// compare.cjs bundles this file twice (the "before" tree and the "after" tree, through the APP alias),
+// loads each in Chrome with that tree's production CSS and drives the selects on every screen.
+//
+// Fixtures are fictional; there is no backend: compare.cjs answers known API paths from
+// fixtures.cjs and aborts every other request. The app CSS imported here is only for the first
+// paint; compare.cjs swaps it for the side's minified production build CSS.
+//
+// To add a screen: import the component, add a `case`, and (if a button has to be clicked first)
+// add its steps to PRE in compare.cjs. Imports must exist in both trees being compared.
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { Provider } from "react-redux";
+import { MemoryRouter } from "react-router-dom";
+import "antd/dist/reset.css";
+import "@fontsource/roboto/400.css";
+import "@fontsource/roboto/500.css";
+import "@fontsource/roboto/700.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import store from "APP/store/Store";
+import { ConfigProvider } from "antd";
+import AuthorizationContext from "APP/context/AuthorizationContext";
+import { NotificationProvider } from "APP/context/NotificationContext";
+import { FilterProvider } from "APP/context/FilterContext";
+import { TableColumnsProvider, useTableColumns } from "APP/context/TableColumnsContext ";
+import { ExcelProvider } from "APP/context/ExcelContext";
+import { SelectedIdsProvider } from "APP/context/SelectedIdsContext";
+import { RemindersProvider } from "APP/context/CampaignDetailsProvider";
+import { ViewProvider } from "APP/context/ViewContext";
+import { UnsavedFormProvider } from "APP/context/UnsavedFormContext";
+import { MembershipTabToolbarContext } from "APP/context/MembershipTabToolbarContext";
+import { setInitialized } from "APP/features/ApplicationWithFilterSlice";
+// CustomSelect screens (3d-2)
+import ApplicationMgtDrawer from "APP/component/applications/ApplicationMgtDrawer";
+import MembershipForm from "APP/component/profile/MembershipForm";
+import ChangeCategoryDrawer from "APP/component/details/ChangeCategoryDrawer";
+import CreateEventDrawer from "APP/component/event/CreateEventDrawer";
+import CreateAttendeeDrawer from "APP/component/event/CreateAttendeeDrawer";
+import TenantForm from "APP/component/tenant/TenantForm";
+import TenantOfficeForm from "APP/component/tenant/TenantOfficeForm";
+import TransferRequests from "APP/component/TransferRequests";
+import CreateCasesDrawer from "APP/component/cases/CreateCasesDrawer";
+import RoleForm from "APP/component/role/RoleForm";
+import CornMarketDrawer from "APP/component/cornmarket/CornMarketDrawer";
+import CancellationDrawer from "APP/component/cancallation/CancellationDrawer";
+import UndoCancellationModal from "APP/component/common/UndoCancellationModal";
+// MySelect screens (3d-3)
+import CreateClaim from "APP/component/claim/CreateClaim";
+import New from "APP/component/corespondence/New";
+import MyDeatails from "APP/component/common/MyDeatails";
+import CancallationDrawer from "APP/component/common/cancallation/CancallationDrawer";
+import TrigerReminderDrawer from "APP/component/reminders/TrigerReminderDrawer";
+import CorspndncDetail from "APP/pages/Correspondences/CorspndncDetail";
+import RosterDetails from "APP/pages/roster/RosterDetails";
+// admin selects (3d-4)
+import PermissionForm from "APP/pages/permission-management/components/PermissionForm";
+import PermissionManagement from "APP/pages/permission-management/components/PermissionManagement";
+import RoleManagement from "APP/pages/role-management/components/RoleManagement";
+import UserManagement from "APP/pages/user-management/components/UserManagement";
+import ProvisioningSettings from "APP/component/tenant/auth/ProvisioningSettings";
+
+const s = new URLSearchParams(window.location.search).get("s") || "mydet";
+const noop = () => {};
+// Every permission check passes, so each screen shows all of its fields.
+const AUTH = new Proxy(
+  { permissionDefinitions: [], permissions: [], roles: [], isInitialized: true, loading: false, user: { roles: [] } },
+  { get: (t, k) => (k in t ? t[k] : typeof k === "string" && /^(has|can|is)/.test(k) ? () => true : undefined) },
+);
+// Fictional records only.
+const REG = {
+  _id: "R1", eventId: "E1", priceCategory: "student", approvalStatus: "pending_review", registeredVia: "portal", amount: 0, paymentMethod: "comp",
+  attendee: { firstName: "Ann", lastName: "Example", email: "ann@example.com" },
+  studentEligibility: { source: "declared_claim", institution: "Example College", verification: { status: "pending" } },
+};
+const APPLICATION = {
+  applicationId: "HARNESS1",
+  personalDetails: { personalInfo: { forename: "Test", surname: "Harness" }, contactInfo: { preferredAddress: "home", preferredEmail: "personal" } },
+  professionalDetails: { nursingAdaptationProgramme: true, nurseType: "generalNursing" },
+  subscriptionDetails: { membershipStatus: "graduate", otherIrishTradeUnion: true, otherScheme: false, sendGapLetter: false },
+};
+const EDIT = s === "appedit";
+const PERMISSION = { name: "Delete roles", code: "ROLE_DELETE", description: "Remove a role", resource: "roles", action: "delete", category: "AUDIT", level: 40, isActive: true };
+const CONNECTION = { _id: "C1", connectionType: "entra", autoProvisionUsers: true, defaultRoleId: "R2" };
+const PROV_TEXT = { automatic: "Users are created at first sign-in.", preauthorised: "Users must be added first." };
+
+function Expose() {
+  const { disableFtn } = useTableColumns();
+  window.__disable = disableFtn;
+  return null;
+}
+function MemberHost() {
+  const [edit, setEdit] = React.useState(true);
+  return (
+    <MembershipTabToolbarContext.Provider value={{ setExtra: noop, setToolbar: noop }}>
+      <div style={{ width: 1280, background: "#fff" }}>
+        <MembershipForm isEditMode={edit} setIsEditMode={setEdit} setIsDeceased={noop} />
+      </div>
+    </MembershipTabToolbarContext.Provider>
+  );
+}
+
+function App() {
+  switch (s) {
+    case "app":
+    case "appedit": return <><Expose /><ApplicationMgtDrawer open onClose={noop} /></>;
+    case "member": return <MemberHost />;
+    case "ccr": return <ChangeCategoryDrawer open onClose={noop} isChangeCat />;
+    case "ced": return <CreateEventDrawer open onClose={noop} />;
+    case "att": return <CreateAttendeeDrawer open onClose={noop} eventId="E1" registration={REG} onApproved={noop} />;
+    case "tenant": return <TenantForm onClose={noop} />;
+    case "office": return <TenantOfficeForm onCancel={noop} onSave={noop} />;
+    case "transfer": return <TransferRequests open onClose={noop} />;
+    case "cases": return <CreateCasesDrawer open onClose={noop} />;
+    case "role": return <RoleForm onClose={noop} />;
+    case "corn": return <CornMarketDrawer isOpen onClose={noop} />;
+    case "cancel": return <CancellationDrawer open onClose={noop} />;
+    case "undo": return <UndoCancellationModal visible onClose={noop} subscriptionId="S1" onSuccess={noop} />;
+    case "claim": return <CreateClaim />;
+    case "corrnew": return <New />;
+    case "mydet": return <MyDeatails />;
+    case "tcancal": return <CancallationDrawer isOpen onClose={noop} />;
+    case "trem": return <TrigerReminderDrawer isOpen onClose={noop} />;
+    case "corsdet": return <CorspndncDetail />;
+    case "roster": return <RosterDetails />;
+    case "permform": return <PermissionForm permission={null} onClose={noop} onSubmit={noop} />;
+    case "permformedit": return <PermissionForm permission={PERMISSION} onClose={noop} onSubmit={noop} />;
+    case "permmgmt": return <PermissionManagement onClose={noop} />;
+    case "rolemgmt": return <RoleManagement onClose={noop} />;
+    case "usermgmt": return <UserManagement onClose={noop} />;
+    case "prov": return <div style={{ width: 640, background: "#fff", padding: 16 }}><ProvisioningSettings tenantId="T1" connection={CONNECTION} canEdit disabled={false} descriptions={PROV_TEXT} onSave={() => Promise.resolve(false)} /></div>;
+    default: return <div data-harness-unknown-screen={s}>unknown screen</div>;
+  }
+}
+
+localStorage.setItem("token", "harness-token");
+store.dispatch(setInitialized(true));
+window.__store = store;
+if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
+createRoot(document.getElementById("root")).render(
+  <Provider store={store}>
+    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : "/"]}>
+      <AuthorizationContext.Provider value={AUTH}>
+        <NotificationProvider>
+          <UnsavedFormProvider>
+            <ExcelProvider>
+              <SelectedIdsProvider>
+                <FilterProvider>
+                  <RemindersProvider>
+                    <ViewProvider>
+                      <TableColumnsProvider>
+                        <ConfigProvider theme={{ token: { fontFamily: '"Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif', borderRadius: 6 } }}>
+                          <div id="hw" style={{ width: 1280, padding: 16 }}>
+                            <App />
+                          </div>
+                        </ConfigProvider>
+                      </TableColumnsProvider>
+                    </ViewProvider>
+                  </RemindersProvider>
+                </FilterProvider>
+              </SelectedIdsProvider>
+            </ExcelProvider>
+          </UnsavedFormProvider>
+        </NotificationProvider>
+      </AuthorizationContext.Provider>
+    </MemoryRouter>
+  </Provider>,
+);

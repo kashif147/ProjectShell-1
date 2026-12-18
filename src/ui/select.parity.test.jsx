@@ -510,6 +510,24 @@ describe(`Select (${IMPL})`, () => {
     expect(onChange.mock.calls[0][1].key).toBe(DUPLICATE_PICK_KEY);
   });
 
+  test("duplicate values with different labels (Role Management tenants): [pinned] the label shown", () => {
+    const DUP = [{ value: "t1", label: "Main Organization" }, { value: "t1", label: "Audit Department" }, { value: "t2", label: "Other" }];
+    const { container, rerender } = render(<Select value="t1" options={DUP} />);
+    expect(shownValue(container)).toBe(DUPLICATE_LABEL_SHOWN);
+    // a pick of the first of the two (uncontrolled): antd passes and shows the last of them
+    const onChange = jest.fn();
+    const onSelect = jest.fn();
+    rerender(<Select key="u" options={DUP} onChange={onChange} onSelect={onSelect} />);
+    open(container);
+    flush();
+    fireEvent.click(options()[0]);
+    flush();
+    expect(onChange.mock.calls[0][0]).toBe("t1");
+    expect(onChange.mock.calls[0][1].label).toBe(DUPLICATE_LABEL_SHOWN);
+    expect(onSelect.mock.calls[0][1].label).toBe(DUPLICATE_LABEL_SHOWN);
+    expect(shownValue(container)).toBe(DUPLICATE_LABEL_SHOWN);
+  });
+
   test("keyboard: ArrowDown opens, arrows move (skip disabled), Enter picks, Escape closes", () => {
     const onChange = jest.fn();
     const { container } = render(<Select options={OPTS} onChange={onChange} />);
@@ -647,6 +665,8 @@ const ON_SEARCH_BLUR_SEQUENCE = ["ab", ""]; // blur with search text left: onSea
 const MAX_TAG_TAGS = ["Dublin", "+ 2 ..."];
 const TAG_NEW_OPTION_ARG = [{}];
 const DUPLICATE_PICK_KEY = "b";
+// two options with one value: antd shows the label of the last of them (its value map keeps the last)
+const DUPLICATE_LABEL_SHOWN = "Audit Department";
 // antd 5 default optionFilterProp is "value": label / children / other fields are not searched.
 const DEFAULT_FILTER_FIELDS = { labelOnly: [], extraField: [], childValueOnly: ["Dublin"], childTextOnly: [] };
 // tag remove and Backspace call onDeselect; clear does not
