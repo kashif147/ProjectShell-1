@@ -16,11 +16,13 @@ node browser-tests/compare/compare.cjs --before 49ff61d --after 9de90a2 --screen
 Per screen it prints `SAME` or `DIFF` for:
 
 - **pre**: the clicks that open the drawer under test (`PRE` in `compare.cjs`, e.g. `roster+rec`
-  opens New Event, then Recursion);
+  opens New Event, then Recursion; a step is a button name, `text:<exact text>`, `css:<selector>`
+  for the last match, `#tab2` or `sel:<option>`);
 - **selects**: each select's box, text, border and arrow geometry (for antd, also the root's own
   rect and border when app CSS gives it one, e.g. a wrapper border around the box);
 - **act**: open by mouse (the first 10 options, or with a value the selected option and whether
-  it is in view: antd's virtual list draws only the rows in view), pick the 2nd option (or the
+  it is in view: antd's virtual list draws only the rows in view; plus the open list's left offset
+  and width relative to the select, e.g. a `dropdownStyle` width), pick the 2nd option (or the
   selected one's neighbour) by mouse, and on a searchable
   select type two letters (`zz` on an empty list) and press Escape twice (text, list, shown value
   and open overlays after each step), then type `ir`, wait past a search debounce, pick the first
@@ -66,6 +68,12 @@ Import the component in `screens.entry.jsx` and add a `case`; add its opening cl
 its key to `ALL` in `compare.cjs`, and any API data it needs to `fixtures.cjs`. Imports must
 exist in both trees. A screen that needs a route gives its path in `screens.entry.jsx`'s `MemoryRouter` (e.g.
 `casedet`: `CasesDetails` at `/CasesDetails?issueId=I1`, a fictional case).
+`hdrcases` / `hdrfilter` render the page header (`HeaderDetails`) at `/CasesSummary`: `hdrcases`
+selects two fictional grid rows through `CasesEditContext` and opens ... › Edit Issues;
+`hdrfilter` opens the toolbar's Priority filter panel, `hdrfilter+date` the Date Received panel.
+Each state also counts the open grid filter panels (`panels`), so a pick that closes the panel
+around the select shows as a difference. `campaign` needs the communication-service base URL,
+which the harness bundle sets to a fictional host (answered by `fixtures.cjs`).
 
 Known check (2026-12-18): `--before 49ff61d` (antd) against `--after 9de90a2` reads `act SAME` on
 `mydet` and `roster+rec`; against `--after 08b853c` (before the Escape fix #140) it reads

@@ -55,7 +55,8 @@ if (!BEFORE) {
 }
 
 // Steps clicked before the selects are read: a button name, "text:<exact text>", "#tab2" (second
-// tab), or "sel:<option>" (pick that option in the screen's first select).
+// tab), "css:<selector>" (the last match), or "sel:<option>" (pick that option in the screen's first
+// select).
 const PRE = {
   claim: ["Create", "text:Critical Illness Scheme"],
   "claim+partner": ["Create", "text:Life Assurance (Partner)"],
@@ -73,10 +74,20 @@ const PRE = {
   // fields); Save Group is never clicked
   "cases+dyn": ["text:Create new group", "text:Dynamic (criteria, resolved live)"],
   "casedet+dyn": ["text:Create new group", "text:Dynamic (criteria, resolved live)"],
+  // the "New ..." action selects themselves, nothing opened first (the screens above pick an action)
+  "corrnew+bare": [],
+  "corsdet+bare": [],
+  "roster+bare": [],
+  // the issues grid header: ... menu, Edit Issues (the bulk-edit drawer; Save never clicked)
+  hdrcases: ["css:.gray-btn.ant-btn-icon-only", "text:Edit Issues"],
+  // the issues grid toolbar: the Priority filter panel (its operator select)
+  hdrfilter: ["text:Priority"],
+  // the Date Received filter panel, "Within the last" (its unit select)
+  "hdrfilter+date": ["text:Date Received", "text:Within the last"],
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
-  "casedet", "casedet+dyn", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
+  "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -121,7 +132,7 @@ function bundle(appDir, out) {
             { test: /\.(woff2?|svg|png|jpe?g|gif|ttf|eot)$/, type: "asset/inline" },
           ],
         },
-        plugins: [new webpack.DefinePlugin({ "process.env.NODE_ENV": JSON.stringify("development"), "process.env": JSON.stringify({ NODE_ENV: "development" }) })],
+        plugins: [new webpack.DefinePlugin({ "process.env.NODE_ENV": JSON.stringify("development"), "process.env": JSON.stringify({ NODE_ENV: "development", REACT_APP_COMMUNICATION_SERVICE_URL: "https://comm.harness.test/api" }) })],
       },
       (err, stats) => {
         if (err) return reject(err);
@@ -220,6 +231,7 @@ async function runScreen(browser, side, screen, runDir) {
         await p.locator(SEL.option).filter({ hasText: step.slice(4) }).first().click();
       } else {
         const el = step === "#tab2" ? p.locator('[role="tab"]').nth(1)
+          : step.startsWith("css:") ? p.locator(step.slice(4)).last()
           : step.startsWith("text:") ? p.getByText(step.slice(5), { exact: true }).last()
           : p.getByRole("button", { name: step }).last();
         if (step === "Create") {
@@ -288,7 +300,9 @@ async function runScreen(browser, side, screen, runDir) {
     const shown = r ? [...r.querySelectorAll(kit ? ".ps-select__value, .ps-select__tag-text" : ".ant-select-selection-item-content, .ant-select-single .ant-select-selection-item")]
       .filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== "hidden" && getComputedStyle(e).opacity !== "0").map((e) => e.textContent) : null;
     const overlays = [...document.querySelectorAll('[role="dialog"], .ant-drawer-open, .ant-modal-wrap')].filter((d) => d.getClientRects().length && getComputedStyle(d).display !== "none").length;
-    return { input: r && r.querySelector("input") ? r.querySelector("input").value : null, list: !!document.querySelector(sel), shown, overlays };
+    // open grid filter panels (a pick in the select's list must not close the panel around it)
+    const panels = [...document.querySelectorAll(".filter-dropdown-menu")].filter((d) => d.getClientRects().length && !d.closest(".ant-dropdown-hidden, [data-state='closed']")).length;
+    return { input: r && r.querySelector("input") ? r.querySelector("input").value : null, list: !!document.querySelector(sel), shown, overlays, panels };
   }, [i, SEL.openList]);
   const options = () => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((o) => o.textContent), SEL.option);
   // the drawn option marked selected, and whether it is inside the list's visible area
@@ -338,7 +352,22 @@ async function runScreen(browser, side, screen, runDir) {
       // antd's virtual list draws only the rows in view (10 in a 256px list, scrolled to the
       // selected option) while the kit draws up to 100: with nothing selected the first 10 are
       // compared, with a value the selected option (drawn and in view)
-      st.push(["open", (await state(i)).list, sel ? { selected: sel } : opts.slice(0, 10)]);
+      // the open list's box relative to the select: "select width" when it follows the select (antd
+      // draws it 1px inside the select's border, the kit flush with the box: both read the same),
+      // else its left offset and width, e.g. a dropdownStyle width. The select's own size is
+      // compared under "selects".
+      const popupBox = await p.evaluate(([listSel, i]) => {
+        const l = document.querySelector(listSel);
+        const r = document.querySelector(`[data-cmp="${i}"]`);
+        if (!l || !r) return null;
+        const a = l.getBoundingClientRect();
+        const b = r.getBoundingClientRect();
+        const left = Math.round(a.left - b.left);
+        const width = Math.round(a.width);
+        if (Math.abs(left) <= 1 && Math.abs(width - b.width) <= 2) return "select width";
+        return [Math.abs(left) <= 1 ? 0 : left, width];
+      }, [SEL.openList, i]);
+      st.push(["open", (await state(i)).list, sel ? { selected: sel } : opts.slice(0, 10), popupBox]);
       if (opts.length) {
         // the option after the selected one (before it, when last), else the 2nd
         const at = sel ? opts.indexOf(sel.text) : -1;

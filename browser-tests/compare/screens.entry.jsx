@@ -62,6 +62,11 @@ import PermissionManagement from "APP/pages/permission-management/components/Per
 import RoleManagement from "APP/pages/role-management/components/RoleManagement";
 import UserManagement from "APP/pages/user-management/components/UserManagement";
 import ProvisioningSettings from "APP/component/tenant/auth/ProvisioningSettings";
+import CampaignDrawer from "APP/component/campaign/CampaignDrawer";
+import HeaderDetails from "APP/component/common/HeaderDetails";
+import { CasesEditProvider, useCasesEdit } from "APP/context/CasesEditContext";
+import { ReminderBatchesFilterProvider } from "APP/context/ReminderBatchesFilterContext";
+import { CancellationBatchesFilterProvider } from "APP/context/CancellationBatchesFilterContext";
 
 const s = new URLSearchParams(window.location.search).get("s") || "mydet";
 const noop = () => {};
@@ -103,6 +108,13 @@ function MemberHost() {
   );
 }
 
+// Two fictional grid rows selected, so the Edit Issues drawer shows its form.
+function SelectCaseRows() {
+  const { setSelectedCaseRows } = useCasesEdit();
+  React.useEffect(() => setSelectedCaseRows([{ key: "I1" }, { key: "I2" }]), [setSelectedCaseRows]);
+  return null;
+}
+
 function App() {
   switch (s) {
     case "app":
@@ -127,6 +139,10 @@ function App() {
     case "trem": return <TrigerReminderDrawer isOpen onClose={noop} />;
     case "corsdet": return <CorspndncDetail />;
     case "roster": return <RosterDetails />;
+    case "campaign": return <CampaignDrawer open onClose={noop} selectedProfileIds={["P1"]} />;
+    // the page header on the issues grid (its toolbar filters, and the ... menu's Edit Issues drawer)
+    case "hdrcases":
+    case "hdrfilter": return <CasesEditProvider>{s === "hdrcases" ? <SelectCaseRows /> : null}<ReminderBatchesFilterProvider><CancellationBatchesFilterProvider><HeaderDetails /></CancellationBatchesFilterProvider></ReminderBatchesFilterProvider></CasesEditProvider>;
     case "permform": return <PermissionForm permission={null} onClose={noop} onSubmit={noop} />;
     case "permformedit": return <PermissionForm permission={PERMISSION} onClose={noop} onSubmit={noop} />;
     case "permmgmt": return <PermissionManagement onClose={noop} />;
@@ -143,7 +159,7 @@ window.__store = store;
 if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
-    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : "/"]}>
+    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s.startsWith("hdr") ? "/CasesSummary" : "/"]}>
       <AuthorizationContext.Provider value={AUTH}>
         <NotificationProvider>
           <UnsavedFormProvider>
