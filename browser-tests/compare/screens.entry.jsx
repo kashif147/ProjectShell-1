@@ -157,6 +157,9 @@ function App() {
     case "campaign": return <CampaignDrawer open onClose={noop} selectedProfileIds={["P1"]} />;
     // the page header on the issues grid (its toolbar filters, and the ... menu's Edit Issues drawer)
     case "hdrcases":
+    // the membership dashboard / workplace breakdown report header chips (3d-8)
+    case "dashstat":
+    case "dashwp":
     case "hdrfilter": return <CasesEditProvider>{s === "hdrcases" ? <SelectCaseRows /> : null}<ReminderBatchesFilterProvider><CancellationBatchesFilterProvider><HeaderDetails /></CancellationBatchesFilterProvider></ReminderBatchesFilterProvider></CasesEditProvider>;
     case "permform": return <PermissionForm permission={null} onClose={noop} onSubmit={noop} />;
     case "permformedit": return <PermissionForm permission={PERMISSION} onClose={noop} onSubmit={noop} />;
@@ -184,7 +187,7 @@ window.__store = store;
 if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
-    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : "/"]}>
+    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
       <AuthorizationContext.Provider value={AUTH}>
         <NotificationProvider>
           <UnsavedFormProvider>
