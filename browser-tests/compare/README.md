@@ -23,7 +23,12 @@ Per screen it prints `SAME` or `DIFF` for:
   it is in view: antd's virtual list draws only the rows in view), pick the 2nd option (or the
   selected one's neighbour) by mouse, and on a searchable
   select type two letters (`zz` on an empty list) and press Escape twice (text, list, shown value
-  and open overlays after each step); a select inside a `<form>` is also driven by keyboard only
+  and open overlays after each step), then type `ir`, wait past a search debounce, pick the first
+  option by mouse and leave the field by blur, never a click outside, which could close a drawer or
+  modal (the options and what the box shows after each: covers async
+  searches whose options come from the server and may be cleared at the pick); a multiple or tags
+  select also gets `w1,w2,` (comma separators) and `w3` + Enter; a picker that replaces itself
+  with the pick (GroupPicker's tag) reads `removed after pick`; a select inside a `<form>` is also driven by keyboard only
   (focus, Enter on the closed field, ArrowDown twice + Enter, ArrowDown + Escape) with the form's
   submit events counted (an Enter that submits the form shows here). A select under a drawer or
   modal mask is skipped;

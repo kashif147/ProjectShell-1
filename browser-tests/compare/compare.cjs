@@ -69,10 +69,14 @@ const PRE = {
   prov: ["Edit provisioning"],
   // the empty Create: both selects in their error state
   "permform+err": ["Create"],
+  // the case create drawer's group picker: Create new group, Dynamic (the six criteria tag
+  // fields); Save Group is never clicked
+  "cases+dyn": ["text:Create new group", "text:Dynamic (criteria, resolved live)"],
+  "casedet+dyn": ["text:Create new group", "text:Dynamic (criteria, resolved live)"],
 };
-const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "role", "corn", "cancel", "undo",
+const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
-  "casedet", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
+  "casedet", "casedet+dyn", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -296,6 +300,8 @@ async function runScreen(browser, side, screen, runDir) {
     const b = list.getBoundingClientRect();
     return { text: o.textContent, inView: a.top >= b.top - 1 && a.bottom <= b.bottom + 1 };
   }, [SEL.option, SEL.openList]);
+  // leave the field without a click (a click outside can land on a drawer or modal mask and close it)
+  const blur = () => p.evaluate(() => document.activeElement && document.activeElement.blur());
   const clickAt = async (loc) => {
     await loc.evaluate((e) => e.scrollIntoView({ block: "center" }));
     await p.waitForTimeout(150);
@@ -341,6 +347,12 @@ async function runScreen(browser, side, screen, runDir) {
         await clickAt(p.locator(SEL.option).filter({ hasText: new RegExp(`^${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).first());
         st.push(["pick", target, await state(i)]);
       }
+      // a picker that replaces itself with the pick (e.g. GroupPicker shows the group as a tag)
+      if (!(await root.count())) {
+        st.push(["removed after pick"]);
+        out.act.push([i, g.label, st]);
+        continue;
+      }
       if ((await state(i)).list) {
         await p.keyboard.press("Escape");
         await p.waitForTimeout(300);
@@ -359,6 +371,49 @@ async function runScreen(browser, side, screen, runDir) {
           esc.push(await state(i));
         }
         st.push(["search+escape", esc]);
+      }
+      if (g.searchable && (await root.count())) {
+        // an async search (options from the server after typing, debounced): type "ir", wait
+        // past the debounce, pick the first option by mouse, then leave the field (blur); records
+        // the options, the shown value after the pick (options may be cleared at the pick) and
+        // after the blur
+        phase = `s${i}:typepick`;
+        const multi = await root.evaluate((e) => e.classList.contains("ps-select--multiple") || e.classList.contains("ant-select-multiple"));
+        if (multi) {
+          // a multiple / tags field: "w1,w2," (comma separators) then "w3" + Enter, then blur
+          phase = `s${i}:tokens`;
+          await clickAt(root);
+          await p.keyboard.type("w1,w2,");
+          await p.waitForTimeout(400);
+          const tk = [await state(i)];
+          await p.keyboard.type("w3");
+          await p.keyboard.press("Enter");
+          await p.waitForTimeout(400);
+          tk.push(await state(i));
+          await blur();
+          await p.waitForTimeout(400);
+          tk.push(await state(i));
+          st.push(["tokens", tk]);
+          phase = `s${i}:typepick`;
+        }
+        await clickAt(root);
+        await p.keyboard.type("ir");
+        await p.waitForTimeout(1200);
+        const found = await options();
+        const tp = [found.slice(0, 10)];
+        if (found.length) {
+          await clickAt(p.locator(SEL.option).first());
+          await p.waitForTimeout(600);
+          tp.push(await state(i));
+        }
+        if ((await state(i)).list) {
+          await p.keyboard.press("Escape");
+          await p.waitForTimeout(300);
+        }
+        await blur();
+        await p.waitForTimeout(400);
+        tp.push(await state(i));
+        st.push(["type+pick", tp]);
       }
       if (g.inForm) {
         // keyboard inside a <form>, no click: focus the field, Enter (closed); ArrowDown twice and
