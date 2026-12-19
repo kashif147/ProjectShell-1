@@ -227,8 +227,82 @@ async function run() {
   });
 
   if (HAS_KIT_SELECT) await runKitSelect(page, clickAt);
+  if (HAS_KIT_DATE) await runKitDate(page, clickAt);
   check("no page errors", pageErrors, []);
   await browser.close();
+}
+
+// ---- kit DatePicker (Phase 3e) in a kit Drawer and Modal ---------------------------------------
+const HAS_KIT_DATE = fs.existsSync(path.join(APP, "src/ui/date-picker.jsx"));
+
+async function runKitDate(page, clickAt) {
+  const vals = () => page.evaluate(() => window.__vals);
+  const closes = () => page.evaluate(() => window.__closes);
+  const drawers = () => page.locator("[data-ps-drawer]:not([hidden]) .ps-drawer").count();
+  const calendarOpen = () => page.locator(".ps-date__popup").count();
+  // a day of the shown month (outside days excluded)
+  const day = (dd) => page.locator(`.ps-date__popup td[data-day$="-${dd}"]:not([data-outside]) button`);
+  const kit = async (name, fn) => {
+    await page.goto("file://" + path.join(OUT, "date.html"));
+    await page.waitForSelector("[data-ps-drawer] .ps-drawer");
+    try {
+      await fn();
+    } catch (e) {
+      results.push({ name: `${name}: could not complete`, ok: false, actual: e.message.split("\n")[0], expected: "no error" });
+    }
+  };
+
+  await kit("kit date picker in a kit drawer", async () => {
+    await clickAt(page.getByPlaceholder("Kit date"));
+    check("kit date (drawer): calendar opens", await calendarOpen(), 1);
+    await clickAt(day("15"));
+    check("kit date (drawer): mouse pick", /-15$/.test((await vals()).kit || ""), true);
+    check("kit date (drawer): calendar closes, drawer stays open", { calendar: await calendarOpen(), drawers: await drawers() }, { calendar: 0, drawers: 1 });
+    // the next month and back with the header buttons, then pick: the popup takes clicks
+    await clickAt(page.getByPlaceholder("Kit date"));
+    await clickAt(page.locator(".ps-date__popup .ps-date__nav--next"));
+    await clickAt(day("10"));
+    check("kit date (drawer): pick in the next month", /-10$/.test((await vals()).kit || "") && (await vals()).kit !== null, true);
+  });
+
+  await kit("kit date picker keyboard in a kit drawer", async () => {
+    await clickAt(page.getByPlaceholder("Kit date"));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    check("kit date (drawer): first Escape closes only the calendar", { calendar: await calendarOpen(), drawers: await drawers(), closes: (await closes()).drawer }, { calendar: 0, drawers: 1, closes: 0 });
+    await page.keyboard.type("25/10/2026");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    check("kit date (drawer): typed date + Enter", (await vals()).kit, "2026-10-25");
+    check("kit date (drawer): input shows it", await page.getByPlaceholder("Kit date").inputValue(), "25/10/2026");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("kit date (drawer): next Escape closes the drawer", (await closes()).drawer, 1);
+  });
+
+  await kit("MyDatePicker1 in a kit drawer", async () => {
+    await clickAt(page.getByRole("button", { name: "Open calendar" }));
+    check("MyDatePicker1 (drawer): calendar opens", await calendarOpen(), 1);
+    await clickAt(day("15"));
+    check("MyDatePicker1 (drawer): mouse pick", /-15$/.test((await vals()).mdp1 || ""), true);
+    check("MyDatePicker1 (drawer): field shows it", /^15\//.test(await page.locator("input.my-date-input").inputValue()), true);
+    check("MyDatePicker1 (drawer): calendar closes, drawer stays open", { calendar: await calendarOpen(), drawers: await drawers() }, { calendar: 0, drawers: 1 });
+  });
+
+  await kit("kit date picker in a kit modal", async () => {
+    await clickAt(page.locator("[data-ps-drawer] .ps-drawer__close"));
+    await page.waitForTimeout(400);
+    await clickAt(page.getByTestId("open-modal"));
+    await page.waitForTimeout(400);
+    await clickAt(page.getByPlaceholder("Modal date"));
+    await clickAt(day("15"));
+    check("kit date (modal): mouse pick", /-15$/.test((await vals()).modal || ""), true);
+    check("kit date (modal): modal stays open", (await closes()).modal, 0);
+    await clickAt(page.getByPlaceholder("Modal date"));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    check("kit date (modal): Escape closes only the calendar", { calendar: await calendarOpen(), closes: (await closes()).modal }, { calendar: 0, closes: 0 });
+  });
 }
 
 // ---- kit Select (Phase 3d) inside every overlay it opens from ---------------------------------
@@ -573,6 +647,7 @@ async function runKitSelect(page, clickAt) {
     const css = compileTailwind();
     await bundle(css);
     if (HAS_KIT_SELECT) await bundle(css, "kit-select.entry.jsx", "kit");
+    if (HAS_KIT_DATE) await bundle(css, "kit-date.entry.jsx", "date");
     await run();
   } catch (e) {
     console.error("test run failed:", e.message);
