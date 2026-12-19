@@ -74,6 +74,14 @@ const mockState = {
 };
 jest.mock("react-redux", () => ({ useDispatch: () => jest.fn(), useSelector: (fn) => fn(mockState) }));
 
+// Phase 3d-6: the campaign's email template Select, antd (SELECT3D6_IMPL=antd) or the kit (default).
+// Unconditional mock reading the switch in its factory (a jest.mock inside `if` is never applied).
+jest.mock("../../ui/select", () => {
+  if (process.env.SELECT3D6_IMPL !== "antd") return jest.requireActual("../../ui/select");
+  const { Select } = jest.requireActual("antd");
+  return { __esModule: true, Select, default: Select };
+});
+const SELECT_IMPL = process.env.SELECT3D6_IMPL === "antd" ? "antd" : "kit";
 const ANTD = process.env.DRAWER_IMPL === "antd";
 const wait = (ms) => act(() => new Promise((r) => setTimeout(r, ms)));
 const button = (label) => screen.queryAllByRole("button").find((b) => b.textContent.trim() === label);
@@ -239,6 +247,51 @@ describe("Email campaign drawer", () => {
     expect(onClose.mock.calls.every((c) => c[0] === false)).toBe(true);
   });
 });
+
+describe(`Email campaign drawer: template Select (${SELECT_IMPL})`, () => {
+  const S = () =>
+    SELECT_IMPL === "kit"
+      ? { root: ".ps-select", control: ".ps-select__control", input: ".ps-select__input", option: ".ps-select__popup .ps-select__option", value: ".ps-select__value", placeholder: ".ps-select__placeholder" }
+      : { root: ".ant-select", control: ".ant-select-selector", input: ".ant-select-selection-search-input", option: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option", value: ".ant-select-selection-item", placeholder: ".ant-select-selection-placeholder" };
+  const field = () => [...document.querySelectorAll(".ant-form-item")].find((f) => /Email template/.test(f.textContent));
+  const optionTexts = () => [...document.querySelectorAll(S().option)].map((o) => o.textContent);
+
+  test("templates listed; search by name; the picked id is what Preview sends; required message when empty", async () => {
+    axios.get.mockImplementation(() =>
+      Promise.resolve({ data: { data: { templates: [{ _id: "T1", name: "Welcome" }, { _id: "T2", name: "Renewal reminder" }, { _id: "T3", name: "Winter news" }] } } }),
+    );
+    axios.post.mockImplementation(() => Promise.resolve({ data: { data: { html: "<p>x</p>" } } }));
+    render(<CampaignDrawer open onClose={jest.fn()} selectedProfileIds={["p1"]} />);
+    await wait(50);
+    const root = field().querySelector(S().root);
+    expect(root).not.toBeNull(); // the implementation under test renders
+    expect(root.querySelector(S().placeholder).textContent).toBe("Select HTML email template");
+    // empty Create: the field's required message, no request
+    await act(async () => fireEvent.click(button("Create campaign")));
+    await wait(80);
+    expect(field().textContent).toContain("Required");
+    expect(axios.post).not.toHaveBeenCalled();
+    // open, all three; type "w": label search (optionFilterProp="label")
+    await act(async () => fireEvent.mouseDown(root.querySelector(S().control)));
+    await wait(50);
+    expect(optionTexts()).toEqual(["Welcome", "Renewal reminder", "Winter news"]);
+    await act(async () => fireEvent.change(root.querySelector(S().input), { target: { value: "w" } }));
+    await wait(50);
+    expect(optionTexts()).toEqual(TEMPLATE_SEARCH_W);
+    const o = [...document.querySelectorAll(S().option)].find((x) => x.textContent === "Winter news");
+    await act(async () => fireEvent.click(o));
+    await wait(80);
+    expect(root.querySelector(S().value).textContent).toBe("Winter news");
+    await wait(600); // the message leaves with antd's collapse motion
+    expect(field().querySelector(".ant-form-item-explain-error")).toBeNull();
+    await act(async () => fireEvent.click(screen.getByText("Preview with sample profile")));
+    await wait(50);
+    expect(axios.post.mock.calls[0][1]).toEqual({ emailTemplateId: "T3", profileId: "p1" });
+  });
+});
+
+// antd 5: optionFilterProp="label", "w" matches anywhere in the label, case-insensitive
+const TEMPLATE_SEARCH_W = ["Welcome", "Renewal reminder", "Winter news"];
 
 describe("Event Registration view drawer", () => {
   test("title; Approve stays in the body behind its confirmation box; × / Escape close", async () => {

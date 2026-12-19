@@ -1477,6 +1477,23 @@ tr {
   background-color: var(--app-brand-primary) !important;
 }
 
+/* The "New ..." split buttons (correspondence, roster): the kit Select listing the actions sits
+   beside its button as antd's did: a 42px chevron box at the button's 32px height, square on the
+   side that joins the button (3d-6). Two classes so it outranks the kit's own .ps-select rules
+   whatever the CSS order. */
+.ps-select.action-menu-select {
+  width: 42px;
+  min-width: 42px;
+  height: 32px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.ps-select.action-menu-select .ps-select__arrow {
+  right: 12px;
+}
+
 .hover-col:hover {
   background-color: var(--secoundry-bg-color);
   cursor: pointer;

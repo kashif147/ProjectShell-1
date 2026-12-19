@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import MyDrawer from '../common/MyDrawer';
-import { Button, Select, Table, Space } from "antd";
+import { Button, Table, Space } from "antd";
+import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { Checkbox } from '../../ui/checkbox';
 import { useMsal } from '@azure/msal-react';
@@ -211,10 +212,11 @@ function New() {
         </Button>
             <Select
                 onChange={handleOptionSelect} 
-                style={{ borderLeft: 'none', backgroundColor: "var(--app-brand-primary)", borderRadius:'3px' }}
+                // the action list beside "New ...": antd's root style / custom-select (hidden under
+                // its selector) dropped; the kit box takes its look from .action-menu-select
+                className="action-menu-select"
                 value={null}
                 dropdownStyle={{ width: '10%', }}
-                 className="custom-select"
             >
                 {options.map((option) => (
                     <Select.Option key={option.key} value={option.label}>

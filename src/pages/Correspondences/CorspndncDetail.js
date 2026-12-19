@@ -4,10 +4,10 @@ import "../../styles/Correspondence.css";
 import {
   Tabs,
   Button,
-  Select,
   Table,
   Space,
 } from "antd";
+import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
@@ -859,12 +859,9 @@ function CorspndncDetail() {
             <Select
               key={key} // Force reset on each selection
               onChange={handleOptionSelect} // Trigger internal function
-              style={{
-                borderLeft: "none",
-                borderColor: "red",
-                backgroundColor: "var(--app-brand-primary)",
-              }}
-              // Set dropdown button width
+              // antd's root style (hidden under its selector) dropped; the kit box takes its
+              // look from .action-menu-select
+              className="action-menu-select"
               value={null}
               dropdownStyle={{ width: "10%" }}
             >

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Button, Select, Tag, Card, Row, Col, Space } from "antd";
+import { Button, Tag, Card, Row, Col, Space } from "antd";
+import { Select } from "../../ui/select";
 import { Drawer } from "../../ui/drawer";
 import { FaSync, FaCodeBranch } from "react-icons/fa";
 import { ReloadOutlined } from "@ant-design/icons";

@@ -34,6 +34,8 @@ const ISSUE_LOOKUPS = {
 };
 
 const RULES = [
+  // communication-service email templates (the campaign drawer's template select)
+  ["GET", /\/templates$/, { data: { templates: [{ _id: "T1", name: "Welcome" }, { _id: "T2", name: "Renewal reminder" }, { _id: "T3", name: "Winter news" }] } }],
   // [method, path pattern, body]
   ["GET", /\/lookup(s)?\/?$/i, { success: true, data: LOOKUPS }],
   ["GET", /\/lookuptype(s)?\/?$/i, { success: true, data: [] }],

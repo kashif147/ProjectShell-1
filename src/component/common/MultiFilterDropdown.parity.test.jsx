@@ -25,6 +25,17 @@ jest.mock("../../ui/checkbox", () =>
     : jest.requireActual("../../ui/checkbox"),
 );
 
+// Phase 3d-6: the Select inside the panel, antd (SELECT3D6_IMPL=antd) or the kit (default). The mock
+// is unconditional and reads the switch in its factory (a jest.mock inside `if` is never applied).
+jest.mock("../../ui/select", () => {
+  if (process.env.SELECT3D6_IMPL !== "antd") return jest.requireActual("../../ui/select");
+  const { Select } = jest.requireActual("antd");
+  return { __esModule: true, Select, default: Select };
+});
+const SELECT_IMPL = process.env.SELECT3D6_IMPL === "antd" ? "antd" : "kit";
+// the implementation under test, checked where the Select is first used
+const expectSelectImpl = (root) =>
+  expect(root.closest(SELECT_IMPL === "kit" ? ".ps-select" : ".ant-select")).not.toBeNull();
 const wait = (ms) => act(() => new Promise((r) => setTimeout(r, ms)));
 const panelOpen = () =>
   [...document.querySelectorAll(".filter-dropdown-menu")].some(
@@ -89,8 +100,9 @@ describe(`MultiFilterDropdown on ${process.env.DROPDOWN_IMPL === "antd" ? "antd"
     render(<Harness onApply={onApply} />);
     await openFilter();
     const select = document.querySelector(
-      ".filter-dropdown-menu .ant-select-selector",
+      ".filter-dropdown-menu .ant-select-selector, .filter-dropdown-menu .ps-select__control",
     );
+    expectSelectImpl(select);
     await act(async () => fireEvent.mouseDown(select));
     await wait(50);
     await act(async () => fireEvent.click(screen.getByTitle("!= (not equal)")));
