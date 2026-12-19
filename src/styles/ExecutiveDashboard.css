@@ -247,6 +247,13 @@
   font-size: 13px;
 }
 
+/* The chip lists are as wide as their chip (antd's too) but may grow to fit their text: the kit
+   list's scrollbar takes width where antd's overlaid the options, which cut the month and year
+   names to "Septem..." / "2..." wherever scrollbars are always shown. */
+.exec-dashboard-filter-chip__dropdown.ps-select__popup {
+  min-width: max-content;
+}
+
 .exec-analytics__empty {
   margin: 0;
   padding: 24px;
