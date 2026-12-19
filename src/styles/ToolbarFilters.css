@@ -158,6 +158,17 @@
   color: var(--toolbar-filter-text) !important;
 }
 
+/* the dashboard chips' kit Select in the toolbar (3d-8): the toolbar text colours, as above */
+.search-fliters .exec-dashboard-filter-chip .exec-dashboard-filter-chip__select .ps-select__value {
+  color: var(--toolbar-filter-text);
+}
+.search-fliters .exec-dashboard-filter-chip:hover .exec-dashboard-filter-chip__select .ps-select__value {
+  color: var(--toolbar-filter-text-hover);
+}
+.search-fliters .exec-dashboard-filter-chip .exec-dashboard-filter-chip__select .ps-select__arrow {
+  color: var(--toolbar-filter-text);
+}
+
 .search-fliters .filter-button1.active,
 .search-fliters .exec-dashboard-filter-checkbox--checked {
   background-color: color-mix(in srgb, var(--app-brand-primary) 8%, transparent) !important;

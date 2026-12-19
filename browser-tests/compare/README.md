@@ -87,6 +87,9 @@ and a frequency first, so `reqs` compares the PATCH body each side sends (never 
 `ddrun` is the direct debit run form, `yearend` the year-end renewal page (subscription-service,
 fictional years) and `batchmem` a fictional pending payment batch at `/batch/HB1`
 (account-service). The harness bundle sets fictional subscription- and account-service hosts.
+`dashstat` / `dashwp` render the page header at `/StatisticsReport` and `/WorkplaceBreakdownReport`
+(the Month / Year, and Rolling / Audience, chip selects in the toolbar; on `/MembershipDashboard`
+the header does not render this toolbar).
 
 Known check (2026-12-18): `--before 49ff61d` (antd) against `--after 9de90a2` reads `act SAME` on
 `mydet` and `roster+rec`; against `--after 08b853c` (before the Escape fix #140) it reads

@@ -211,6 +211,42 @@
   font-size: 13px;
 }
 
+/* The chips' kit Select (3d-8): the look of the antd rules above. Three classes, so these outrank
+   the kit's own .ps-select rules whatever order the production build loads them in. */
+.exec-dashboard-filter-chip .exec-dashboard-filter-chip__select.ps-select {
+  width: auto;
+  min-width: 72px;
+  height: 34px;
+  padding: 0 16px 0 0;
+  font-family: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  box-shadow: none;
+}
+.exec-dashboard-filter-chip.exec-dashboard-filter-chip--month .exec-dashboard-filter-chip__select.ps-select {
+  min-width: 108px;
+}
+.exec-dashboard-filter-chip .exec-dashboard-filter-chip__select .ps-select__value {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--theme-text-muted);
+}
+.exec-dashboard-filter-chip .exec-dashboard-filter-chip__select .ps-select__arrow {
+  right: 0;
+  width: auto;
+  height: auto;
+  margin-top: 0;
+  transform: translateY(-50%);
+}
+.exec-dashboard-filter-chip .exec-dashboard-filter-chip__select.ps-select--open {
+  background-color: var(--theme-muted-bg);
+}
+.exec-dashboard-filter-chip__dropdown .ps-select__option {
+  font-size: 13px;
+}
+
 .exec-analytics__empty {
   margin: 0;
   padding: 24px;
