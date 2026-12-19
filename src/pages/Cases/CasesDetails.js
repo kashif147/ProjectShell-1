@@ -8,10 +8,10 @@ import {
   Row,
   Col,
   DatePicker,
-  Select,
   Tag,
   Spin,
 } from "antd";
+import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
 import { Dropdown } from "../../ui/dropdown";

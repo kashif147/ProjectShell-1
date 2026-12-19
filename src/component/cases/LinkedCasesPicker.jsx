@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Select, Tag, Spin } from "antd";
+import { Tag, Spin } from "antd";
+import { Select } from "../../ui/select";
 import { CloseOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { fetchIssueById, searchIssues } from "../../services/issuesApi";

@@ -711,6 +711,21 @@
   max-width: 180px;
 }
 
+/* The kit Select in the summary rows (3d-5): the same flex share, 180px cap and 500 weight as
+   antd's above (Linked Cases and Linked Group included), so placeholders stay medium; the chosen
+   value stays at the regular weight antd showed. */
+.summary-field-single .ps-select {
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.summary-field-single .ps-select__value {
+  font-weight: 400;
+}
+
 /* "Created By / On" (CreatedByOn in CasesDetails.js): looks like the kit read-only fields beside
    it (36px, surface background, 6px corners, transparent 1px border and 12px left inset so the
    values line up), but the name shortens with "…" and the date and time never do. The right

@@ -21,13 +21,14 @@ import UserManagement from "../../pages/user-management/components/UserManagemen
 import ProvisioningSettings from "../tenant/auth/ProvisioningSettings";
 
 const IMPL = process.env.ADMINSELECT_IMPL === "antd" ? "antd" : "kit";
-if (IMPL === "antd") {
-  // After 3d-4 these screens import the kit Select; this puts antd's back under them.
-  jest.mock("../../ui/select", () => {
-    const { Select } = jest.requireActual("antd");
-    return { __esModule: true, Select, default: Select };
-  });
-}
+// After 3d-4 these screens import the kit Select; this puts antd's back under them.
+// Unconditional: babel-jest hoists jest.mock only to the top of its own block, so a mock inside
+// `if (...)` runs after the imports and never applies; the factory reads the switch instead.
+jest.mock("../../ui/select", () => {
+  if (process.env.ADMINSELECT_IMPL !== "antd") return jest.requireActual("../../ui/select");
+  const { Select } = jest.requireActual("antd");
+  return { __esModule: true, Select, default: Select };
+});
 
 jest.mock("axios");
 jest.mock("../../ui/feedback", () => ({ message: { error: jest.fn(), success: jest.fn(), info: jest.fn(), warning: jest.fn() } }));
@@ -288,6 +289,8 @@ describe(`Provisioning default role (${IMPL})`, () => {
     const onSave = renderIt(CONNECTION, { status: "loaded", roles: ROLES });
     await wait();
     expect(shown(roleSelect())).toBe("Select a default role");
+    // the switch is applied: the implementation under test renders
+    expect(roleSelect().classList.contains(IMPL === "kit" ? "ps-select" : "ant-select")).toBe(true);
     // the field's name for assistive technology: its aria-label, on the focusable combobox
     const box = screen.getByRole("combobox", { name: "Default role" });
     expect(roleSelect().contains(box)).toBe(true);

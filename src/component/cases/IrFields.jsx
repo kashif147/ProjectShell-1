@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Row, Col, Select, Spin } from "antd";
+import { Row, Col, Spin } from "antd";
+import { Select } from "../../ui/select";
 import { Checkbox } from "../../ui/checkbox";
 import MyInput from "../common/MyInput";
 import CustomSelect from "../common/CustomSelect";

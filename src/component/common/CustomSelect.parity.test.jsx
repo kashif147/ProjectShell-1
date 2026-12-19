@@ -15,13 +15,14 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import CustomSelect from "./CustomSelect";
 
 const IMPL = process.env.CUSTOMSELECT_IMPL === "antd" ? "antd" : "kit";
-if (IMPL === "antd") {
-  // After 3d-2 CustomSelect imports the kit Select; this puts antd's back under it.
-  jest.mock("../../ui/select", () => {
-    const { Select } = jest.requireActual("antd");
-    return { __esModule: true, Select, default: Select };
-  });
-}
+// After 3d-2 CustomSelect imports the kit Select; this puts antd's back under it.
+// Unconditional: babel-jest hoists jest.mock only to the top of its own block, so a mock inside
+// `if (...)` runs after the imports and never applies; the factory reads the switch instead.
+jest.mock("../../ui/select", () => {
+  if (process.env.CUSTOMSELECT_IMPL !== "antd") return jest.requireActual("../../ui/select");
+  const { Select } = jest.requireActual("antd");
+  return { __esModule: true, Select, default: Select };
+});
 // Which Select is really rendered (before 3d-2 CustomSelect imports antd directly).
 const usesKit = () => !!document.querySelector(".ps-select");
 
@@ -111,8 +112,9 @@ function Host({ onEvent, initial = "", ...props }) {
 describe(`CustomSelect parity (${IMPL})`, () => {
   test("the kit is under the searchable branch only when expected", () => {
     const { container } = render(<CustomSelect label="F" name="f" options={OPTIONS} value="" onChange={() => {}} showSearch />);
-    // Before 3d-2 this is antd whatever CUSTOMSELECT_IMPL says; after it, kit unless forced to antd.
-    expect(container.querySelector(".ps-select, .ant-select")).not.toBeNull();
+    // After 3d-2: the kit, unless CUSTOMSELECT_IMPL=antd puts antd back (the switch must apply).
+    expect(container.querySelector(IMPL === "kit" ? ".ps-select" : ".ant-select")).not.toBeNull();
+    expect(container.querySelector(IMPL === "kit" ? ".ant-select" : ".ps-select")).toBeNull();
   });
 
   test("pick sends exactly {target:{name, value: label}}, once", async () => {
