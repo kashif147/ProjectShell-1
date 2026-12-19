@@ -1,6 +1,8 @@
 /**
- * Phase 3d-8: the membership dashboard / report header chip selects (Month, Year; Rolling and
- * Audience on the workplace breakdown report), run once against antd's Select
+ * Phase 3d-8: the aggregate membership report header chip selects (Month, Year; Rolling and
+ * Audience on the workplace breakdown report). The page header renders them (Toolbar, variant
+ * "inline") on /StatisticsReport and /WorkplaceBreakdownReport only: /MembershipDashboard is a
+ * non-grid-toolbar route, so the chips are never shown there. They are run once against antd's Select
  * (DASHSELECT_IMPL=antd) and once against the kit Select (default). Same assertions both ways:
  * the options, the shown value, mouse and keyboard picks send the same header patch (numbers stay
  * numbers) and trigger the same reload once; re-picking the current value changes nothing.
@@ -27,7 +29,7 @@ const SEL = {
   value: SELECT_IMPL === "kit" ? ".ps-select__value" : ".ant-select-selection-item",
 };
 
-let mockPath = "/MembershipDashboard";
+let mockPath = "/StatisticsReport";
 jest.mock("react-router-dom", () => ({ useLocation: () => ({ pathname: mockPath }) }));
 jest.mock("../../../context/FilterContext", () => ({ useFilters: jest.fn() }));
 jest.mock("../../../utils/membershipStatisticsReportWorkspace", () => ({ bumpMembershipStatisticsReportReload: jest.fn() }));
@@ -83,7 +85,7 @@ afterEach(() => {
 
 describe(`Dashboard header chips (${SELECT_IMPL})`, () => {
   test("renders the implementation under test; Month and Year show the header values", () => {
-    mockPath = "/MembershipDashboard";
+    mockPath = "/StatisticsReport";
     render(<MembershipDashboardHeaderControls variant="inline" />);
     expect(selectIn("Month").classList.contains(SELECT_IMPL === "kit" ? "ps-select" : "ant-select")).toBe(true);
     expect(document.querySelector(SELECT_IMPL === "kit" ? ".ant-select" : ".ps-select")).toBeNull();
@@ -92,24 +94,25 @@ describe(`Dashboard header chips (${SELECT_IMPL})`, () => {
     expect(chip("Rolling")).toBeUndefined();
   });
 
-  test("dashboard: a mouse month pick sends a numeric patch and applies once; re-picking the value does nothing", async () => {
-    mockPath = "/MembershipDashboard";
+  test("statistics report: a mouse month pick sends a numeric patch and reloads that report once; re-picking the value does nothing", async () => {
+    mockPath = "/StatisticsReport";
     render(<MembershipDashboardHeaderControls variant="inline" />);
     await open(selectIn("Month"));
     expect(visibleOptions().slice(0, 3)).toEqual(["January", "February", "March"]);
     await pick("July");
     expect(ctx.updateMembershipDashboardHeader).toHaveBeenCalledTimes(1);
     expect(ctx.updateMembershipDashboardHeader).toHaveBeenCalledWith({ month: 7 });
-    expect(ctx.bumpMembershipDashboardApply).toHaveBeenCalledTimes(1);
+    expect(bumpMembershipStatisticsReportReload).toHaveBeenCalledTimes(1);
 
     await open(selectIn("Year"));
     await pick("2026");
     expect(ctx.updateMembershipDashboardHeader).toHaveBeenCalledTimes(1);
-    expect(ctx.bumpMembershipDashboardApply).toHaveBeenCalledTimes(1);
+    expect(bumpMembershipStatisticsReportReload).toHaveBeenCalledTimes(1);
+    expect(ctx.bumpMembershipDashboardApply).not.toHaveBeenCalled();
   });
 
-  test("dashboard: a keyboard year pick (ArrowDown opens on 2026, ArrowDown, Enter) sends the number", async () => {
-    mockPath = "/MembershipDashboard";
+  test("statistics report: a keyboard year pick (ArrowDown opens on 2026, ArrowDown, Enter) sends the number", async () => {
+    mockPath = "/StatisticsReport";
     render(<MembershipDashboardHeaderControls variant="inline" />);
     const year = selectIn("Year");
     const current = new Date().getUTCFullYear();
@@ -122,7 +125,7 @@ describe(`Dashboard header chips (${SELECT_IMPL})`, () => {
     expect(typeof sent.year).toBe("number");
     // the list runs from the current year down; 2026 is followed by the year before it
     expect(sent).toEqual({ year: current >= 2026 ? 2025 : current - 1 });
-    expect(ctx.bumpMembershipDashboardApply).toHaveBeenCalledTimes(1);
+    expect(bumpMembershipStatisticsReportReload).toHaveBeenCalledTimes(1);
   });
 
   test("workplace breakdown report: Rolling and Audience picks send their values and reload that report", async () => {

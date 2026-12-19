@@ -211,8 +211,8 @@
   font-size: 13px;
 }
 
-/* The chips' kit Select (3d-8): the look of the antd rules above. Three classes so these outrank
-   the kit's own .ps-select rules, which load after this file in the production build. */
+/* The chips' kit Select (3d-8): the look of the antd rules above. Three classes, so these outrank
+   the kit's own .ps-select rules whatever order the production build loads them in. */
 .exec-dashboard-filter-chip .exec-dashboard-filter-chip__select.ps-select {
   width: auto;
   min-width: 72px;
@@ -221,7 +221,7 @@
   font-family: inherit;
   background: transparent;
   border: none;
-  border-radius: 0;
+  border-radius: 3px;
   box-shadow: none;
 }
 .exec-dashboard-filter-chip.exec-dashboard-filter-chip--month .exec-dashboard-filter-chip__select.ps-select {
