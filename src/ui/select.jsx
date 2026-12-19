@@ -34,7 +34,8 @@ import { stackedZIndex } from "./lib/overlay";
  * - Long lists: over 100 options only the rows in view are rendered (fixed 36px rows), as antd's
  *   virtual list; `virtual={false}` renders every row.
  * - Presentation: placeholder, allowClear, disabled, status, size, variant / bordered={false},
- *   suffixIcon, loading, maxTagCount, classNames.popup.root / popupClassName / dropdownStyle (a
+ *   suffixIcon, loading, maxTagCount (a number, or "responsive": as many tags as fit on one line,
+ *   then "+ N ...", whose title names the hidden values), classNames.popup.root / popupClassName / dropdownStyle (a
  *   percentage width is a share of the page's width, as antd's page-positioned popup),
  *   popupMatchSelectWidth, open / onDropdownVisibleChange / onOpenChange.
  * Not supported (not used in the app): labelInValue, fieldNames, optionRender / labelRender /
@@ -568,19 +569,79 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
     else if (ROOT_PROP.test(k)) rootProps[k] = v;
   });
 
+  // maxTagCount="responsive" (antd's rc-overflow): after layout, count the tags that fit on one
+  // line beside the search input; if not all do, as many as fit beside the "+ N ..." tag. The
+  // count is only display: values and onChange are untouched when the box is resized.
+  const responsive = multiple && maxTagCount === "responsive";
+  const controlRef = React.useRef(null);
+  const restWidthRef = React.useRef(0);
+  const [fitCount, setFitCount] = React.useState(null);
+  // the box's width, so a resize measures again
+  const [controlWidth, setControlWidth] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = controlRef.current;
+    if (!responsive || !el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => setControlWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [responsive]);
+
   const showPlaceholder = values.length === 0 && !searchText && !isNil(placeholder);
   const labelFor = (v) => {
     const e = cachedEntry(v);
     return e ? e.label : toText(v);
   };
   const hasClear = allowClear && !disabled && (values.length > 0 || searchText !== "");
+  // what the tags' widths depend on: their labels, the search text, the remove icons, the size
+  const measureKey = responsive ? [values.map((v) => toText(labelFor(v)) || toText(v)).join("\u0001"), searchText, disabled, size].join("\u0002") : "";
+  React.useLayoutEffect(() => {
+    const el = controlRef.current;
+    if (!responsive || !el) return;
+    const width = el.clientWidth;
+    if (!width) {
+      setFitCount((c) => (c === null ? c : null));
+      return;
+    }
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const outer = (node) => (node ? node.getBoundingClientRect().width + gap : 0);
+    const tagWidths = [...el.querySelectorAll(":scope > .ps-select__tag[data-tag-index]")].map(outer);
+    // the widest "+ N ..." seen, so the count does not flip as N gains a digit (as rc-overflow)
+    restWidthRef.current = Math.max(restWidthRef.current, outer(el.querySelector(":scope > .ps-select__tag--rest")));
+    const restWidth = restWidthRef.current;
+    let total = outer(el.querySelector(":scope > .ps-select__search"));
+    const n = tagWidths.length;
+    let count = n;
+    for (let i = 0; i < n; i += 1) {
+      total += tagWidths[i];
+      if ((n === 1 && total <= width) || (i === n - 2 && total + tagWidths[n - 1] <= width)) {
+        count = n;
+        break;
+      }
+      if (total + restWidth > width) {
+        count = i;
+        break;
+      }
+    }
+    setFitCount((c) => (c === count ? c : count));
+  }, [responsive, controlWidth, measureKey]);
+
 
   let tagNodes = null;
   if (multiple) {
-    const limit = typeof maxTagCount === "number" ? maxTagCount : values.length;
-    const shown = values.slice(0, limit);
+    // maxTagCount="responsive": every tag is rendered so it can be measured; those that don't fit
+    // on the line are taken out of the flow and hidden (as antd's rc-overflow does), and fitCount
+    // (measured after layout, below) says how many show. Before the first measurement, or with no
+    // layout (jsdom), all show.
+    const limit = typeof maxTagCount === "number" ? maxTagCount : responsive && fitCount !== null ? fitCount : values.length;
+    const shown = responsive ? values : values.slice(0, limit);
     tagNodes = shown.map((v, i) => (
-      <span key={`${toText(v)}-${i}`} className="ps-select__tag" title={typeof labelFor(v) === "string" ? labelFor(v) : undefined}>
+      <span
+        key={`${toText(v)}-${i}`}
+        className={cx("ps-select__tag", responsive && i >= limit && "ps-select__tag--measure")}
+        data-tag-index={responsive ? i : undefined}
+        aria-hidden={responsive && i >= limit ? true : undefined}
+        title={typeof labelFor(v) === "string" ? labelFor(v) : undefined}
+      >
         <span className="ps-select__tag-text">{labelFor(v)}</span>
         {!disabled ? (
           <span
@@ -601,10 +662,23 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
         ) : null}
       </span>
     ));
-    if (values.length > limit) {
+    const omitted = values.slice(limit);
+    if (omitted.length || responsive) {
+      // The values not shown are named in the "+ N ..." tag's title and accessible name (antd's
+      // title is only "+ N ..."), so a hidden selection can still be read; they stay selected,
+      // marked in the open list, and Backspace removes the last of them, as in antd. In responsive
+      // mode with nothing omitted, the tag is still rendered hidden, to measure its width.
+      const hiddenLabels = omitted.map((v) => toText(labelFor(v)) || toText(v)).join(", ");
       tagNodes.push(
-        <span key="ps-rest" className="ps-select__tag ps-select__tag--rest">
-          <span className="ps-select__tag-text">{`+ ${values.length - limit} ...`}</span>
+        <span
+          key="ps-rest"
+          className={cx("ps-select__tag ps-select__tag--rest", !omitted.length && "ps-select__tag--measure")}
+          aria-hidden={omitted.length ? undefined : true}
+          title={omitted.length ? hiddenLabels : undefined}
+          aria-label={omitted.length ? `${omitted.length} more selected: ${hiddenLabels}` : undefined}
+          role={omitted.length ? "img" : undefined}
+        >
+          <span className="ps-select__tag-text">{`+ ${Math.max(1, omitted.length)} ...`}</span>
         </span>,
       );
     }
@@ -651,12 +725,13 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
             size === "large" && "ps-select--lg",
             (status === "error" || status === "warning") && `ps-select--${status}`,
             hasClear && "ps-select--has-clear",
+            responsive && "ps-select--responsive",
             className,
           )}
           style={style}
           onMouseDown={handleControlMouseDown}
         >
-          <div className="ps-select__control">
+          <div className="ps-select__control" ref={controlRef}>
             {multiple ? tagNodes : null}
             <span className={cx("ps-select__search", multiple && "ps-select__search--inline")}>
               {/* An <input> is focusable without a tabindex; the rule can't see that through the props spread. */}
@@ -665,7 +740,7 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
                 {...inputProps}
                 ref={inputRef}
                 id={id}
-                className="ps-select__input"
+                className={cx("ps-select__input", responsive && !searchText && "ps-select__input--empty")}
                 type="search"
                 role="combobox"
                 aria-expanded={open}
