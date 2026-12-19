@@ -528,6 +528,62 @@ describe(`Select (${IMPL})`, () => {
     expect(shownValue(container)).toBe(DUPLICATE_LABEL_SHOWN);
   });
 
+  test("action menu (correspondence / roster): value={null}, empty Select.Option children: [pinned]", () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <Select onChange={onChange} value={null} dropdownStyle={{ width: "10%" }} className="custom-select">
+        {["New Email", "New Call", "New Letter"].map((v) => (
+          <Select.Option key={v} value={v}></Select.Option>
+        ))}
+      </Select>,
+    );
+    expect(shownValue(container)).toBe(null);
+    open(container);
+    flush();
+    expect(optionTexts()).toEqual(ACTION_MENU.options);
+    pick("New Call");
+    flush();
+    expect(onChange.mock.calls.map((c) => c[0])).toEqual(["New Call"]);
+    expect(isOpen()).toBe(false);
+    expect(shownValue(container)).toBe(ACTION_MENU.shownAfterPick);
+    // the same option again: onChange again (the value stays null)
+    open(container);
+    flush();
+    pick("New Call");
+    flush();
+    expect(onChange.mock.calls.map((c) => c[0])).toEqual(["New Call", "New Call"]);
+    expect(container.querySelector(K.root).classList.contains("custom-select")).toBe(true);
+  });
+
+  test("uncontrolled defaultValue without onChange (DuplicateMembers sort): the pick is shown", () => {
+    const { container } = render(
+      <Select defaultValue="Date Flagged" options={[{ value: "date", label: "Date Flagged" }, { value: "name", label: "Name" }]} />,
+    );
+    expect(shownValue(container)).toBe(DEFAULT_VALUE_NOT_AN_OPTION);
+    open(container);
+    flush();
+    pick("Name");
+    flush();
+    expect(shownValue(container)).toBe("Name");
+  });
+
+  test("uncontrolled defaultValue with Option children and onChange (roster AddNew)", () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <Select defaultValue="One-time" onChange={(v) => onChange(v)}>
+        <Select.Option value="One-time">One-time</Select.Option>
+        <Select.Option value="Recurring">Recurring</Select.Option>
+      </Select>,
+    );
+    expect(shownValue(container)).toBe("One-time");
+    open(container);
+    flush();
+    pick("Recurring");
+    flush();
+    expect(onChange.mock.calls).toEqual([["Recurring"]]);
+    expect(shownValue(container)).toBe("Recurring");
+  });
+
   test("async options replaced after a pick (case pickers): [pinned] the label shown", () => {
     // controlled: the value's option leaves the list (a new search), then a value never listed
     const A = [{ value: "a", label: "Alpha" }];
@@ -719,3 +775,7 @@ const BLUR_WITH_TEXT = {
 };
 // a pick clears the text without calling onSearch(""); the list stays open
 const MULTI_PICK_SEARCH = { search: ["li"], text: "", open: true };
+// action menu: options listed by their value (empty children); the box stays empty after a pick
+const ACTION_MENU = { options: ["New Email", "New Call", "New Letter"], shownAfterPick: null };
+// defaultValue matching an option's label, not its value: shown as given
+const DEFAULT_VALUE_NOT_AN_OPTION = "Date Flagged";

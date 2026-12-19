@@ -34,7 +34,8 @@ import { stackedZIndex } from "./lib/overlay";
  * - Long lists: over 100 options only the rows in view are rendered (fixed 36px rows), as antd's
  *   virtual list; `virtual={false}` renders every row.
  * - Presentation: placeholder, allowClear, disabled, status, size, variant / bordered={false},
- *   suffixIcon, loading, maxTagCount, classNames.popup.root / popupClassName / dropdownStyle,
+ *   suffixIcon, loading, maxTagCount, classNames.popup.root / popupClassName / dropdownStyle (a
+ *   percentage width is a share of the page's width, as antd's page-positioned popup),
  *   popupMatchSelectWidth, open / onDropdownVisibleChange / onOpenChange.
  * Not supported (not used in the app): labelInValue, fieldNames, optionRender / labelRender /
  * tagRender, OptGroup, dropdownRender / popupRender. `getPopupContainer` is
@@ -59,6 +60,23 @@ function Option() {
   return null;
 }
 Option.isSelectOption = true;
+
+// antd's popup is positioned against the page, so a percentage width in dropdownStyle is a share of
+// the page's width (e.g. "10%" of 1400px = 140px). The kit's list sits in a popper sized to its
+// content, where a percentage would resolve against that content; resolve it to pixels instead.
+const PAGE_RELATIVE = ["width", "minWidth", "maxWidth"];
+function pageRelativeWidths(style) {
+  if (!style || typeof document === "undefined") return style;
+  let out = style;
+  PAGE_RELATIVE.forEach((k) => {
+    const v = style[k];
+    if (typeof v === "string" && /^\s*\d+(\.\d+)?%\s*$/.test(v)) {
+      if (out === style) out = { ...style };
+      out[k] = Math.round((parseFloat(v) / 100) * document.documentElement.clientWidth);
+    }
+  });
+  return out;
+}
 
 function childrenToData(children) {
   const out = [];
@@ -711,7 +729,7 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
                     role="listbox"
                     aria-multiselectable={multiple || undefined}
                     className={cx("ps-select__popup", popupClassNames)}
-                    style={{ ...popupStyle, maxHeight: listHeight, ...dropdownStyle }}
+                    style={{ ...popupStyle, maxHeight: listHeight, ...pageRelativeWidths(dropdownStyle) }}
                     onMouseDown={(e) => e.preventDefault()}
                     onScroll={windowed ? (e) => setListScrollTop(e.currentTarget.scrollTop) : undefined}
                   >
