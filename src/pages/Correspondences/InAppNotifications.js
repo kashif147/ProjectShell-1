@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, Button, Select, Tag } from "antd";
+import { Card, Button, Tag } from "antd";
 import {
     SearchOutlined,
     FilterOutlined,
@@ -9,8 +9,6 @@ import {
 import MyTable from "../../component/common/MyTable";
 import { useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
-
-const { Option } = Select;
 
 const InAppNotifications = () => {
     const navigate = useNavigate();
