@@ -26,8 +26,9 @@ dayjs.extend(customParseFormat);
  *   any of them is accepted when typing); antd's defaults per picker.
  * - Typing: a complete, valid date (strict parse, not `disabledDate`) moves the calendar to it; Enter
  *   or leaving the field commits it; anything else is dropped when the field is left.
- * - Keyboard (as antd): focus does not open; Enter opens, and closes again without a change; Escape
- *   closes (marked handled, so a kit Drawer / Modal around it stays open); Tab leaves.
+ * - Keyboard (as antd): focus does not open; Enter opens, and closes again without a change (an empty
+ *   field's calendar stays open); Escape closes (marked handled, so a kit Drawer / Modal around it
+ *   stays open); Tab leaves.
  * - Mouse: mouse down on the box opens; a day / month / year click picks and closes; the header's
  *   month and year captions switch to the month and year panels; "Today" (date picker) picks today.
  * - `allowClear` (default true): the clear icon on hover sets null (onChange(null, "")).
@@ -177,6 +178,7 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
 
   const rootRef = React.useRef(null);
   const inputRef = React.useRef(null);
+  const popupId = `ps-date-${React.useId().replace(/:/g, "")}`;
   const popupRef = React.useRef(null);
 
   React.useImperativeHandle(ref, () => ({
@@ -269,6 +271,8 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
         return;
       }
       setText(null);
+      // as antd: an open calendar with nothing chosen stays open
+      if (open && !value) return;
       setOpen(!open);
       return;
     }
@@ -517,6 +521,7 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
             role="combobox"
             aria-haspopup="dialog"
             aria-expanded={open}
+            aria-controls={open ? popupId : undefined}
             aria-invalid={status === "error" || inputProps["aria-invalid"] || undefined}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
@@ -549,6 +554,7 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
                 >
                   <div
                     ref={popupRef}
+                    id={popupId}
                     role="dialog"
                     aria-label={placeholder}
                     className={cx("ps-date__popup", popupClassName || dropdownClassName)}

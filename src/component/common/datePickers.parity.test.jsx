@@ -223,6 +223,27 @@ describe(`MyDatePicker on ${IMPL}`, () => {
     expect(input.value).toBe("10/03/2026");
   });
 
+  test("keyboard on an empty field: Enter opens, and Enter again keeps the calendar open; Escape closes", async () => {
+    const spy = jest.fn();
+    render(<Controlled Comp={MyDatePicker} init={null} spy={spy} />);
+    const input = document.querySelector("input");
+    await act(async () => {
+      input.focus();
+      fireEvent.focus(input);
+    });
+    await key(input, "Enter", 13);
+    await wait(30);
+    expect(isOpen()).toBe(true);
+    await key(input, "Enter", 13);
+    await wait(30);
+    expect(isOpen()).toBe(true);
+    await key(input, "Escape", 27);
+    await wait(30);
+    expect(isOpen()).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+    expect(input.value).toBe("");
+  });
+
   test("clear sends (null, \"\") and empties the field", async () => {
     const spy = jest.fn();
     render(<Controlled Comp={MyDatePicker} init={dayjs("2026-03-10")} spy={spy} />);

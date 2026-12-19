@@ -62,8 +62,8 @@ if (!BEFORE) {
 // (open the n-th date field, or MyDatePicker1's calendar icon, and click that day of the shown
 // month) or "width:<px>" (the screen's container width).
 const PRE = {
-  // 3e: pick the 20th in the effective date's calendar, then Submit (the payload is posted to the sink)
-  "creditnote+submit": ["date:0:20", "Submit"],
+  // 3e: pick the 20th in the effective date's calendar, then Add and Submit (the first press only turns the button into Submit; the payload is posted to the sink)
+  "creditnote+submit": ["date:0:20", "Add", "Submit"],
   claim: ["Create", "text:Critical Illness Scheme"],
   "claim+partner": ["Create", "text:Life Assurance (Partner)"],
   corrnew: ["sel:New Call"],
@@ -604,6 +604,8 @@ async function runScreen(browser, side, screen, runDir) {
         const month = pop.querySelector('td.ant-picker-cell-in-view[title$="-06"]:not([title$="-06-06"]) .ant-picker-cell-inner, [data-month$="-06"]');
         const el = day || month;
         if (!el) return null;
+        // antd keeps closed calendars in the page: drop an earlier field's marker
+        document.querySelectorAll("[data-dpick]").forEach((x) => x.removeAttribute("data-dpick"));
         el.setAttribute("data-dpick", "1");
         return day ? "day 15" : "June";
       });
