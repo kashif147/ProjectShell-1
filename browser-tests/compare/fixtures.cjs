@@ -15,11 +15,39 @@ const LOOKUPS = Object.entries(LOOKUP_TYPES).flatMap(([code, names]) =>
   names.map((name, i) => ({ _id: `LK${code}${i}`, lookupname: name, code: `${code}-${i}`, isActive: true, lookuptypeId: { _id: `LT${code}`, code, lookuptype: `Type ${code}` } })),
 );
 
+// Cases (issue-service, profile-service groups, user-service team users): invented values.
+const code = (pairs) => pairs.map(([c, d], i) => ({ id: `${c}-ID${i}`, code: c, displayName: d }));
+const ISSUE = {
+  _id: "I1", issueType: "IR", caseTitle: "Rota dispute", internalReferenceNumber: "IR-0001",
+  issueStatus: "ACTIVE", priority: "MEDIUM", issueSource: null, origin: null, resolution: null,
+  owner: { team: "IRO", userId: "U1" }, ownerName: "Alex Officer", members: [], memberIds: [], linkedIssueIds: [],
+  groupId: null, caseType: "INDV", issueDesignation: null, description: "<p>Example case.</p>",
+  createdOn: "2026-01-05T10:00:00.000Z", dateReceived: "2026-01-05T10:00:00.000Z", createdByName: "Sam Officer",
+};
+const ISSUE_LOOKUPS = {
+  issueTypes: code([["IR", "Industrial Relations"], ["COMPLAINT", "Complaint"]]),
+  origins: code([["EMAIL", "Email"], ["PHONE", "Phone"], ["WALKIN", "Walk-in"]]),
+  issueSources: code([["MEM", "Member"], ["EMP", "Employer"], ["OTHR-IS", "Other"]]),
+  priorities: code([["LOW", "Low"], ["MEDIUM", "Medium"], ["HIGH", "High"]]),
+  caseTypes: code([["INDV", "Individual"], ["GROUP", "Group"], ["NATIONAL", "National"]]),
+  complaintTypes: [], criteriaLetterStatuses: [], legislations: [], allIssueStatuses: [],
+};
+
 const RULES = [
   // [method, path pattern, body]
   ["GET", /\/lookup(s)?\/?$/i, { success: true, data: LOOKUPS }],
   ["GET", /\/lookuptype(s)?\/?$/i, { success: true, data: [] }],
   // Entra provisioning: the roles a connection's default role may be (invented)
+  // cases
+  ["GET", /\/issues\/search$/, { data: [{ _id: "I2", caseTitle: "Overtime claim", internalReferenceNumber: "IR-0002" }, { _id: "I3", caseTitle: "Grading appeal", internalReferenceNumber: "IR-0003" }] }],
+  ["GET", /\/issues\/I1$/, { data: ISSUE }],
+  ["GET", /\/issues\/I1\/(activities|history|attachments)$/, { data: [] }],
+  ["GET", /\/issue-dropdown-lookups$/, { data: ISSUE_LOOKUPS }],
+  ["GET", /\/issue-statuses$/, { data: code([["ACTIVE", "Active"], ["PENDING", "Pending"], ["OTHER", "Other"], ["CLOSED", "Closed"]]) }],
+  ["GET", /\/resolutions$/, { data: code([["RES", "Resolved"], ["WD", "Withdrawn"], ["OTHR", "Other"]]) }],
+  ["GET", /\/issue-designations$/, { data: code([["GRV", "Grievance"], ["DSC", "Disciplinary"], ["GRD", "Grading"]]) }],
+  ["GET", /\/groups$/, { data: { groups: [{ _id: "G1", name: "Ward A", membershipMode: "STATIC" }, { _id: "G2", name: "Region South", membershipMode: "DYNAMIC" }] } }],
+  ["GET", /\/roles\/users\/by-permission$/, { data: [{ _id: "U1", userFullName: "Alex Officer" }, { _id: "U2", userFullName: "Sam Officer" }] }],
   ["GET", /\/auth-connections\/default-role-options$/, { success: true, data: [{ _id: "R1", name: "Regional Officer", code: "REO" }, { _id: "R2", name: "Read Only", code: "RO" }] }],
 ];
 

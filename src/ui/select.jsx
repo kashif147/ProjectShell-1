@@ -13,7 +13,8 @@ import { stackedZIndex } from "./lib/overlay";
  * - Data: `options` [{ value, label, disabled, ...extra }] or `<Select.Option key value disabled>`
  *   children (option data { key, value, children, ...props }, as rc-select builds it).
  * - Value: controlled `value` / uncontrolled `defaultValue`; null or undefined = placeholder; a value
- *   with no option shows the raw value; values compare with ===. `mode` "multiple" / "tags" use arrays.
+ *   never listed shows the raw value, one whose option has left the list keeps its last label (as
+ *   rc-select's cache); values compare with ===. `mode` "multiple" / "tags" use arrays.
  * - onChange(value, option | options) with the option data (a created tag's option is {});
  *   onSelect / onDeselect (tag remove and Backspace, not clear); clear: onChange(undefined, undefined)
  *   single, ([], []) multiple, then onClear(). onChange only when the value changes; onSelect always.
@@ -216,8 +217,21 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
     },
     [entries],
   );
+  // as rc-select's label cache: a selected value keeps the option it was last seen with, so its
+  // label still shows after the options change (an async search replacing the list). Only the
+  // current values are kept; a value never listed shows as itself.
+  const valueCacheRef = React.useRef(new Map());
+  const cachedEntry = (v) => findEntry(v) || valueCacheRef.current.get(v);
+  {
+    const next = new Map();
+    values.forEach((v) => {
+      const e = cachedEntry(v);
+      if (e) next.set(v, e);
+    });
+    valueCacheRef.current = next;
+  }
   const dataOf = (v) => {
-    const e = findEntry(v);
+    const e = cachedEntry(v);
     return e ? e.data : {};
   };
 
@@ -361,7 +375,10 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
     if (!entry || entry.disabled) return;
     pickedRef.current = true;
     // the value's option (the last one sharing the value, as antd); a created tag's own data
-    const data = (findEntry(entry.value) || entry).data;
+    const picked = findEntry(entry.value) || entry;
+    const data = picked.data;
+    // keep its label even if the host replaces the options in the same update (as rc-select)
+    valueCacheRef.current.set(entry.value, picked);
     if (multiple) {
       if (values.includes(entry.value)) {
         if (onDeselect) onDeselect(entry.value, data);
@@ -535,7 +552,7 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
 
   const showPlaceholder = values.length === 0 && !searchText && !isNil(placeholder);
   const labelFor = (v) => {
-    const e = findEntry(v);
+    const e = cachedEntry(v);
     return e ? e.label : toText(v);
   };
   const hasClear = allowClear && !disabled && (values.length > 0 || searchText !== "");

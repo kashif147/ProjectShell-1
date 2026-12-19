@@ -54,6 +54,8 @@ import CancallationDrawer from "APP/component/common/cancallation/CancallationDr
 import TrigerReminderDrawer from "APP/component/reminders/TrigerReminderDrawer";
 import CorspndncDetail from "APP/pages/Correspondences/CorspndncDetail";
 import RosterDetails from "APP/pages/roster/RosterDetails";
+// case pickers (3d-5)
+import CasesDetails from "APP/pages/Cases/CasesDetails";
 // admin selects (3d-4)
 import PermissionForm from "APP/pages/permission-management/components/PermissionForm";
 import PermissionManagement from "APP/pages/permission-management/components/PermissionManagement";
@@ -113,6 +115,7 @@ function App() {
     case "office": return <TenantOfficeForm onCancel={noop} onSave={noop} />;
     case "transfer": return <TransferRequests open onClose={noop} />;
     case "cases": return <CreateCasesDrawer open onClose={noop} />;
+    case "casedet": return <CasesDetails />;
     case "role": return <RoleForm onClose={noop} />;
     case "corn": return <CornMarketDrawer isOpen onClose={noop} />;
     case "cancel": return <CancellationDrawer open onClose={noop} />;
@@ -140,7 +143,7 @@ window.__store = store;
 if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
-    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : "/"]}>
+    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : "/"]}>
       <AuthorizationContext.Provider value={AUTH}>
         <NotificationProvider>
           <UnsavedFormProvider>

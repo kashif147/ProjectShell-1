@@ -19,13 +19,14 @@ import { act, fireEvent, render } from "@testing-library/react";
 import MySelect from "./MySelect";
 
 const IMPL = process.env.MYSELECT_IMPL === "antd" ? "antd" : "kit";
-if (IMPL === "antd") {
-  // After 3d-3 MySelect imports the kit Select; this puts antd's back under it.
-  jest.mock("../../ui/select", () => {
-    const { Select } = jest.requireActual("antd");
-    return { __esModule: true, Select, default: Select };
-  });
-}
+// After 3d-3 MySelect imports the kit Select; this puts antd's back under it.
+// Unconditional: babel-jest hoists jest.mock only to the top of its own block, so a mock inside
+// `if (...)` runs after the imports and never applies; the factory reads the switch instead.
+jest.mock("../../ui/select", () => {
+  if (process.env.MYSELECT_IMPL !== "antd") return jest.requireActual("../../ui/select");
+  const { Select } = jest.requireActual("antd");
+  return { __esModule: true, Select, default: Select };
+});
 const usesKit = () => !!document.querySelector(".ps-select");
 
 beforeAll(() => {
@@ -96,6 +97,12 @@ const type = async (c, text) => {
 const optionShape = (o) => o && { key: o.key, value: o.value, children: o.children };
 
 describe(`MySelect parity (${IMPL})`, () => {
+  test("the switch is applied: MySelect renders the implementation under test", () => {
+    const { container } = render(<MySelect options={OPTIONS} />);
+    expect(container.querySelector(IMPL === "kit" ? ".ps-select" : ".ant-select")).not.toBeNull();
+    expect(container.querySelector(IMPL === "kit" ? ".ant-select" : ".ps-select")).toBeNull();
+  });
+
   test("options are listed sorted by label, case-insensitive, without a search", async () => {
     const { container } = render(<MySelect placeholder="Choose" options={OPTIONS} />);
     expect(shown(container)).toBe("[placeholder] Choose");
