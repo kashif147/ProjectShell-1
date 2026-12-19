@@ -89,10 +89,17 @@ const PRE = {
   hdrfilter: ["text:Priority"],
   // the Date Received filter panel, "Within the last" (its unit select)
   "hdrfilter+date": ["text:Date Received", "text:Within the last"],
+  // payment forms: Save draft with the stored values (a bank, work location and country not in the
+  // lists), and after picks (bank, frequency); the PATCH body is recorded, never answered
+  "payso+save": ["Save draft"],
+  "payso+picks": ["pick:0:Ulster Bank", "pick:1:Monthly", "Save draft"],
+  "paysd+save": ["Save draft"],
+  "paydd+save": ["Save draft"],
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
-  "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
+  "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
+  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -137,7 +144,7 @@ function bundle(appDir, out) {
             { test: /\.(woff2?|svg|png|jpe?g|gif|ttf|eot)$/, type: "asset/inline" },
           ],
         },
-        plugins: [new webpack.DefinePlugin({ "process.env.NODE_ENV": JSON.stringify("development"), "process.env": JSON.stringify({ NODE_ENV: "development", REACT_APP_COMMUNICATION_SERVICE_URL: "https://comm.harness.test/api", REACT_APP_AUDIT_SERVICE_URL: "https://audit.harness.test/api", REACT_APP_USER_SERVICE_URL: "https://user.harness.test/api" }) })],
+        plugins: [new webpack.DefinePlugin({ "process.env.NODE_ENV": JSON.stringify("development"), "process.env": JSON.stringify({ NODE_ENV: "development", REACT_APP_COMMUNICATION_SERVICE_URL: "https://comm.harness.test/api", REACT_APP_AUDIT_SERVICE_URL: "https://audit.harness.test/api", REACT_APP_USER_SERVICE_URL: "https://user.harness.test/api", REACT_APP_SUBSCRIPTION_SERVICE_URL: "https://subscription.harness.test/api", REACT_APP_ACCOUNT_SERVICE_URL: "https://account.harness.test/api" }) })],
       },
       (err, stats) => {
         if (err) return reject(err);
