@@ -6,9 +6,9 @@ import {
   DatePicker,
   TimePicker,
   Space,
-  Select,
   Badge,
 } from "antd";
+import { Select } from "../../ui/select";
 import { InputNumber } from "../../ui/input-number";
 import { Radio } from "../../ui/radio";
 import { Dropdown } from "../../ui/dropdown";

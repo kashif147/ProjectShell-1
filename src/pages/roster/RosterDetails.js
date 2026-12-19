@@ -1,6 +1,7 @@
 import { React, useState } from 'react'
 import { Calendar, momentLocalizer } from 'react-big-calendar'
-import { Button, Select, TimePicker, Table } from "antd";
+import { Button, TimePicker, Table } from "antd";
+import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { FaAngleRight } from "react-icons/fa";
 import { FaAngleLeft } from "react-icons/fa";
@@ -118,7 +119,7 @@ function RosterDetails() {
                         </Button>
                         <Select
                             onChange={handleOptionSelect} // Trigger internal function
-                            style={{ borderLeft: 'none', borderColor: 'red', backgroundColor: "var(--app-brand-primary)" }}
+                            className="action-menu-select" // antd's root style (hidden under its selector) dropped
                             value={null}
                             dropdownStyle={{ width: '10%' }}
                         >

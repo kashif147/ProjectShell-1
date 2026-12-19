@@ -21,6 +21,17 @@ jest.mock("../../ui/menu", () =>
     : jest.requireActual("../../ui/menu"),
 );
 
+// Phase 3d-6: the Select inside the panel, antd (SELECT3D6_IMPL=antd) or the kit (default). The mock
+// is unconditional and reads the switch in its factory (a jest.mock inside `if` is never applied).
+jest.mock("../../ui/select", () => {
+  if (process.env.SELECT3D6_IMPL !== "antd") return jest.requireActual("../../ui/select");
+  const { Select } = jest.requireActual("antd");
+  return { __esModule: true, Select, default: Select };
+});
+const SELECT_IMPL = process.env.SELECT3D6_IMPL === "antd" ? "antd" : "kit";
+// the implementation under test, checked where the Select is first used
+const expectSelectImpl = (root) =>
+  expect(root.closest(SELECT_IMPL === "kit" ? ".ps-select" : ".ant-select")).not.toBeNull();
 const ANTD = process.env.DROPDOWN_IMPL === "antd";
 const wait = (ms) => act(() => new Promise((r) => setTimeout(r, ms)));
 const visibleMenu = () =>
@@ -191,10 +202,11 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
     await act(async () => fireEvent.change(num, { target: { value: "3" } }));
     await act(async () => fireEvent.blur(num));
     // Open the unit Select (its popup renders in document.body, outside the panel DOM).
-    const selector = inPanel(".ant-select-selector");
+    const selector = inPanel(".ant-select-selector, .ps-select__control");
+    expectSelectImpl(selector);
     await act(async () => fireEvent.mouseDown(selector));
     await wait(100);
-    const option = [...document.querySelectorAll(".ant-select-item-option")].find(
+    const option = [...document.querySelectorAll(".ant-select-item-option, .ps-select__option")].find(
       (el) => el.textContent === "days",
     );
     expect(option).toBeTruthy();
