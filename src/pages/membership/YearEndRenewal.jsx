@@ -10,13 +10,13 @@ import {
   Form,
   List,
   Row,
-  Select,
   Space,
   Statistic,
   Steps,
   Tag,
   Typography,
 } from "antd";
+import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { message } from "../../ui/feedback";
 import {

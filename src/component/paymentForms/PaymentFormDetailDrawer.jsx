@@ -4,12 +4,12 @@ import {
   Space,
   Upload,
   Form,
-  Select,
   DatePicker,
   Row,
   Col,
   Alert,
 } from "antd";
+import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { InputNumber } from "../../ui/input-number";
 import { Checkbox } from "../../ui/checkbox";

@@ -8,9 +8,9 @@ import {
   Tag,
   Space,
   Card,
-  Select,
   Spin,
 } from "antd";
+import { Select } from "../../ui/select";
 import { Input as AntInput } from "../../ui/input";
 import { Dropdown } from "../../ui/dropdown";
 import { Tooltip } from "../../ui/tooltip";
@@ -2506,7 +2506,7 @@ export default function BatchMemberSummary() {
                 aria-label="Filter by file ref vs membership and name on file vs full name"
                 value={batchRefNameViewFilter}
                 onChange={setBatchRefNameViewFilter}
-                style={{ minWidth: 360, maxWidth: "100%", height: 36 }}
+                style={{ width: "auto", minWidth: 360, maxWidth: "100%", height: 36 }}
                 popupMatchSelectWidth={false}
                 options={[
                   { value: "all", label: "All rows" },

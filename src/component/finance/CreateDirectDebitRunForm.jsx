@@ -7,7 +7,6 @@ import React, {
 } from "react";
 import {
   Form,
-  Select,
   DatePicker,
   Row,
   Col,
@@ -18,6 +17,7 @@ import {
   Spin,
   Alert,
 } from "antd";
+import { Select } from "../../ui/select";
 import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
 import "../../styles/CreateBatchPayment.css";
