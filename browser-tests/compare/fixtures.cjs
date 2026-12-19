@@ -86,6 +86,9 @@ const RULES = [
   ["GET", /\/auth-connections\/default-role-options$/, { success: true, data: [{ _id: "R1", name: "Regional Officer", code: "REO" }, { _id: "R2", name: "Read Only", code: "RO" }] }],
 ];
 
+// the harness's own payload sink (screens.entry.jsx postPayload)
+RULES.push(["POST", /\/harness\/credit-note-payload$/, { ok: true }]);
+
 function fixture(method, pathname) {
   for (const [m, re, body] of RULES) {
     if (m === method && re.test(pathname)) return json(typeof body === "function" ? body(pathname) : body);

@@ -94,13 +94,17 @@ function openApproval({ onOkResult, initial = dayjs("2026-12-01"), log }) {
 async function pickDay(day) {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open calendar" })));
   await flush(200);
-  const cell = [...document.querySelectorAll(".ant-picker-dropdown td.ant-picker-cell-in-view")].find(
-    (td) => td.textContent === String(day),
-  );
+  // MyDatePicker1's calendar: antd's (before 3e-1) or the kit's; a day of the shown month
+  const cell = [
+    ...document.querySelectorAll(
+      ".ant-picker-dropdown td.ant-picker-cell-in-view, .ps-date__popup td[data-day]:not([data-outside])",
+    ),
+  ].find((td) => td.textContent === String(day));
   expect(cell).toBeTruthy();
+  const target = cell.querySelector(".ant-picker-cell-inner, button");
   await act(async () => {
-    fireEvent.mouseDown(cell.firstChild);
-    fireEvent.click(cell.firstChild);
+    fireEvent.mouseDown(target);
+    fireEvent.click(target);
   });
   await flush(200);
 }

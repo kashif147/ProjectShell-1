@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DatePicker } from 'antd';
+import { DatePicker } from "../../ui/date-picker";
 import dayjs from "dayjs";
 import '../../styles/MySelect.css';
 import { FieldError, FieldLabelRow, fieldAria } from './fieldParts';

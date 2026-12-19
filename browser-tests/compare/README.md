@@ -91,3 +91,13 @@ fictional years) and `batchmem` a fictional pending payment batch at `/batch/HB1
 Known check (2026-12-18): `--before 49ff61d` (antd) against `--after 9de90a2` reads `act SAME` on
 `mydet` and `roster+rec`; against `--after 08b853c` (before the Escape fix #140) it reads
 `act DIFF` on both.
+
+Date fields (3e): every antd `.ant-picker` or kit `.ps-date` on a screen is recorded too (`dates`:
+box, text, placeholder, font, border; `dateAct`: open by mouse with the calendar caption and the
+selected cell, pick the 15th of the shown month, and for a visible field Enter / Enter / Enter /
+Escape with form submits counted). MyDatePicker1's calendar-only picker is read through its own
+field and driven through its calendar icon. The PRE step `date:<n>:<day>` opens the n-th date field
+and clicks that day. `creditnote` renders the credit note drawer (MyDatePicker1 effective date);
+its submit posts the payload to a fixture address, so `creditnote+submit` records the exact
+submitted `date` among the requests.
+

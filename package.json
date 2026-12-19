@@ -61,6 +61,7 @@
     "react": "^18.3.1",
     "react-beautiful-dnd": "^13.1.1",
     "react-big-calendar": "^1.16.3",
+    "react-day-picker": "10.0.2",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.53.0",
     "react-icon": "^1.0.0",
@@ -120,7 +121,8 @@
   },
   "jest": {
     "moduleNameMapper": {
-      "^@radix-ui/primitive/is-development$": "<rootDir>/node_modules/@radix-ui/primitive/dist/internal/is-development.true.js"
+      "^@radix-ui/primitive/is-development$": "<rootDir>/node_modules/@radix-ui/primitive/dist/internal/is-development.true.js",
+      "^date-fns/(.+?)(\\.js)?$": "<rootDir>/node_modules/date-fns/$1.cjs"
     }
   }
 }

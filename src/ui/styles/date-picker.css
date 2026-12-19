@@ -1,0 +1,331 @@
+/*
+ * Kit DatePicker (src/ui/date-picker.jsx), Refined field standard (Phase 3e): 36px control (sm 32,
+ * lg 44; compact density from the tokens), 6px radius, 1px control border, hover text-2, brand
+ * border + 3px ring on focus, danger border for an error (warning amber), disabled on surface-2 with
+ * readable text: the kit Input's values, so a date field and a text field in one row match.
+ * The calendar is a kit popup (surface, line, 8px radius, overlay shadow), portalled into the kit
+ * container (.ps-ui) above the layer it opens from.
+ *
+ * Plain classes (no .ps-ui scope) so the field works anywhere. App.css styles every input:focus
+ * and input:disabled with !important; the inner input repeats !important where those would win.
+ * Text of a disabled field is --ps-text (the kit Input's), not App.css's #212529.
+ */
+
+.ps-date {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--ps-control-h);
+  margin: 0;
+  padding: 0 11px 0 12px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ps-text);
+  vertical-align: top;
+  background-color: var(--ps-surface);
+  border: 1px solid var(--ps-line-control);
+  border-radius: var(--ps-radius-control);
+  cursor: text;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.ps-date:hover:where(:not(.ps-date--disabled):not(.ps-date--focused):not(.ps-date--open):not(.ps-date--error):not(.ps-date--warning)) {
+  border-color: var(--ps-text-2);
+}
+.ps-date.ps-date--focused,
+.ps-date.ps-date--open {
+  border-color: var(--ps-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-brand) 18%, transparent);
+}
+.ps-date.ps-date--error {
+  border-color: var(--ps-danger);
+}
+.ps-date.ps-date--error.ps-date--focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-danger) 16%, transparent);
+}
+.ps-date.ps-date--warning {
+  border-color: var(--ps-warning);
+}
+.ps-date.ps-date--warning.ps-date--focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-warning) 16%, transparent);
+}
+.ps-date.ps-date--disabled {
+  color: var(--ps-text);
+  background-color: var(--ps-surface-2);
+  border-color: var(--ps-line);
+  cursor: not-allowed;
+}
+.ps-date.ps-date--sm {
+  height: var(--ps-control-h-sm);
+}
+.ps-date.ps-date--lg {
+  height: var(--ps-control-h-lg);
+}
+.ps-date.ps-date--borderless {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* two classes: screen rules such as `.my-input-field-select input` (MyDatePicker's class) would
+   otherwise pad the inner input */
+.ps-date .ps-date__input,
+.ps-date .ps-date__input:focus,
+.ps-date .ps-date__input:disabled {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ps-text) !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ps-date .ps-date__input::placeholder {
+  color: var(--ps-text-3) !important;
+  opacity: 1;
+}
+.ps-date--disabled .ps-date__input {
+  cursor: not-allowed;
+}
+
+.ps-date__suffix,
+.ps-date__clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  color: var(--ps-text-2);
+  line-height: 1;
+}
+.ps-date__clear {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  margin-top: -7px;
+  margin-left: 0;
+  color: var(--ps-text-3);
+  background: var(--ps-surface);
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease;
+}
+.ps-date--has-clear:hover .ps-date__clear,
+.ps-date__clear.ps-date__clear--shown {
+  opacity: 1;
+}
+.ps-date__clear:hover {
+  color: var(--ps-text-2);
+}
+
+/* ---------- calendar ---------- */
+.ps-date__popup {
+  box-sizing: border-box;
+  width: 288px;
+  padding: 8px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  color: var(--ps-text);
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line);
+  border-radius: var(--ps-radius-menu);
+  box-shadow: var(--ps-shadow-overlay);
+  outline: none;
+  user-select: none;
+}
+
+.ps-date__header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--ps-line);
+}
+.ps-date__nav,
+.ps-date__caption-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0;
+  font: inherit;
+  color: var(--ps-text-2);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ps-date__nav {
+  width: 28px;
+}
+.ps-date__nav:hover,
+.ps-date__caption-btn:hover {
+  color: var(--ps-text);
+  background: var(--ps-surface-2);
+}
+.ps-date__caption {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-weight: 600;
+}
+.ps-date__caption-btn {
+  padding: 0 6px;
+  font-weight: 600;
+  color: var(--ps-text);
+}
+.ps-date__caption-text {
+  color: var(--ps-text);
+}
+
+/* day grid (React DayPicker) */
+.ps-cal__months,
+.ps-cal__month {
+  width: 100%;
+}
+.ps-cal__grid {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+.ps-cal__weekday {
+  height: 28px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ps-text-3);
+  text-align: center;
+}
+.ps-cal__day {
+  padding: 1px;
+  text-align: center;
+}
+/* App.css stripes every table row with !important (`table tbody tr:nth-child(even|odd) td`); not
+   the calendar's */
+.ps-date__popup .ps-cal__day {
+  background: transparent !important;
+}
+.ps-cal__day-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ps-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ps-cal__day-button:hover {
+  background: var(--ps-surface-2);
+}
+.ps-cal__day--outside .ps-cal__day-button {
+  color: var(--ps-text-3);
+}
+.ps-cal__day--today .ps-cal__day-button {
+  border-color: var(--ps-brand);
+}
+.ps-cal__day--selected .ps-cal__day-button,
+.ps-cal__day--selected .ps-cal__day-button:hover {
+  font-weight: 600;
+  color: var(--ps-brand-fg);
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+}
+.ps-cal__day--disabled .ps-cal__day-button,
+.ps-cal__day--disabled .ps-cal__day-button:hover {
+  color: var(--ps-text-3);
+  background: var(--ps-surface-2);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+/* month / year grids */
+.ps-date__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px 8px;
+  padding: 8px 4px;
+}
+.ps-date__cell {
+  height: 36px;
+  padding: 0;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ps-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ps-date__cell:hover {
+  background: var(--ps-surface-2);
+}
+.ps-date__cell--outside {
+  color: var(--ps-text-3);
+}
+.ps-date__cell--today {
+  border-color: var(--ps-brand);
+}
+.ps-date__cell--selected,
+.ps-date__cell--selected:hover {
+  font-weight: 600;
+  color: var(--ps-brand-fg);
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+}
+.ps-date__cell--disabled,
+.ps-date__cell--disabled:hover {
+  color: var(--ps-text-3);
+  background: var(--ps-surface-2);
+  cursor: not-allowed;
+}
+
+.ps-date__footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+  margin-top: 4px;
+  border-top: 1px solid var(--ps-line);
+}
+.ps-date__today {
+  height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ps-brand);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ps-date__today:hover {
+  background: var(--ps-brand-softer);
+}
+.ps-date__today[aria-disabled="true"] {
+  color: var(--ps-text-3);
+  background: none;
+  cursor: not-allowed;
+}

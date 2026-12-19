@@ -295,6 +295,19 @@
   color: var(--ps-text-2);
 }
 
+/* ---------- kit DatePicker inside the box (MyDatePicker, 3e-1): the box is the field ---------- */
+:is(.ps-field, .my-input-wrapper) .my-input-container .ps-date {
+  width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  background: transparent;
+  /* the native-select chevron from .my-input-field-select doesn't belong on a date field */
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 /* ---------- antd InputNumber placed in a my-input box by hand (refund, write-off amounts) ----------
    size="large" makes it 40px with its own border; the box is the field, so it fills it. */
 :is(.ps-field, .my-input-wrapper) .my-input-container .ant-input-number {

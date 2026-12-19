@@ -73,9 +73,13 @@ import PaymentFormDetailDrawer from "APP/component/paymentForms/PaymentFormDetai
 import CreateDirectDebitRunForm from "APP/component/finance/CreateDirectDebitRunForm";
 import YearEndRenewal from "APP/pages/membership/YearEndRenewal";
 import BatchMemberSummary from "APP/pages/finance/BatchMemberSummary";
+import CreditNoteDrawer from "APP/component/finanace/CreditNoteDrawer";
 
 const s = new URLSearchParams(window.location.search).get("s") || "mydet";
 const noop = () => {};
+// the credit note drawer's submit: posted to a fixture address so the harness records the payload
+const postPayload = (payload) =>
+  fetch("https://account.harness.test/api/harness/credit-note-payload", { method: "POST", body: JSON.stringify(payload) }).then(() => false, () => false);
 // Every permission check passes, so each screen shows all of its fields.
 const AUTH = new Proxy(
   { permissionDefinitions: [], permissions: [], roles: [], isInitialized: true, loading: false, user: { roles: [] } },
@@ -166,6 +170,8 @@ function App() {
     case "paysd": return <PaymentFormDetailDrawer open formId="HPF-SD" onClose={noop} onUpdated={noop} />;
     case "paydd": return <PaymentFormDetailDrawer open formId="HPF-DD" onClose={noop} onUpdated={noop} />;
     case "ddrun": return <CreateDirectDebitRunForm />;
+    // 3e: MyDatePicker1 in a finance drawer; the submitted payload is recorded as a request
+    case "creditnote": return <CreditNoteDrawer open onClose={noop} memberId="M-1001" invoiceDocNo="INV-2001" prefillAmountEuro={12.5} onSubmitCreate={postPayload} />;
     case "yearend": return <YearEndRenewal />;
     case "batchmem": return <Routes><Route path="/batch/:batchId" element={<BatchMemberSummary />} /></Routes>;
     default: return <div data-harness-unknown-screen={s}>unknown screen</div>;
