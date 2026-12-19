@@ -17,7 +17,8 @@ Per screen it prints `SAME` or `DIFF` for:
 
 - **pre**: the clicks that open the drawer under test (`PRE` in `compare.cjs`, e.g. `roster+rec`
   opens New Event, then Recursion; a step is a button name, `text:<exact text>`, `css:<selector>`
-  for the last match, `#tab2` or `sel:<option>`);
+  for the last match, `#tab2`, `sel:<option>`, `pick:<n>:<option>` (pick it in the n-th select,
+  0-based, then Escape) or `width:<px>` (the screen's container width));
 - **selects**: each select's box, text, border and arrow geometry (for antd, also the root's own
   rect and border when app CSS gives it one, e.g. a wrapper border around the box);
 - **act**: open by mouse (the first 10 options, or with a value the selected option and whether
@@ -74,6 +75,11 @@ selects two fictional grid rows through `CasesEditContext` and opens ... › Edi
 Each state also counts the open grid filter panels (`panels`), so a pick that closes the panel
 around the select shows as a difference. `campaign` needs the communication-service base URL,
 which the harness bundle sets to a fictional host (answered by `fixtures.cjs`).
+`history` renders the member audit history (`HistoryByID`) with 4 attributes and 3 users picked in
+its `maxTagCount="responsive"` selects; `history+narrow` then narrows the screen to 760px. For a
+multiple select, "selects" also records the tags shown (hidden overflow tags left out), how many
+lines they take, each tag's width and the width they share. With `--shots`, `<side>-<screen>-pre.png`
+is the screen as the selects are read, `<side>-<screen>.png` after the act steps.
 
 Known check (2026-12-18): `--before 49ff61d` (antd) against `--after 9de90a2` reads `act SAME` on
 `mydet` and `roster+rec`; against `--after 08b853c` (before the Escape fix #140) it reads

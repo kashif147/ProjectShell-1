@@ -55,8 +55,9 @@ if (!BEFORE) {
 }
 
 // Steps clicked before the selects are read: a button name, "text:<exact text>", "#tab2" (second
-// tab), "css:<selector>" (the last match), or "sel:<option>" (pick that option in the screen's first
-// select).
+// tab), "css:<selector>" (the last match), "sel:<option>" (pick that option in the screen's first
+// select), "pick:<n>:<option>" (pick it in the n-th select, 0-based, then Escape) or "width:<px>" (the
+// screen's container width).
 const PRE = {
   claim: ["Create", "text:Critical Illness Scheme"],
   "claim+partner": ["Create", "text:Life Assurance (Partner)"],
@@ -78,6 +79,10 @@ const PRE = {
   "corrnew+bare": [],
   "corsdet+bare": [],
   "roster+bare": [],
+  // the member audit history filters: 4 attributes and 3 users picked (multi-selects with
+  // maxTagCount="responsive"), at 1280px and at 760px
+  history: ["pick:1:Forename(s)", "pick:1:Surname", "pick:1:Date of Birth", "pick:1:Mobile Number", "pick:2:Ann Example", "pick:2:Bob Sample", "pick:2:Cara Test"],
+  "history+narrow": ["pick:1:Forename(s)", "pick:1:Surname", "pick:1:Date of Birth", "pick:1:Mobile Number", "pick:2:Ann Example", "pick:2:Bob Sample", "pick:2:Cara Test", "width:760"],
   // the issues grid header: ... menu, Edit Issues (the bulk-edit drawer; Save never clicked)
   hdrcases: ["css:.gray-btn.ant-btn-icon-only", "text:Edit Issues"],
   // the issues grid toolbar: the Priority filter panel (its operator select)
@@ -87,7 +92,7 @@ const PRE = {
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
-  "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
+  "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -132,7 +137,7 @@ function bundle(appDir, out) {
             { test: /\.(woff2?|svg|png|jpe?g|gif|ttf|eot)$/, type: "asset/inline" },
           ],
         },
-        plugins: [new webpack.DefinePlugin({ "process.env.NODE_ENV": JSON.stringify("development"), "process.env": JSON.stringify({ NODE_ENV: "development", REACT_APP_COMMUNICATION_SERVICE_URL: "https://comm.harness.test/api" }) })],
+        plugins: [new webpack.DefinePlugin({ "process.env.NODE_ENV": JSON.stringify("development"), "process.env": JSON.stringify({ NODE_ENV: "development", REACT_APP_COMMUNICATION_SERVICE_URL: "https://comm.harness.test/api", REACT_APP_AUDIT_SERVICE_URL: "https://audit.harness.test/api", REACT_APP_USER_SERVICE_URL: "https://user.harness.test/api" }) })],
       },
       (err, stats) => {
         if (err) return reject(err);
@@ -229,6 +234,25 @@ async function runScreen(browser, side, screen, runDir) {
         await p.locator(SEL.roots).first().click();
         await p.waitForTimeout(500);
         await p.locator(SEL.option).filter({ hasText: step.slice(4) }).first().click();
+      } else if (step.startsWith("pick:")) {
+        // pick:<n>:<option>: open the n-th select (page order, 0-based), pick the option by its
+        // exact text, close the list with Escape
+        const [, n, ...rest] = step.split(":");
+        await p.evaluate(([sel, n]) => {
+          const tops = [...document.querySelectorAll(sel)].filter((el) => !el.closest(".ant-select-dropdown, .ps-select__popup") && !el.parentElement.closest(".ant-select, .ps-select"));
+          document.querySelectorAll("[data-pre]").forEach((el) => el.removeAttribute("data-pre"));
+          tops[Number(n)].setAttribute("data-pre", "1");
+        }, [SEL.roots, n]);
+        // near the right end, left of the arrow: the middle may be a tag, which does not open the list
+        const box = await p.locator('[data-pre="1"]').boundingBox();
+        await p.locator('[data-pre="1"]').click({ position: { x: Math.max(4, box.width - 44), y: box.height / 2 } });
+        await p.waitForTimeout(500);
+        await p.locator(SEL.option).filter({ hasText: new RegExp(`^${rest.join(":").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).first().click();
+        await p.waitForTimeout(300);
+        await p.keyboard.press("Escape");
+      } else if (step.startsWith("width:")) {
+        // width:<px>: narrow the screen's container (the selects re-lay out; nothing is picked)
+        await p.evaluate((w) => { document.getElementById("hw").style.width = `${w}px`; }, Number(step.slice(6)));
       } else {
         const el = step === "#tab2" ? p.locator('[role="tab"]').nth(1)
           : step.startsWith("css:") ? p.locator(step.slice(4)).last()
@@ -246,6 +270,9 @@ async function runScreen(browser, side, screen, runDir) {
       out.pre.push([step, e.message.split("\n")[0].slice(0, 80)]);
     }
   }
+
+  // with --shots, the screen as the selects are read (the act steps below change it)
+  if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-pre.png`), fullPage: true });
 
   // mark the selects (outside popups) in page order
   const n = await p.evaluate((sel) => {
@@ -279,7 +306,8 @@ async function runScreen(browser, side, screen, runDir) {
       label: ((lab && lab.textContent) || r.getAttribute("aria-label") || "").trim().slice(0, 30),
       text: text ? text.textContent : "",
       disabled: /disabled/.test(r.className),
-      searchable: !!input && !input.readOnly && !input.disabled,
+      // antd's multiple-select input is read-only until focused, so for antd go by its show-search class
+      searchable: !!input && !input.disabled && (kit ? !input.readOnly : r.classList.contains("ant-select-show-search")),
       inForm: !!r.closest("form"),
       box: [R(rb.left), R(rb.top), R(rb.width), R(rb.height)],
       // antd draws the box on an inner element: its root's own rect and border when app CSS gives
@@ -292,12 +320,19 @@ async function runScreen(browser, side, screen, runDir) {
       border: [bs.borderTopWidth, bs.borderTopStyle, bs.borderTopColor, bs.borderTopLeftRadius, bs.backgroundColor],
       txt: text ? [R(rt.left - rb.left), R(rt.top + rt.height / 2 - rb.top - rb.height / 2), ts.fontSize, ts.fontWeight, ts.fontFamily.split(",")[0].replace(/"/g, ""), ts.color] : null,
       arrow: arrow ? [R(arrow.getBoundingClientRect().right - rb.right), R(arrow.getBoundingClientRect().width), getComputedStyle(arrow).color] : null,
+      // a multiple select's tags as shown (hidden overflow tags left out) and how many lines they take
+      tags: /multiple/.test(r.className) ? (() => {
+        const t = [...r.querySelectorAll(kit ? ".ps-select__tag" : ".ant-select-selection-item")].filter((e) => !e.closest('[aria-hidden="true"]') && e.getClientRects().length && getComputedStyle(e).opacity !== "0");
+        // with each tag's width and the width the tags share (antd: its overflow row; kit: the control)
+        const row = r.querySelector(kit ? ".ps-select__control" : ".ant-select-selection-overflow");
+        return [t.map((e) => e.textContent.trim()), new Set(t.map((e) => R(e.getBoundingClientRect().top))).size, t.map((e) => R(e.getBoundingClientRect().width)), row ? R(row.clientWidth) : null];
+      })() : undefined,
     };
   }, i);
   const state = (i) => p.evaluate(([i, sel]) => {
     const r = document.querySelector(`[data-cmp="${i}"]`);
     const kit = r && r.classList.contains("ps-select");
-    const shown = r ? [...r.querySelectorAll(kit ? ".ps-select__value, .ps-select__tag-text" : ".ant-select-selection-item-content, .ant-select-single .ant-select-selection-item")]
+    const shown = r ? [...r.querySelectorAll(kit ? ".ps-select__value, .ps-select__tag-text" : ".ant-select-selection-item-content, .ant-select-single .ant-select-selection-item")].filter((e) => !e.closest('[aria-hidden="true"]'))
       .filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== "hidden" && getComputedStyle(e).opacity !== "0").map((e) => e.textContent) : null;
     const overlays = [...document.querySelectorAll('[role="dialog"], .ant-drawer-open, .ant-modal-wrap')].filter((d) => d.getClientRects().length && getComputedStyle(d).display !== "none").length;
     // open grid filter panels (a pick in the select's list must not close the panel around it)
