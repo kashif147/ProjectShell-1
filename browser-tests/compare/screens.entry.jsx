@@ -63,6 +63,7 @@ import RoleManagement from "APP/pages/role-management/components/RoleManagement"
 import UserManagement from "APP/pages/user-management/components/UserManagement";
 import ProvisioningSettings from "APP/component/tenant/auth/ProvisioningSettings";
 import CampaignDrawer from "APP/component/campaign/CampaignDrawer";
+import HistoryByID from "APP/pages/HistoryByID";
 import HeaderDetails from "APP/component/common/HeaderDetails";
 import { CasesEditProvider, useCasesEdit } from "APP/context/CasesEditContext";
 import { ReminderBatchesFilterProvider } from "APP/context/ReminderBatchesFilterContext";
@@ -91,6 +92,10 @@ const EDIT = s === "appedit";
 const PERMISSION = { name: "Delete roles", code: "ROLE_DELETE", description: "Remove a role", resource: "roles", action: "delete", category: "AUDIT", level: 40, isActive: true };
 const CONNECTION = { _id: "C1", connectionType: "entra", autoProvisionUsers: true, defaultRoleId: "R2" };
 const PROV_TEXT = { automatic: "Users are created at first sign-in.", preauthorised: "Users must be added first." };
+
+// stable arrays, as the real call site passes memoised ones (HistoryByID reloads when they change)
+const HISTORY_SUBS = ["HS1"];
+const HISTORY_APPS = ["HA1"];
 
 function Expose() {
   const { disableFtn } = useTableColumns();
@@ -139,6 +144,7 @@ function App() {
     case "trem": return <TrigerReminderDrawer isOpen onClose={noop} />;
     case "corsdet": return <CorspndncDetail />;
     case "roster": return <RosterDetails />;
+    case "history": return <HistoryByID profileId="HP1" membershipNumber="M1" subscriptionIds={HISTORY_SUBS} applicationIds={HISTORY_APPS} />;
     case "campaign": return <CampaignDrawer open onClose={noop} selectedProfileIds={["P1"]} />;
     // the page header on the issues grid (its toolbar filters, and the ... menu's Edit Issues drawer)
     case "hdrcases":

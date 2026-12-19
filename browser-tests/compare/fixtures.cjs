@@ -33,7 +33,21 @@ const ISSUE_LOOKUPS = {
   complaintTypes: [], criteriaLetterStatuses: [], legislations: [], allIssueStatuses: [],
 };
 
+// Member audit history (audit-service): invented changes in the last hours, by invented users.
+const auditAgo = (min) => new Date(Date.now() - min * 60000).toISOString();
+const AUDIT_ITEMS = [
+  ["forename", "Ann", "Anne", "Ann Example"],
+  ["surname", "Smyth", "Smith", "Bob Sample"],
+  ["dateOfBirth", "1990-01-01", "1990-01-02", "Cara Test"],
+  ["mobileNumber", "0870000000", "0871111111", "Ann Example"],
+  ["gender", "Female", "Other", "Dan Demo"],
+  ["eircode", "D01 X000", "D02 Y000", "Bob Sample"],
+  ["countryPrimaryQualification", "Ireland", "France", "Cara Test"],
+  ["telephoneNumber", "010000000", "011111111", "Dan Demo"],
+].map(([field, oldValue, newValue, actorDisplayName], i) => ({ auditLogId: `AL${i}`, field, oldValue, newValue, actorDisplayName, occurredAt: auditAgo(5 + i * 7), resourceType: "profile", action: "update" }));
+
 const RULES = [
+  ["GET", /\/audit-logs\/member\/HP1$/, { items: AUDIT_ITEMS, total: AUDIT_ITEMS.length }],
   // communication-service email templates (the campaign drawer's template select)
   ["GET", /\/templates$/, { data: { templates: [{ _id: "T1", name: "Welcome" }, { _id: "T2", name: "Renewal reminder" }, { _id: "T3", name: "Winter news" }] } }],
   // [method, path pattern, body]
