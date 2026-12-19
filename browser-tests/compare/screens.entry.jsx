@@ -11,7 +11,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
 import "antd/dist/reset.css";
 import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
@@ -68,6 +68,11 @@ import HeaderDetails from "APP/component/common/HeaderDetails";
 import { CasesEditProvider, useCasesEdit } from "APP/context/CasesEditContext";
 import { ReminderBatchesFilterProvider } from "APP/context/ReminderBatchesFilterContext";
 import { CancellationBatchesFilterProvider } from "APP/context/CancellationBatchesFilterContext";
+// finance selectors (3d-7)
+import PaymentFormDetailDrawer from "APP/component/paymentForms/PaymentFormDetailDrawer";
+import CreateDirectDebitRunForm from "APP/component/finance/CreateDirectDebitRunForm";
+import YearEndRenewal from "APP/pages/membership/YearEndRenewal";
+import BatchMemberSummary from "APP/pages/finance/BatchMemberSummary";
 
 const s = new URLSearchParams(window.location.search).get("s") || "mydet";
 const noop = () => {};
@@ -155,6 +160,14 @@ function App() {
     case "rolemgmt": return <RoleManagement onClose={noop} />;
     case "usermgmt": return <UserManagement onClose={noop} />;
     case "prov": return <div style={{ width: 640, background: "#fff", padding: 16 }}><ProvisioningSettings tenantId="T1" connection={CONNECTION} canEdit disabled={false} descriptions={PROV_TEXT} onSave={() => Promise.resolve(false)} /></div>;
+    // payment forms (fixtures HPF-SO / HPF-SD / HPF-DD): Save draft only in the "+save" steps,
+    // and its request is never answered
+    case "payso": return <PaymentFormDetailDrawer open formId="HPF-SO" onClose={noop} onUpdated={noop} />;
+    case "paysd": return <PaymentFormDetailDrawer open formId="HPF-SD" onClose={noop} onUpdated={noop} />;
+    case "paydd": return <PaymentFormDetailDrawer open formId="HPF-DD" onClose={noop} onUpdated={noop} />;
+    case "ddrun": return <CreateDirectDebitRunForm />;
+    case "yearend": return <YearEndRenewal />;
+    case "batchmem": return <Routes><Route path="/batch/:batchId" element={<BatchMemberSummary />} /></Routes>;
     default: return <div data-harness-unknown-screen={s}>unknown screen</div>;
   }
 }
@@ -165,7 +178,7 @@ window.__store = store;
 if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
-    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s.startsWith("hdr") ? "/CasesSummary" : "/"]}>
+    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : "/"]}>
       <AuthorizationContext.Provider value={AUTH}>
         <NotificationProvider>
           <UnsavedFormProvider>

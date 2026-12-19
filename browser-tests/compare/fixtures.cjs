@@ -13,7 +13,19 @@ const json = (body, status = 200) => ({ status, contentType: "application/json",
 const LOOKUP_TYPES = { "001": ["Mr", "Mrs", "Ms", "Dr"], "002": ["Female", "Male", "Other"], "016": ["Day duty", "Night duty", "Rota"] };
 const LOOKUPS = Object.entries(LOOKUP_TYPES).flatMap(([code, names]) =>
   names.map((name, i) => ({ _id: `LK${code}${i}`, lookupname: name, code: `${code}-${i}`, isActive: true, lookuptypeId: { _id: `LT${code}`, code, lookuptype: `Type ${code}` } })),
+).concat(
+  // work locations (the salary deduction form's "Employed at"): invented names
+  ["Riverside Clinic", "Hilltop Hospital", "Harbour Care Centre"].map((name, i) => ({ _id: `LKWL${i}`, lookupname: name, code: `WL-${i}`, isActive: true, lookuptypeId: { _id: "LTWL", code: "WL", lookuptype: "Work Location" } })),
 );
+
+// Payment forms (profile-service), one per type, each holding a value not in its select's list
+// (bank, work location, country). IE29AIBK93115212345678 is the published example IBAN.
+const PF = (id, formType, section) => ({ _id: id, status: "draft", formType, membershipNumber: "HB-000001", ...section });
+const PAYMENT_FORMS = {
+  "HPF-SO": PF("HPF-SO", "STANDING_ORDER", { standingOrder: { debtorBankName: "Example Savings Bank", debtorIbanPlain: "IE29AIBK93115212345678", startDate: "2027-01-04T00:00:00.000Z", paymentFrequency: "Quarterly", installmentAmountEur: 74.75, annualMembershipFeeEur: 299, authorisationMode: "digital" } }),
+  "HPF-SD": PF("HPF-SD", "SALARY_DEDUCTION", { salaryDeduction: { memberFullName: "ANN EXAMPLE", employedAt: "Example General Hospital", payrollStaffNo: "P0001", commencingDate: "2027-01-04T00:00:00.000Z", authorisationMode: "digital" } }),
+  "HPF-DD": PF("HPF-DD", "DD_MANDATE", { directDebitMandate: { debtorName: "Ann Example", debtorAddress: "1 Example Street", debtorCity: "Exampletown", debtorPostcode: "X00 X000", debtorCountry: "Northern Example", debtorIbanPlain: "IE29AIBK93115212345678", signedDate: "2026-12-01T00:00:00.000Z", authorisationMode: "digital", paymentTypeRecurrent: true } }),
+};
 
 // Cases (issue-service, profile-service groups, user-service team users): invented values.
 const code = (pairs) => pairs.map(([c, d], i) => ({ id: `${c}-ID${i}`, code: c, displayName: d }));
@@ -47,6 +59,13 @@ const AUDIT_ITEMS = [
 ].map(([field, oldValue, newValue, actorDisplayName], i) => ({ auditLogId: `AL${i}`, field, oldValue, newValue, actorDisplayName, occurredAt: auditAgo(5 + i * 7), resourceType: "profile", action: "update" }));
 
 const RULES = [
+  ["GET", /\/payment-forms\/HPF-(SO|SD|DD)$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").pop()] } })],
+  ["GET", /\/countries$/, { data: [{ _id: "CIE", name: "Ireland" }, { _id: "CFR", name: "France" }, { _id: "CDE", name: "Germany" }] }],
+  // year-end renewal (subscription-service): three invented years, no batch yet
+  ["GET", /\/renewalBatches\/year-options$/, { data: { defaultFiscalYear: 2026, years: [{ fiscalYear: 2027, status: "NOT_STARTED", canCreatePreview: true }, { fiscalYear: 2026, status: "NOT_STARTED", canCreatePreview: true }, { fiscalYear: 2025, status: "COMPLETED", canCreatePreview: false }] } }],
+  ["GET", /\/renewalBatches\/by-year\/\d+$/, { data: null }],
+  // a pending payment batch (account-service), no rows
+  ["GET", /\/batch-details\/HB1$/, { data: { _id: "HB1", batchStatus: "Pending", referenceNumber: "HB-0001", description: "Example batch", batchPayments: [], batchExceptions: [] } }],
   ["GET", /\/audit-logs\/member\/HP1$/, { items: AUDIT_ITEMS, total: AUDIT_ITEMS.length }],
   // communication-service email templates (the campaign drawer's template select)
   ["GET", /\/templates$/, { data: { templates: [{ _id: "T1", name: "Welcome" }, { _id: "T2", name: "Renewal reminder" }, { _id: "T3", name: "Winter news" }] } }],

@@ -80,6 +80,13 @@ its `maxTagCount="responsive"` selects; `history+narrow` then narrows the screen
 multiple select, "selects" also records the tags shown (hidden overflow tags left out), how many
 lines they take, each tag's width and the width they share. With `--shots`, `<side>-<screen>-pre.png`
 is the screen as the selects are read, `<side>-<screen>.png` after the act steps.
+The finance screens (3d-7): `payso` / `paysd` / `paydd` open the payment form drawer on a fictional
+standing order, salary deduction and direct debit form, each holding a bank, work location or
+country that is not in its select's list; `+save` clicks Save draft and `payso+picks` picks a bank
+and a frequency first, so `reqs` compares the PATCH body each side sends (never answered).
+`ddrun` is the direct debit run form, `yearend` the year-end renewal page (subscription-service,
+fictional years) and `batchmem` a fictional pending payment batch at `/batch/HB1`
+(account-service). The harness bundle sets fictional subscription- and account-service hosts.
 
 Known check (2026-12-18): `--before 49ff61d` (antd) against `--after 9de90a2` reads `act SAME` on
 `mydet` and `roster+rec`; against `--after 08b853c` (before the Escape fix #140) it reads
