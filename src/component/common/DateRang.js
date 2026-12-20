@@ -4,10 +4,10 @@ import {
   Col,
   Button,
   DatePicker,
-  TimePicker,
   Space,
   Badge,
 } from "antd";
+import { TimePicker } from "../../ui/time-picker";
 import { Select } from "../../ui/select";
 import { InputNumber } from "../../ui/input-number";
 import { Radio } from "../../ui/radio";

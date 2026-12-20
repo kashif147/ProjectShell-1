@@ -9,9 +9,9 @@ import {
 import {
   Table,
   DatePicker,
-  TimePicker,
   Switch,
 } from "antd";
+import { TimePicker } from "../../ui/time-picker";
 import { Select } from "../../ui/select";
 import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
