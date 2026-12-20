@@ -100,6 +100,9 @@ const PRE = {
   "hdrfilter+time": ["text:Date Received"],
   "ced+sched": ["date:0:20"],
   hdrroster: ["Create"],
+  // 3e-4a: the batch year filters, and Create's batch form (its batch date)
+  "hdrremind+create": ["Create"],
+  "hdrcancb+create": ["Create"],
   // payment forms: Save draft with the stored values (a bank, work location and country not in the
   // lists), and after picks (bank, frequency); the PATCH body is recorded, never answered
   "payso+save": ["Save draft"],
@@ -111,7 +114,8 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office"
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
-  "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time"];
+  "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
+  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------

@@ -478,6 +478,28 @@ async function runKitDate(page, clickAt) {
     });
   }
 
+  if (HAS_KIT_TIME) {
+    await kit("kit date picker in a kit dropdown (grid date filter, 3e-4a)", async () => {
+      await clickAt(page.getByText("Created At"));
+      const menu = page.locator(".filter-dropdown-menu");
+      await clickAt(menu.getByPlaceholder("Start date"));
+      const z = await page.evaluate(() => {
+        const zOf = (el) => { let z = 0; for (let e = el; e && e !== document.body; e = e.parentElement) { const v = parseInt(getComputedStyle(e).zIndex, 10); if (!Number.isNaN(v)) z = Math.max(z, v); } return z; };
+        return { cal: zOf(document.querySelector(".ps-date__popup")), menu: zOf(document.querySelector(".filter-dropdown-menu")) };
+      });
+      check("date filter: the calendar opens above the filter panel", { calendar: await calendarOpen(), above: z.cal > z.menu }, { calendar: 1, above: true });
+      await clickAt(day("15"));
+      const start = await menu.getByPlaceholder("Start date").inputValue();
+      check("date filter: a picked day keeps the filter panel open", { calendar: await calendarOpen(), menu: await menu.count(), day: /-15$/.test(start) }, { calendar: 0, menu: 1, day: true });
+      await clickAt(menu.getByPlaceholder("End date"));
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+      check("date filter: Escape closes only the calendar", { calendar: await calendarOpen(), menu: await menu.count(), end: await menu.getByPlaceholder("End date").inputValue(), drawers: await drawers() }, { calendar: 0, menu: 1, end: "", drawers: 1 });
+      await clickAt(menu.getByRole("button", { name: "Apply" }));
+      check("date filter: Apply sends the start of the picked day", { value: (await vals()).filter }, { value: [`${start} 00:00:00`] });
+    });
+  }
+
   await kit("kit date picker in a kit modal", async () => {
     await clickAt(page.locator("[data-ps-drawer] .ps-drawer__close"));
     await page.waitForTimeout(400);

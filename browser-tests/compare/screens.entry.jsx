@@ -180,6 +180,10 @@ function App() {
     case "hdrcases":
     // the roster summary header: Create opens "Add New Events" (its time range, 3e-3)
     case "hdrroster":
+    // reminder and cancellation batches: the header's batch year filter; Create opens the batch
+    // form (its batch date, 3e-4a)
+    case "hdrremind":
+    case "hdrcancb":
     // the membership dashboard / workplace breakdown report header chips (3d-8)
     case "dashstat":
     case "dashwp":
@@ -217,7 +221,7 @@ window.__store = store;
 if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
-    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s === "hdrroster" ? "/RosterSummary" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
+    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s === "hdrroster" ? "/RosterSummary" : s === "hdrremind" ? "/RemindersSummary" : s === "hdrcancb" ? "/Cancallation" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
       <AuthorizationContext.Provider value={AUTH}>
         <NotificationProvider>
           <UnsavedFormProvider>
