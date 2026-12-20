@@ -104,12 +104,12 @@ const MyDatePicker1 = ({
   const handleCalendarClick = () => {
     if (disabled) return;
     if (!showCalendar) {
+      // The icon does not take focus (mouse down is prevented): move it into this field, so the
+      // calendar's Escape and outside-focus handling apply even when another field had focus.
+      // Otherwise Escape reached the drawer from that field, closing it and leaving the calendar
+      // open on the page (3e-1a DEV check).
+      if (inputRef.current && document.activeElement !== inputRef.current) inputRef.current.focus();
       setShowCalendar(true);
-      // Force the calendar to open immediately
-      setTimeout(() => {
-        datePickerRef.current?.picker?.focus();
-        datePickerRef.current?.picker?.setOpen(true);
-      }, 0);
     }
   };
 

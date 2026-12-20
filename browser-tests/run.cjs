@@ -349,6 +349,23 @@ async function runKitDate(page, clickAt) {
     check("MyDatePicker1 Escape (drawer): the next Escape closes the drawer", (await closes()).drawer, 1);
   });
 
+  // 3e-1a DEV check: the icon opened the calendar while another field kept focus, so Escape closed
+  // the drawer and left the calendar open on the page. The icon now moves focus into the field.
+  await kit("MyDatePicker1 Escape after the icon, from another field", async () => {
+    await clickAt(page.getByTestId("drawer-note"));
+    await page.keyboard.type("keep me");
+    await clickAt(page.getByRole("button", { name: "Open calendar" }).first());
+    check("MyDatePicker1 icon from another field: calendar open, focus moved into the date field", { calendar: await calendarOpen(), focus: await page.evaluate(() => document.activeElement.name) }, { calendar: 1, focus: "wrapperDate" });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("MyDatePicker1 icon from another field: first Escape closes only the calendar, values kept", {
+      calendar: await calendarOpen(), drawers: await drawers(), closes: (await closes()).drawer, note: await page.getByTestId("drawer-note").inputValue(),
+    }, { calendar: 0, drawers: 1, closes: 0, note: "keep me" });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("MyDatePicker1 icon from another field: next Escape closes the drawer, no calendar left on the page", { closes: (await closes()).drawer, calendar: await calendarOpen() }, { closes: 1, calendar: 0 });
+  });
+
   await kit("MyDatePicker1 Escape, calendar closed", async () => {
     await clickAt(page.locator("input.my-date-input").first());
     await page.keyboard.press("Escape");

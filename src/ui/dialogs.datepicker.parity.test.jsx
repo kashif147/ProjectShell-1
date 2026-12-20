@@ -91,7 +91,16 @@ function openApproval({ onOkResult, initial = dayjs("2026-12-01"), log }) {
   return modalRef;
 }
 
+// Focus enters the dialog once before the calendar icon is used, as a user's first click does. The
+// icon moves focus into the date field (3e-1b); antd's confirm (reference only, not used in the app)
+// sends the first focus that enters it to its OK button, which would close a calendar opened at once.
+async function enterDialog() {
+  await act(async () => screen.getByPlaceholderText("Select decision date").focus());
+  await flush(150);
+}
+
 async function pickDay(day) {
+  await enterDialog();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open calendar" })));
   await flush(200);
   // MyDatePicker1's calendar: antd's (before 3e-1) or the kit's; a day of the shown month
@@ -162,6 +171,7 @@ describe(`bulk-approval confirm with a date picker on ${ANTD ? "antd" : "the kit
       openApproval({ log, onOkResult: () => Promise.resolve(true) });
     });
     await flush();
+    await enterDialog();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open calendar" })));
     await flush(200);
     const input = screen.getByPlaceholderText("Select decision date");
