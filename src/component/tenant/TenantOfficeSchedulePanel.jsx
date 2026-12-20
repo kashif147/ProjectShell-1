@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { Button, Space, Row, Col, TimePicker, Table } from "antd";
+import { Button, Space, Row, Col, Table } from "antd";
+import { TimePicker } from "../../ui/time-picker";
 import { Switch } from "../../ui/switch";
 import { PlusOutlined, DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
