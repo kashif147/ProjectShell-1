@@ -40,6 +40,7 @@ import CreateEventDrawer from "APP/component/event/CreateEventDrawer";
 import CreateAttendeeDrawer from "APP/component/event/CreateAttendeeDrawer";
 import TenantForm from "APP/component/tenant/TenantForm";
 import TenantOfficeForm from "APP/component/tenant/TenantOfficeForm";
+import TenantOfficeScheduleDrawer from "APP/component/tenant/TenantOfficeScheduleDrawer";
 import TransferRequests from "APP/component/TransferRequests";
 import CreateCasesDrawer from "APP/component/cases/CreateCasesDrawer";
 import RoleForm from "APP/component/role/RoleForm";
@@ -109,6 +110,17 @@ const PERMISSION = { name: "Delete roles", code: "ROLE_DELETE", description: "Re
 const CONNECTION = { _id: "C1", connectionType: "entra", autoProvisionUsers: true, defaultRoleId: "R2" };
 const PROV_TEXT = { automatic: "Users are created at first sign-in.", preauthorised: "Users must be added first." };
 
+// a fictional office: two open days, Sunday closed
+const OFFICE = {
+  _id: "O1",
+  name: "Harness office",
+  openingHours: [
+    { day: "MONDAY", openTime: "09:00", closeTime: "17:00", isClosed: false },
+    { day: "TUESDAY", openTime: "08:30", closeTime: "16:45", isClosed: false },
+    { day: "SUNDAY", openTime: "", closeTime: "", isClosed: true },
+  ],
+  nonWorkingDays: [],
+};
 // stable arrays, as the real call site passes memoised ones (HistoryByID reloads when they change)
 const HISTORY_SUBS = ["HS1"];
 const HISTORY_APPS = ["HA1"];
@@ -146,6 +158,8 @@ function App() {
     case "att": return <CreateAttendeeDrawer open onClose={noop} eventId="E1" registration={REG} onApproved={noop} />;
     case "tenant": return <TenantForm onClose={noop} />;
     case "office": return <TenantOfficeForm onCancel={noop} onSave={noop} />;
+    // 3e-3: the office opening hours (time pickers; Save schedule is never clicked)
+    case "officehours": return <TenantOfficeScheduleDrawer open onClose={noop} tenantId="T1" office={OFFICE} onSaved={noop} />;
     case "transfer": return <TransferRequests open onClose={noop} />;
     case "cases": return <CreateCasesDrawer open onClose={noop} />;
     case "casedet": return <CasesDetails />;
@@ -164,6 +178,8 @@ function App() {
     case "campaign": return <CampaignDrawer open onClose={noop} selectedProfileIds={["P1"]} />;
     // the page header on the issues grid (its toolbar filters, and the ... menu's Edit Issues drawer)
     case "hdrcases":
+    // the roster summary header: Create opens "Add New Events" (its time range, 3e-3)
+    case "hdrroster":
     // the membership dashboard / workplace breakdown report header chips (3d-8)
     case "dashstat":
     case "dashwp":
@@ -201,7 +217,7 @@ window.__store = store;
 if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
-    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
+    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s === "hdrroster" ? "/RosterSummary" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
       <AuthorizationContext.Provider value={AUTH}>
         <NotificationProvider>
           <UnsavedFormProvider>

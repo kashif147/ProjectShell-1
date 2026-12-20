@@ -1,0 +1,127 @@
+/*
+ * Kit TimePicker (src/ui/time-picker.jsx), Phase 3e-3. The field is the kit DatePicker's
+ * (`.ps-date` classes in date-picker.css, with `.ps-time`); this file is the time panel: one
+ * scrolling column per unit (hours, minutes, seconds, AM / PM), the selected cell in brand at the
+ * top of its column (as antd), disabled cells muted, and a footer with "Now" and "OK".
+ * The panel is a kit popup (surface, line, 8px radius, overlay shadow) portalled into the kit
+ * container (.ps-ui) above the layer it opens from. Plain classes, so the panel works anywhere.
+ */
+
+.ps-time__popup {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  color: var(--ps-text);
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line);
+  border-radius: var(--ps-radius-menu);
+  box-shadow: var(--ps-shadow-overlay);
+  outline: none;
+  user-select: none;
+}
+
+.ps-time__columns {
+  display: flex;
+}
+
+.ps-time__column {
+  box-sizing: border-box;
+  width: 56px;
+  height: 224px;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.ps-time__column + .ps-time__column {
+  border-left: 1px solid var(--ps-line);
+}
+/* room below the last cell, so any cell can scroll to the top */
+.ps-time__column::after {
+  display: block;
+  height: 196px;
+  content: "";
+}
+
+.ps-time__cell {
+  box-sizing: border-box;
+  height: 28px;
+  margin: 0 4px;
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+  color: var(--ps-text);
+  text-align: center;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ps-time__cell:hover {
+  background: var(--ps-surface-2);
+}
+.ps-time__cell.ps-time__cell--selected,
+.ps-time__cell.ps-time__cell--selected:hover {
+  font-weight: 600;
+  color: var(--ps-brand-fg);
+  background: var(--ps-brand);
+}
+.ps-time__cell.ps-time__cell--disabled,
+.ps-time__cell.ps-time__cell--disabled:hover {
+  color: var(--ps-text-3);
+  background: transparent;
+  cursor: not-allowed;
+}
+.ps-time__cell.ps-time__cell--selected.ps-time__cell--disabled {
+  color: var(--ps-text-3);
+  background: var(--ps-surface-2);
+}
+
+.ps-time__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 4px 2px;
+  margin-top: 4px;
+  border-top: 1px solid var(--ps-line);
+}
+.ps-time__popup--range .ps-time__footer {
+  justify-content: flex-end;
+}
+.ps-time__now {
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ps-brand);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ps-time__now:hover {
+  background: var(--ps-brand-softer);
+}
+.ps-time__ok {
+  height: 28px;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ps-brand-fg);
+  background: var(--ps-brand);
+  border: 1px solid var(--ps-brand);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ps-time__ok:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.ps-time__ok:disabled {
+  color: var(--ps-text-3);
+  background: var(--ps-surface-2);
+  border-color: var(--ps-line);
+  cursor: not-allowed;
+}

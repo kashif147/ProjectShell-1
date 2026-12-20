@@ -234,6 +234,8 @@ async function run() {
 
 // ---- kit DatePicker (Phase 3e) in a kit Drawer and Modal ---------------------------------------
 const HAS_KIT_DATE = fs.existsSync(path.join(APP, "src/ui/date-picker.jsx"));
+// the kit TimePicker (3e-3): the scaffold that re-exported antd has no kit panel
+const HAS_KIT_TIME = fs.existsSync(path.join(APP, "src/ui/styles/time-picker.css"));
 
 async function runKitDate(page, clickAt) {
   const vals = () => page.evaluate(() => window.__vals);
@@ -391,6 +393,90 @@ async function runKitDate(page, clickAt) {
     await page.waitForTimeout(500);
     check("MyDatePicker1 Escape (modal): the next Escape closes the modal", (await closes()).modal, 1);
   });
+
+  // ---- kit TimePicker (Phase 3e-3) ----
+  if (HAS_KIT_TIME) {
+    const timeOpen = () => page.locator(".ps-time__popup").count();
+    const cell = (col, label) => page.locator(`.ps-time__popup .ps-time__column--${col} li`, { hasText: new RegExp(`^${label}$`) });
+    const active = () => page.evaluate(() => document.activeElement && (document.activeElement.placeholder || document.activeElement.tagName));
+    const okBtn = () => page.locator(".ps-time__popup .ps-time__ok");
+
+    await kit("kit time picker in a kit drawer", async () => {
+      await clickAt(page.getByTestId("drawer-note"));
+      await page.keyboard.type("keep me");
+      await clickAt(page.getByPlaceholder("Kit time"));
+      check("kit time (drawer): panel opens, focus in the time field", { panel: await timeOpen(), focus: await active() }, { panel: 1, focus: "Kit time" });
+      await clickAt(cell("hour", "10"));
+      check("kit time (drawer): a cell is a draft; focus stays in the field", { value: (await vals()).time || null, field: await page.getByPlaceholder("Kit time").inputValue(), focus: await active(), panel: await timeOpen() }, { value: null, field: "10:00", focus: "Kit time", panel: 1 });
+      await clickAt(cell("minute", "30"));
+      await clickAt(okBtn());
+      check("kit time (drawer): OK sends it, panel closes, drawer stays", { value: (await vals()).time, panel: await timeOpen(), drawers: await drawers() }, { value: "10:30", panel: 0, drawers: 1 });
+    });
+
+    await kit("kit time picker Escape in a kit drawer", async () => {
+      await clickAt(page.getByTestId("drawer-note"));
+      await page.keyboard.type("keep me");
+      await clickAt(page.getByPlaceholder("Kit time"));
+      await clickAt(cell("hour", "11"));
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+      check("kit time (drawer): Escape after a cell closes only the panel, the draft dropped, other values kept", {
+        panel: await timeOpen(), drawers: await drawers(), closes: (await closes()).drawer, field: await page.getByPlaceholder("Kit time").inputValue(), note: await page.getByTestId("drawer-note").inputValue(), value: (await vals()).time || null,
+      }, { panel: 0, drawers: 1, closes: 0, field: "", note: "keep me", value: null });
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+      check("kit time (drawer): next Escape closes the drawer, no panel left", { closes: (await closes()).drawer, panel: await timeOpen() }, { closes: 1, panel: 0 });
+    });
+
+    await kit("kit time picker panel goes with its drawer", async () => {
+      await clickAt(page.getByPlaceholder("Kit time"));
+      await clickAt(page.locator("[data-ps-drawer] .ps-drawer__close"));
+      await page.waitForTimeout(500);
+      check("kit time (drawer): closing the drawer leaves no panel on the page", { closes: (await closes()).drawer, panel: await timeOpen() }, { closes: 1, panel: 0 });
+    });
+
+    await kit("kit time range in a kit drawer", async () => {
+      await clickAt(page.getByPlaceholder("Start time").first());
+      await clickAt(cell("hour", "10"));
+      await clickAt(okBtn());
+      check("kit time range (drawer): OK on the start moves to the end", { panel: await timeOpen(), focus: await active(), value: (await vals()).trange || null }, { panel: 1, focus: "End time", value: null });
+      await clickAt(cell("hour", "08"));
+      await clickAt(okBtn());
+      check("kit time range (drawer): the end before the start is put in order", { value: (await vals()).trange, panel: await timeOpen(), drawers: await drawers() }, { value: ["08:00", "10:00"], panel: 0, drawers: 1 });
+      await clickAt(page.locator(".ps-time--range input").first());
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+      check("kit time range (drawer): Escape closes only the panel", { panel: await timeOpen(), drawers: await drawers(), closes: (await closes()).drawer }, { panel: 0, drawers: 1, closes: 0 });
+    });
+
+    await kit("kit time picker in a kit dropdown (grid date filter)", async () => {
+      await clickAt(page.getByText("Created At"));
+      const menu = page.locator(".filter-dropdown-menu");
+      check("date filter: panel opens", await menu.count(), 1);
+      await clickAt(menu.getByPlaceholder("Start time"));
+      const z = await page.evaluate(() => {
+        const zOf = (el) => { let z = 0; for (let e = el; e && e !== document.body; e = e.parentElement) { const v = parseInt(getComputedStyle(e).zIndex, 10); if (!Number.isNaN(v)) z = Math.max(z, v); } return z; };
+        return { time: zOf(document.querySelector(".ps-time__popup")), menu: zOf(document.querySelector(".filter-dropdown-menu")) };
+      });
+      check("date filter: the time panel opens above the filter panel", { panel: await timeOpen(), above: z.time > z.menu }, { panel: 1, above: true });
+      await clickAt(cell("hour", "10"));
+      await clickAt(cell("meridiem", "PM"));
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+      check("date filter: Escape closes only the time panel", { panel: await timeOpen(), menu: await menu.count(), field: await menu.getByPlaceholder("Start time").inputValue() }, { panel: 0, menu: 1, field: "" });
+      await clickAt(menu.getByPlaceholder("Start time"));
+      await clickAt(cell("hour", "10"));
+      await clickAt(cell("minute", "15"));
+      await clickAt(cell("meridiem", "PM"));
+      await clickAt(okBtn());
+      check("date filter: cells and OK keep the filter panel open", { panel: await timeOpen(), menu: await menu.count(), field: await menu.getByPlaceholder("Start time").inputValue() }, { panel: 0, menu: 1, field: "10:15 PM" });
+      await clickAt(menu.getByRole("button", { name: "Apply" }));
+      const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+      // a closed kit Dropdown keeps its panel in the page (data-state="closed")
+      const shownMenus = await page.evaluate(() => [...document.querySelectorAll(".filter-dropdown-menu")].filter((el) => !el.closest('[data-state="closed"]') && el.getBoundingClientRect().height > 0).length);
+      check("date filter: Apply sends the start time on today", { value: (await vals()).filter, menu: shownMenus, drawers: await drawers() }, { value: [`${today} 22:15:00`], menu: 0, drawers: 1 });
+    });
+  }
 
   await kit("kit date picker in a kit modal", async () => {
     await clickAt(page.locator("[data-ps-drawer] .ps-drawer__close"));

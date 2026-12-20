@@ -94,6 +94,12 @@ const PRE = {
   hdrfilter: ["text:Priority"],
   // the Date Received filter panel, "Within the last" (its unit select)
   "hdrfilter+date": ["text:Date Received", "text:Within the last"],
+  // 3e-3 time pickers: the Date Received filter's Between (its start and end times); the event
+  // schedule drawer (a start date picked in the create event drawer opens it); the roster
+  // "Add New Events" drawer from the page header (its time range)
+  "hdrfilter+time": ["text:Date Received"],
+  "ced+sched": ["date:0:20"],
+  hdrroster: ["Create"],
   // payment forms: Save draft with the stored values (a bank, work location and country not in the
   // lists), and after picks (bank, frequency); the PATCH body is recorded, never answered
   "payso+save": ["Save draft"],
@@ -105,7 +111,7 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office"
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
-  "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel"];
+  "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -531,6 +537,143 @@ async function runScreen(browser, side, screen, runDir) {
     }
     out.act.push([i, g.label, st]);
   }
+  // time pickers (3e-3) have their own loop (run first: a date step can close the panel they sit in, as the grid date filter): antd's by the React prop picker="time" on the
+  // nearest picker component, the kit's by .ps-time
+  await p.evaluate(() => {
+    const antdTime = (el) => {
+      const k = Object.keys(el).find((x) => x.startsWith("__reactFiber$"));
+      for (let f = k && el[k], n = 0; f && n < 30; f = f.return, n++) {
+        const pr = f.memoizedProps;
+        if (pr && typeof pr === "object" && "picker" in pr && pr.picker !== undefined) return pr.picker === "time";
+      }
+      return false;
+    };
+    for (const el of document.querySelectorAll(".ant-picker, .ps-date")) {
+      if (el.closest(".ant-picker-dropdown, .ps-date__popup, .ps-time__popup")) continue;
+      if (el.classList.contains("ps-time") || (el.classList.contains("ant-picker") && antdTime(el))) el.setAttribute("data-time", "1");
+      else el.removeAttribute("data-time");
+    }
+  });
+  // ---- time pickers (3e-3): antd TimePicker / TimePicker.RangePicker or the kit's, in page order.
+  // Each: geometry, then open by mouse (each column: cells, selected, disabled), hour 10 and minute
+  // 30 (or the first allowed) as a draft, OK; a range: 10 on the start, OK, 08 on the end, OK. A
+  // single field: Enter, Enter, Enter, Escape. The pointer is moved off the panel before reading:
+  // antd previews a hovered cell in the field.
+  phase = "times";
+  out.times = [];
+  out.timeAct = [];
+  const tn = await p.evaluate(() => {
+    let i = 0;
+    document.querySelectorAll("[data-tcmp]").forEach((el) => el.removeAttribute("data-tcmp"));
+    for (const el of document.querySelectorAll("[data-time]")) el.setAttribute("data-tcmp", String(i++));
+    return i;
+  });
+  const TPOP = ".ps-time__popup";
+  const tstate = (i) => p.evaluate((i) => {
+    const r = document.querySelector(`[data-tcmp="${i}"]`);
+    if (!r) return null;
+    const pop = document.querySelector(".ps-time__popup") || [...document.querySelectorAll(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")].find((d) => d.querySelector(".ant-picker-time-panel"));
+    const cols = pop ? [...pop.querySelectorAll(".ant-picker-time-panel-column, .ps-time__column")].map((c) => {
+      const li = [...c.querySelectorAll("li")];
+      const sel = li.find((x) => x.classList.contains("ant-picker-time-panel-cell-selected") || x.getAttribute("aria-selected") === "true");
+      const dis = li.filter((x) => x.classList.contains("ant-picker-time-panel-cell-disabled") || x.getAttribute("aria-disabled") === "true").map((x) => x.textContent);
+      return `${li.length}|${li[0] ? li[0].textContent : ""}..${li.length ? li[li.length - 1].textContent : ""}|sel ${sel ? sel.textContent : "-"}|dis ${dis.join(",")}`;
+    }) : null;
+    const ok = pop && pop.querySelector(".ant-picker-ok button, .ps-time__ok");
+    return { open: !!pop, cols, ok: ok ? !ok.disabled : null, text: [...r.querySelectorAll("input")].map((x) => x.value).join(" - "), submits: window.__submits };
+  }, i);
+  const tcell = async (col, label) => {
+    const ok = await p.evaluate(([col, label]) => {
+      const pop = document.querySelector(".ps-time__popup") || [...document.querySelectorAll(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)")].find((d) => d.querySelector(".ant-picker-time-panel"));
+      const c = pop && pop.querySelectorAll(".ant-picker-time-panel-column, .ps-time__column")[col];
+      if (!c) return null;
+      const li = [...c.querySelectorAll("li")];
+      const enabled = (x) => !(x.classList.contains("ant-picker-time-panel-cell-disabled") || x.getAttribute("aria-disabled") === "true");
+      const el = li.find((x) => x.textContent === label && enabled(x)) || li.find(enabled);
+      if (!el) return null;
+      document.querySelectorAll("[data-tpick]").forEach((x) => x.removeAttribute("data-tpick"));
+      el.setAttribute("data-tpick", "1");
+      return el.textContent;
+    }, [col, label]);
+    if (ok) {
+      await p.locator('[data-tpick="1"]').click();
+      await p.waitForTimeout(300);
+      await p.mouse.move(1, 1);
+      await p.waitForTimeout(200);
+    }
+    return ok;
+  };
+  const tok = async () => {
+    const btn = p.locator(`${TPOP} .ps-time__ok, .ant-picker-dropdown:not(.ant-picker-dropdown-hidden) .ant-picker-ok button`).first();
+    if (!(await btn.count()) || (await btn.isDisabled())) return "no OK";
+    await btn.click();
+    await p.waitForTimeout(400);
+    await p.mouse.move(1, 1);
+    await p.waitForTimeout(200);
+    return "ok";
+  };
+  for (let i = 0; i < Math.min(tn, 8); i++) {
+    const g = await p.evaluate((i) => {
+      const r = document.querySelector(`[data-tcmp="${i}"]`);
+      if (!r) return null;
+      const input = r.querySelector("input");
+      const rr = r.getBoundingClientRect();
+      const cs = getComputedStyle(r);
+      const ics = getComputedStyle(input);
+      return {
+        impl: r.classList.contains("ps-time") ? "kit" : "antd",
+        kind: r.querySelectorAll("input").length > 1 ? "range" : "field",
+        vis: rr.width > 0 && rr.height > 0,
+        text: [...r.querySelectorAll("input")].map((x) => x.value).join(" - "),
+        placeholder: [...r.querySelectorAll("input")].map((x) => x.placeholder).join(" - "),
+        disabled: input.disabled,
+        box: [Math.round(rr.x), Math.round(rr.y), Math.round(rr.width), Math.round(rr.height)],
+        border: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor, cs.borderTopLeftRadius, cs.backgroundColor],
+        txt: [ics.fontSize, ics.fontWeight, ics.fontFamily.split(",")[0].replace(/"/g, ""), ics.color],
+      };
+    }, i);
+    out.times.push(g);
+    if (!g || !g.vis || g.disabled) continue;
+    const st = [];
+    try {
+      phase = `t${i}:mouse`;
+      await p.locator(`[data-tcmp="${i}"] input`).first().click();
+      await p.waitForTimeout(500);
+      await p.mouse.move(1, 1);
+      st.push(["open", await tstate(i)]);
+      if (g.kind === "range") {
+        st.push(["start 10", await tcell(0, "10"), await tstate(i)]);
+        st.push(["OK", await tok(), await tstate(i)]);
+        st.push(["end 08", await tcell(0, "08"), await tstate(i)]);
+        st.push(["OK", await tok(), await tstate(i)]);
+      } else {
+        st.push(["hour 10", await tcell(0, "10"), await tstate(i)]);
+        st.push(["minute 30", await tcell(1, "30"), await tstate(i)]);
+        st.push(["OK", await tok(), await tstate(i)]);
+        phase = `t${i}:keys`;
+        const keys = [];
+        await p.locator(`[data-tcmp="${i}"] input`).first().evaluate((e) => e.focus());
+        await p.waitForTimeout(200);
+        for (const [label, k] of [["enter", "Enter"], ["enter again", "Enter"], ["enter", "Enter"], ["escape", "Escape"]]) {
+          await p.keyboard.press(k);
+          await p.waitForTimeout(300);
+          keys.push([label, await tstate(i)]);
+        }
+        st.push(["keys", keys]);
+      }
+      if ((await tstate(i)).open) {
+        await p.keyboard.press("Escape");
+        await p.waitForTimeout(300);
+      }
+      await p.evaluate(() => document.activeElement && document.activeElement.blur());
+      await p.waitForTimeout(300);
+      st.push(["after", await tstate(i)]);
+    } catch (e) {
+      st.push(["err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
+    }
+    out.timeAct.push([i, st]);
+  }
+
   // ---- date fields (3e): antd `.ant-picker` or kit `.ps-date`, in page order. MyDatePicker1's
   // calendar-only picker (hidden, opacity 0) is read and driven through its own field and icon.
   // Each field: geometry, then open by mouse (calendar caption and selected cell), pick the 15th of
@@ -543,7 +686,7 @@ async function runScreen(browser, side, screen, runDir) {
     let i = 0;
     for (const el of document.querySelectorAll(".ant-picker, .ps-date")) {
       el.removeAttribute("data-dcmp");
-      if (el.closest(".ant-picker-dropdown, .ps-date__popup")) continue;
+      if (el.closest(".ant-picker-dropdown, .ps-date__popup") || el.hasAttribute("data-time")) continue;
       el.setAttribute("data-dcmp", String(i++));
     }
     return i;
@@ -701,10 +844,12 @@ async function runScreen(browser, side, screen, runDir) {
     const geo = (x) => x.selects.map((g) => g && { ...g, impl: undefined, label: undefined });
     const acts = (x) => x.act.map(([i, , st]) => [i, st]);
     const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const tgeo = (x) => (x.times || []).map((g) => g && { ...g, impl: undefined });
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
-    console.log(`${sc.padEnd(14)} selects ${A.selects.length}/${B.selects.length} (antd ${A.selects.filter((g) => g && g.impl === "antd").length}->${B.selects.filter((g) => g && g.impl === "antd").length})  dates ${A.dates.length}/${B.dates.length} (antd ${antdDates(A)}->${antdDates(B)})  ${line}`);
+    const antdTimes = (x) => (x.times || []).filter((g) => g && g.impl === "antd").length;
+    console.log(`${sc.padEnd(14)} selects ${A.selects.length}/${B.selects.length} (antd ${A.selects.filter((g) => g && g.impl === "antd").length}->${B.selects.filter((g) => g && g.impl === "antd").length})  dates ${A.dates.length}/${B.dates.length} (antd ${antdDates(A)}->${antdDates(B)})  times ${(A.times || []).length}/${(B.times || []).length} (antd ${antdTimes(A)}->${antdTimes(B)})  ${line}`);
     for (const [k, [a, b]] of Object.entries(parts)) {
       if (J(a) === J(b) || !Array.isArray(a)) continue;
       for (let i = 0; i < Math.max(a.length, b.length); i++) if (J(a[i]) !== J(b[i])) console.log(`   ${k}[${i}]`, J(a[i]), "\n     ->", J(b[i]));

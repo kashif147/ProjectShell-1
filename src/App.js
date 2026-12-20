@@ -7,6 +7,7 @@ import "./ui/styles/input.css";
 import "./ui/styles/input-number.css";
 import "./ui/styles/select.css";
 import "./ui/styles/date-picker.css";
+import "./ui/styles/time-picker.css";
 import Entry from "./Entry";
 import React, { useEffect, useRef } from "react";
 import AuthProvider from "./pages/auth/AuthProvider";

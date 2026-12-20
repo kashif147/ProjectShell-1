@@ -566,13 +566,16 @@ describe(`DateRang (grid date filter) with the TimePicker on ${IMPL}`, () => {
     await key(end, "Enter", 13);
     await wait();
     await clearField(end.closest(SEL.root));
-    await apply();
-    expect(onApply.mock.calls.at(-1)[0].selectedValues).toEqual([`${TODAY()} 19:05:00`]);
     // what the cleared field shows: antd empties it although the filter still holds 07:05 PM (and
     // applies it); the kit field shows the value it is given. Listed for the owner in the 3e-3 PR.
+    expect(end.value).toBe(ANTD ? "" : "07:05 PM");
+    await apply();
+    expect(onApply.mock.calls.at(-1)[0].selectedValues).toEqual([`${TODAY()} 19:05:00`]);
+    // unchanged DateRang behaviour (recorded separately, not changed here): an end-only range is
+    // sent as one value, which reopens as the start
     await openFilter();
-    const again = visibleMenu().querySelector('input[placeholder="End time"]');
-    expect(again.value).toBe(ANTD ? "" : "07:05 PM");
+    const reopened = [...visibleMenu().querySelectorAll('input[placeholder="Start time"], input[placeholder="End time"]')];
+    expect(reopened.map((i) => i.value)).toEqual(["07:05 PM", ""]);
   });
 });
 
