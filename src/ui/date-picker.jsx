@@ -584,7 +584,9 @@ const SwapIcon = () => (
 // the two-month calendar's width (date-picker.css: 2 x 252 + 16 gap + 2 x 8 padding + 2 border)
 const RANGE_POPUP_WIDTH = 538;
 const RANGE_DAY_CLASSNAMES = { ...DAY_CLASSNAMES, months: "ps-cal__months ps-cal__months--range" };
-const sameDay = (a, b) => (!a && !b) || (!!a && !!b && a.isSame(b, "day"));
+// as antd: a range is unchanged only when both ends are the same moments (re-picking the same days
+// on a value with times is a change, to midnight)
+const sameMoment = (a, b) => (!a && !b) || (!!a && !!b && a.valueOf() === b.valueOf());
 
 /**
  * RangePicker: drop-in replacement for antd 5's <DatePicker.RangePicker> (Phase 3e-2), dates only
@@ -600,8 +602,12 @@ const sameDay = (a, b) => (!a && !b) || (!!a && !!b && a.isSame(b, "day"));
  *   An end before the start is put in order.
  * - Closing after one pick (Escape, a click outside, Tab away) keeps the range when the other end
  *   has a value; with one end empty nothing is sent and the value is shown again.
- * - Typing a complete valid date (strict parse of `format`) moves the calendar to it; Enter takes it
- *   as a pick. Invalid text is dropped when the field is left.
+ * - Typing a complete valid date (strict parse of `format`) moves the calendar to it; Enter, or
+ *   moving to the other field, takes it as a pick. Leaving the picker does not take typed text;
+ *   invalid text is dropped.
+ * - From the end field the calendar shows the end's month on the right when the start is in an
+ *   earlier month. onChange compares exact moments: re-picking the same days of a value with times
+ *   sends them again at midnight.
  * - Keyboard as the single picker: focus does not open; Enter opens (an empty calendar stays open on
  *   a second Enter); Escape closes, marked handled (a kit Drawer / Modal around it stays open).
  * - `allowClear` (default true), `placeholder` [start, end] ("Start date" / "End date"), `format`
@@ -679,6 +685,8 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
   const inputRefs = [React.useRef(null), React.useRef(null)];
   const popupRef = React.useRef(null);
   const popupId = `ps-range-${React.useId().replace(/:/g, "")}`;
+  // the range when the calendar opened (a typed end that is no longer valid goes back to it)
+  const openValue = React.useRef([null, null]);
   // the latest state for handlers that run after several updates in one event
   const live = React.useRef({});
   live.current = { draft, picked, texts, active, open, value };
@@ -735,7 +743,7 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
     }
     let [a, b] = range;
     if (a.isAfter(b, "day")) [a, b] = [b, a];
-    if (cur && sameDay(cur[0], a) && sameDay(cur[1], b)) return;
+    if (cur && sameMoment(cur[0], a) && sameMoment(cur[1], b)) return;
     if (valueProp === undefined) setRawValue([a, b]);
     if (onChange) onChange([a, b], [a.format(displayFormat), b.format(displayFormat)]);
   };
@@ -749,7 +757,12 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
     setPicked([false, false]);
     setTexts([null, null]);
     setHoverDay(null);
-    setViewDate(((i === 1 ? start[1] || start[0] : start[0] || start[1]) || dayjs()).startOf("month"));
+    // as antd: from the end field, the end's month is the right-hand month when the start is in an
+    // earlier month, else the left-hand one; from the start field, the start's month on the left
+    let left = (start[0] || start[1] || dayjs()).startOf("month");
+    if (i === 1 && start[1]) left = start[0] && !start[0].isSame(start[1], "month") ? start[1].startOf("month").subtract(1, "month") : start[1].startOf("month");
+    setViewDate(left);
+    openValue.current = start;
     setZIndex(stackedZIndex(rootRef.current, BASE_Z_INDEX, 50));
     // as antd: the calendar lines up with the field's right edge when it does not fit to the right
     const r = rootRef.current ? rootRef.current.getBoundingClientRect() : null;
@@ -757,19 +770,13 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
     setOpenState(true);
   };
 
-  // close: keep a range that has both ends after a pick this time; otherwise show the value again
+  // close: keep a range that has both ends after a pick this time; otherwise show the value again.
+  // As antd, text typed in the field being left is not taken (Enter or moving to the other field
+  // takes it).
   const close = () => {
     if (!live.current.open) return;
-    const { draft: d, picked: p, texts: t } = live.current;
-    const next = [d[0], d[1]];
-    const nextPicked = [p[0], p[1]];
-    [0, 1].forEach((i) => {
-      const typedDay = validTyped(t[i]);
-      if (t[i] !== null && typedDay) {
-        next[i] = typedDay;
-        nextPicked[i] = true;
-      }
-    });
+    const { draft: d, picked: nextPicked } = live.current;
+    const next = [nextPicked[0] ? d[0] : openValue.current[0], nextPicked[1] ? d[1] : openValue.current[1]];
     setTexts([null, null]);
     setHoverDay(null);
     setOpenState(false);
@@ -833,8 +840,29 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
     if (!open) openAt(i);
     live.current.texts = nextTexts;
     setTexts(nextTexts);
+    // a valid date is that end of the calendar's range (not yet chosen); otherwise the end goes back
     const d = validTyped(t);
+    const nextDraft = [live.current.draft[0], live.current.draft[1]];
+    nextDraft[i] = d || (live.current.picked[i] ? live.current.draft[i] : openValue.current[i]);
+    live.current.draft = nextDraft;
+    setDraft(nextDraft);
     if (d) setViewDate(d.startOf("month"));
+  };
+
+  // moving to the other field takes the valid date typed in the one being left, as antd
+  const confirmTyped = (j) => {
+    const t = live.current.texts[j];
+    if (t === null) return;
+    const d = validTyped(t);
+    const nextTexts = [live.current.texts[0], live.current.texts[1]];
+    nextTexts[j] = null;
+    live.current.texts = nextTexts;
+    setTexts(nextTexts);
+    if (!d) return;
+    const nextPicked = [live.current.picked[0], live.current.picked[1]];
+    nextPicked[j] = true;
+    live.current.picked = nextPicked;
+    setPicked(nextPicked);
   };
 
   const handleKeyDown = (i) => (event) => {
@@ -866,7 +894,11 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
 
   const handleFocus = (i) => (event) => {
     setFocused(true);
-    if (live.current.open) setActive(i);
+    if (live.current.open && live.current.active !== i) {
+      confirmTyped(live.current.active);
+      live.current.active = i;
+      setActive(i);
+    }
     if (onFocus) onFocus(event);
   };
   const handleBlur = (event) => {
@@ -880,6 +912,10 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
   const handleInputMouseDown = (i) => (event) => {
     if (disabled) return;
     event.stopPropagation();
+    if (live.current.open && live.current.active !== i) {
+      confirmTyped(live.current.active);
+      live.current.active = i;
+    }
     const el = inputRefs[i].current;
     if (el && document.activeElement !== el) el.focus();
     openAt(i);

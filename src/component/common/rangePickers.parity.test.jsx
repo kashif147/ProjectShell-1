@@ -8,9 +8,10 @@
  * onChange fires only when a whole range is chosen. Run the suite with TZ=Europe/Dublin and
  * TZ=America/New_York as well as the default.
  *
- * Not compared (antd quirks the callers never see): after an abandoned first pick on an empty field
- * or invalid typed text, antd leaves that text in the input; the kit shows the value again. On
- * blur after one pick antd sends the same range three times; the kit sends it once.
+ * Not compared (antd quirks the callers never see): after an abandoned first pick on an empty field,
+ * or typed text not taken (invalid, or the picker left without Enter), antd leaves that text in the
+ * input; the kit shows the value again. On blur after one pick antd sends the same range three
+ * times; the kit sends it once.
  */
 import React, { useState } from "react";
 import dayjs from "dayjs";
@@ -267,6 +268,93 @@ describe(`RangePicker on ${IMPL}`, () => {
     render(<Controlled spy={spy} init={[dayjs("2026-03-10"), dayjs("2026-03-20")]} format="DD/MM/YYYY" />);
     await openAt(0);
     await type(inputs()[0], "31/02/2026");
+    await blurAway();
+    expect(spy).not.toHaveBeenCalled();
+    expect(isOpen()).toBe(false);
+  });
+
+  test("from the end field: the end's month is on the right when the start is in an earlier month", async () => {
+    for (const [a, b, want] of [
+      ["2026-11-20", "2026-12-20", ["Nov2026", "Dec2026"]],
+      ["2026-01-10", "2026-03-20", ["Feb2026", "Mar2026"]],
+      ["2025-12-10", "2026-01-20", ["Dec2025", "Jan2026"]],
+      ["2026-03-10", "2026-03-20", ["Mar2026", "Apr2026"]],
+    ]) {
+      const { unmount } = render(<Controlled spy={jest.fn()} init={[dayjs(a), dayjs(b)]} format="DD/MM/YYYY" />);
+      await openAt(1);
+      expect([a, b, captions()]).toEqual([a, b, want]);
+      await key(document.activeElement, "Escape", 27);
+      await wait(250);
+      unmount();
+    }
+  });
+
+  test("onChange compares exact moments: the same days re-picked on a value with times are sent at midnight", async () => {
+    const spy = jest.fn();
+    render(<Controlled spy={spy} init={[dayjs("2026-03-27T22:15:00"), dayjs("2026-03-30T22:15:00")]} format="DD/MM/YYYY" />);
+    await openAt(0);
+    await pick("2026-03-27");
+    await pick("2026-03-30");
+    expect(calls(spy)).toEqual([[["2026-03-27 00:00:00.000", "2026-03-30 00:00:00.000"], ["27/03/2026", "30/03/2026"]]]);
+
+    const spy2 = jest.fn();
+    render(<Controlled spy={spy2} init={[dayjs("2026-03-27"), dayjs("2026-03-30")]} format="DD/MM/YYYY" />);
+    await openAt(0, 1);
+    await pick("2026-03-27");
+    await pick("2026-03-30");
+    expect(spy2).not.toHaveBeenCalled();
+  });
+
+  test("one end picked then Escape on a value with times: the other end keeps its time", async () => {
+    const spy = jest.fn();
+    render(<Controlled spy={spy} init={[dayjs("2026-03-27T22:15:00"), dayjs("2026-03-30T22:15:00")]} format="DD/MM/YYYY" />);
+    await openAt(0);
+    await pick("2026-03-25");
+    await key(document.activeElement, "Escape", 27);
+    await wait(300);
+    expect(calls(spy)).toEqual([[["2026-03-25 00:00:00.000", "2026-03-30 22:15:00.000"], ["25/03/2026", "30/03/2026"]]]);
+
+    const spy2 = jest.fn();
+    render(<Controlled spy={spy2} init={[dayjs("2026-03-27T22:15:00"), dayjs("2026-03-30T22:15:00")]} format="DD/MM/YYYY" />);
+    await openAt(1, 1);
+    await pick("2026-03-31");
+    await key(document.activeElement, "Escape", 27);
+    await wait(300);
+    expect(calls(spy2)).toEqual([[["2026-03-27 22:15:00.000", "2026-03-31 00:00:00.000"], ["27/03/2026", "31/03/2026"]]]);
+  });
+
+  test("typed start, then the end field (mouse or Tab), typed end + Enter: the range is sent", async () => {
+    const spy = jest.fn();
+    render(<Controlled spy={spy} format="DD/MM/YYYY" />);
+    await openAt(0);
+    await type(inputs()[0], "29/03/2026");
+    await openAt(1);
+    expect(isOpen()).toBe(true);
+    await type(inputs()[1], "25/10/2026");
+    await key(inputs()[1], "Enter", 13);
+    expect(calls(spy)).toEqual([[["2026-03-29 00:00:00.000", "2026-10-25 00:00:00.000"], ["29/03/2026", "25/10/2026"]]]);
+    expect(isOpen()).toBe(false);
+
+    const spy2 = jest.fn();
+    render(<Controlled spy={spy2} format="DD/MM/YYYY" />);
+    await openAt(0, 1);
+    await type(inputs(1)[0], "29/03/2026");
+    await act(async () => {
+      fireEvent.blur(inputs(1)[0], { relatedTarget: inputs(1)[1] });
+      inputs(1)[1].focus();
+      fireEvent.focus(inputs(1)[1]);
+    });
+    await wait(100);
+    await type(inputs(1)[1], "25/10/2026");
+    await key(inputs(1)[1], "Enter", 13);
+    expect(calls(spy2)).toEqual([[["2026-03-29 00:00:00.000", "2026-10-25 00:00:00.000"], ["29/03/2026", "25/10/2026"]]]);
+  });
+
+  test("a valid date typed and the picker left without Enter: no change", async () => {
+    const spy = jest.fn();
+    render(<Controlled spy={spy} init={[dayjs("2026-03-10"), dayjs("2026-03-20")]} format="DD/MM/YYYY" />);
+    await openAt(0);
+    await type(inputs()[0], "05/03/2026");
     await blurAway();
     expect(spy).not.toHaveBeenCalled();
     expect(isOpen()).toBe(false);
