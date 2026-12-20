@@ -289,6 +289,42 @@ async function runKitDate(page, clickAt) {
     check("MyDatePicker1 (drawer): calendar closes, drawer stays open", { calendar: await calendarOpen(), drawers: await drawers() }, { calendar: 0, drawers: 1 });
   });
 
+  await kit("kit range picker in a kit drawer", async () => {
+    await clickAt(page.getByPlaceholder("From date"));
+    check("kit range (drawer): two months open", await page.locator(".ps-date__popup .ps-cal__month").count(), 2);
+    // the popup sits inside the window, wider than its 240px field
+    const pb = await page.locator(".ps-date__popup").boundingBox();
+    const vw = page.viewportSize().width;
+    check("kit range (drawer): calendar inside the window", pb.x >= 0 && pb.x + pb.width <= vw && pb.width > 240, true);
+    const firstMonth = page.locator(".ps-date__popup .ps-cal__month").first();
+    await clickAt(firstMonth.locator('td[data-day$="-10"]:not([data-outside]) button'));
+    check("kit range (drawer): first pick keeps the calendar open", { calendar: await calendarOpen(), value: (await vals()).range || null }, { calendar: 1, value: null });
+    check("kit range (drawer): focus moves to the end field", await page.evaluate(() => document.activeElement.placeholder), "To date");
+    await clickAt(firstMonth.locator('td[data-day$="-20"]:not([data-outside]) button'));
+    const r = (await vals()).range || [];
+    check("kit range (drawer): mouse range, both ends", /-10$/.test(r[0] || "") && /-20$/.test(r[1] || ""), true);
+    check("kit range (drawer): calendar closes, drawer stays open", { calendar: await calendarOpen(), drawers: await drawers() }, { calendar: 0, drawers: 1 });
+  });
+
+  await kit("kit range picker keyboard in a kit drawer", async () => {
+    await clickAt(page.getByPlaceholder("From date"));
+    await page.keyboard.press("Control+A");
+    await page.keyboard.type("29/03/2026");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Control+A");
+    await page.keyboard.type("25/10/2026");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    check("kit range (drawer): typed range + Enter", (await vals()).range, ["2026-03-29", "2026-10-25"]);
+    await clickAt(page.getByPlaceholder("From date"));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    check("kit range (drawer): first Escape closes only the calendar", { calendar: await calendarOpen(), closes: (await closes()).drawer }, { calendar: 0, closes: 0 });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("kit range (drawer): next Escape closes the drawer", (await closes()).drawer, 1);
+  });
+
   await kit("kit date picker in a kit modal", async () => {
     await clickAt(page.locator("[data-ps-drawer] .ps-drawer__close"));
     await page.waitForTimeout(400);

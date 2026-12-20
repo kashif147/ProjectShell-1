@@ -104,7 +104,8 @@ const PRE = {
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
-  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit"];
+  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
+  "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -533,7 +534,7 @@ async function runScreen(browser, side, screen, runDir) {
   // ---- date fields (3e): antd `.ant-picker` or kit `.ps-date`, in page order. MyDatePicker1's
   // calendar-only picker (hidden, opacity 0) is read and driven through its own field and icon.
   // Each field: geometry, then open by mouse (calendar caption and selected cell), pick the 15th of
-  // the shown month (a month picker: June), and for a visible field the keyboard (Enter opens, Enter
+  // the shown month (a month picker: June; a range: the 10th and the 20th), and for a visible field the keyboard (Enter opens, Enter
   // closes, Enter + Escape) with the form submit events counted.
   phase = "dates";
   out.dates = [];
@@ -553,6 +554,21 @@ async function runScreen(browser, side, screen, runDir) {
     const hidden = r.style.opacity === "0";
     const input = hidden ? r.closest(".my-date-control").querySelector("input.my-date-input") : r.querySelector("input");
     const pop = document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden), .ps-date__popup");
+    const range = r.matches(".ant-picker-range, .ps-date--range");
+    if (range) {
+      // a range (3e-2): both inputs, both month captions, the start and end cells of the shown range
+      const cell = (a, k) => {
+        const c = pop && pop.querySelector(`td.ant-picker-cell-in-view.ant-picker-cell-range-${a}, td.ps-cal__day--range-${k}:not([data-outside])`);
+        return c ? c.getAttribute("title") || c.getAttribute("data-day") : null;
+      };
+      return {
+        open: !!pop,
+        caption: pop ? [...pop.querySelectorAll(".ant-picker-header-view, .ps-date__caption")].map((c) => c.textContent.replace(/\s/g, "")).join(" ") : null,
+        selected: pop ? [cell("start", "start"), cell("end", "end")].join("..") : null,
+        text: [...r.querySelectorAll("input")].map((x) => x.value).join(" - "),
+        submits: window.__submits,
+      };
+    }
     const cap = pop && pop.querySelector(".ant-picker-header-view, .ps-date__caption");
     const sel = pop && pop.querySelector("td.ant-picker-cell-selected, td[data-selected], .ps-date__cell--selected");
     return {
@@ -575,7 +591,7 @@ async function runScreen(browser, side, screen, runDir) {
       const ics = getComputedStyle(input);
       return {
         impl: r.classList.contains("ps-date") ? "kit" : "antd",
-        kind: hidden ? "calendar-only" : "field",
+        kind: hidden ? "calendar-only" : r.matches(".ant-picker-range, .ps-date--range") ? "range" : "field",
         vis: rr.width > 0 && rr.height > 0,
         text: input.value,
         placeholder: input.placeholder,
@@ -593,11 +609,28 @@ async function runScreen(browser, side, screen, runDir) {
       phase = `d${i}:mouse`;
       const opener = g.kind === "calendar-only"
         ? p.locator(`[data-dcmp="${i}"]`).locator("xpath=ancestor::*[contains(@class,'my-date-control')][1]").locator(".my-date-input__icon")
-        : p.locator(`[data-dcmp="${i}"] input`);
+        : p.locator(`[data-dcmp="${i}"] input`).first();
       await opener.click();
       await p.waitForTimeout(500);
       st.push(["open", await dstate(i)]);
-      const picked = await p.evaluate(() => {
+      // a range: the 10th then the 20th of the first shown month (a whole range, which commits)
+      for (const dd of g.kind === "range" ? ["10", "20"] : []) {
+        const ok = await p.evaluate((dd) => {
+          const pop = document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden), .ps-date__popup");
+          const month = pop && pop.querySelector(".ant-picker-date-panel, .ps-cal__month");
+          const el = month && month.querySelector(`td.ant-picker-cell-in-view[title$="-${dd}"] .ant-picker-cell-inner, td[data-day$="-${dd}"]:not([data-outside]) button`);
+          if (!el) return false;
+          document.querySelectorAll("[data-dpick]").forEach((x) => x.removeAttribute("data-dpick"));
+          el.setAttribute("data-dpick", "1");
+          return true;
+        }, dd);
+        if (ok) {
+          await p.locator('[data-dpick="1"]').click();
+          await p.waitForTimeout(500);
+        }
+        st.push([`range pick ${dd}`, await dstate(i)]);
+      }
+      const picked = g.kind === "range" ? null : await p.evaluate(() => {
         const pop = document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden), .ps-date__popup");
         if (!pop) return null;
         const day = pop.querySelector('td.ant-picker-cell-in-view[title$="-15"] .ant-picker-cell-inner, td[data-day$="-15"]:not([data-outside]) button');
@@ -613,17 +646,17 @@ async function runScreen(browser, side, screen, runDir) {
         await p.locator('[data-dpick="1"]').click();
         await p.waitForTimeout(500);
       }
-      st.push(["pick " + picked, await dstate(i)]);
+      if (g.kind !== "range") st.push(["pick " + picked, await dstate(i)]);
       if ((await dstate(i)).open) {
         await p.keyboard.press("Escape");
         await p.waitForTimeout(300);
       }
-      if (g.kind === "field") {
+      if (g.kind === "field" || g.kind === "range") {
         phase = `d${i}:keys`;
         // the pointer off the calendar: antd previews a hovered day in the field
         await p.mouse.move(1, 1);
         const keys = [];
-        await p.locator(`[data-dcmp="${i}"] input`).evaluate((e) => e.focus());
+        await p.locator(`[data-dcmp="${i}"] input`).first().evaluate((e) => e.focus());
         await p.waitForTimeout(200);
         for (const [label, k] of [["enter", "Enter"], ["enter again", "Enter"], ["enter", "Enter"], ["escape", "Escape"]]) {
           await p.keyboard.press(k);
