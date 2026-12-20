@@ -74,6 +74,13 @@ import CreateDirectDebitRunForm from "APP/component/finance/CreateDirectDebitRun
 import YearEndRenewal from "APP/pages/membership/YearEndRenewal";
 import BatchMemberSummary from "APP/pages/finance/BatchMemberSummary";
 import CreditNoteDrawer from "APP/component/finanace/CreditNoteDrawer";
+// report date ranges (3e-2)
+import JoinersReport from "APP/pages/reports/JoinersReport";
+import LeaversReport from "APP/pages/reports/LeaversReport";
+import NewMembersReport from "APP/pages/reports/NewMembersReport";
+import ResignedMembersReport from "APP/pages/reports/ResignedMembersReport";
+import SuspendedMembersReport from "APP/pages/reports/SuspendedMembersReport";
+import CancelledMembersReport from "APP/features/reports/cancelled-members/CancelledMembersReport";
 
 const s = new URLSearchParams(window.location.search).get("s") || "mydet";
 const noop = () => {};
@@ -176,6 +183,13 @@ function App() {
     // 3e: MyDatePicker1 in a finance drawer; the submitted payload is recorded as a request
     case "creditnote": return <CreditNoteDrawer open onClose={noop} memberId="M-1001" invoiceDocNo="INV-2001" prefillAmountEuro={12.5} onSubmitCreate={postPayload} />;
     case "yearend": return <YearEndRenewal />;
+    // 3e-2: the report date ranges (the report request is recorded with its filters, never answered)
+    case "rjoin": return <JoinersReport />;
+    case "rleave": return <LeaversReport />;
+    case "rnew": return <NewMembersReport />;
+    case "rresign": return <ResignedMembersReport />;
+    case "rsusp": return <SuspendedMembersReport />;
+    case "rcancel": return <CancelledMembersReport />;
     case "batchmem": return <Routes><Route path="/batch/:batchId" element={<BatchMemberSummary />} /></Routes>;
     default: return <div data-harness-unknown-screen={s}>unknown screen</div>;
   }

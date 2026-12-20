@@ -329,3 +329,60 @@
   background: none;
   cursor: not-allowed;
 }
+
+/* ---------- range (Phase 3e-2) ----------
+   Two inputs and a separator in one field (as antd's), the active end underlined in brand while the
+   calendar is open; a two-month calendar with the chosen range on a brand-soft band. */
+.ps-date.ps-date--range {
+  gap: 8px;
+}
+.ps-date--range .ps-date__input {
+  position: relative;
+}
+.ps-date--range .ps-date__input.ps-date__input--active {
+  box-shadow: inset 0 -2px 0 var(--ps-brand) !important;
+}
+.ps-date__sep {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--ps-text-3);
+  line-height: 1;
+}
+.ps-date__popup.ps-date__popup--range {
+  width: auto;
+}
+.ps-date__header.ps-date__header--range .ps-date__caption {
+  gap: 6px;
+}
+.ps-cal__months.ps-cal__months--range {
+  display: flex;
+  gap: 16px;
+  width: auto;
+}
+.ps-cal__months--range .ps-cal__month {
+  width: 252px;
+}
+.ps-cal__months--range .ps-cal__day-button {
+  width: 34px;
+}
+.ps-date__popup--range .ps-cal__day--range-middle:not(.ps-cal__day--outside) {
+  background: var(--ps-brand-softer) !important;
+}
+.ps-date__popup--range .ps-cal__day--range-middle:not(.ps-cal__day--outside) .ps-cal__day-button {
+  border-radius: 0;
+}
+.ps-date__popup--range .ps-cal__day--range-start:not(.ps-cal__day--outside) .ps-cal__day-button,
+.ps-date__popup--range .ps-cal__day--range-end:not(.ps-cal__day--outside) .ps-cal__day-button,
+.ps-date__popup--range .ps-cal__day--range-start:not(.ps-cal__day--outside) .ps-cal__day-button:hover,
+.ps-date__popup--range .ps-cal__day--range-end:not(.ps-cal__day--outside) .ps-cal__day-button:hover {
+  font-weight: 600;
+  color: var(--ps-brand-fg);
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+}
+.ps-date__popup--range .ps-cal__day--range-hover:not(.ps-cal__day--outside) .ps-cal__day-button {
+  border-top: 1px dashed var(--ps-brand);
+  border-bottom: 1px dashed var(--ps-brand);
+  border-radius: 0;
+}

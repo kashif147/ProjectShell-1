@@ -575,4 +575,527 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
   );
 });
 
+const SwapIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+// the two-month calendar's width (date-picker.css: 2 x 252 + 16 gap + 2 x 8 padding + 2 border)
+const RANGE_POPUP_WIDTH = 538;
+const RANGE_DAY_CLASSNAMES = { ...DAY_CLASSNAMES, months: "ps-cal__months ps-cal__months--range" };
+// as antd: a range is unchanged only when both ends are the same moments (re-picking the same days
+// on a value with times is a change, to midnight)
+const sameMoment = (a, b) => (!a && !b) || (!!a && !!b && a.valueOf() === b.valueOf());
+
+/**
+ * RangePicker: drop-in replacement for antd 5's <DatePicker.RangePicker> (Phase 3e-2), dates only
+ * (no showTime). Exposed as `DatePicker.RangePicker`, so `const { RangePicker } = DatePicker` works
+ * unchanged. Behaviour pinned by src/component/common/rangePickers.parity.test.jsx (run against
+ * antd with RANGEPICKER_IMPL=antd):
+ * - Value: [start, end] of dayjs, or null; controlled `value` / uncontrolled `defaultValue`.
+ *   onChange([start, end], [startString, endString]) once a whole range is chosen, (null, ["", ""])
+ *   on clear. Picked days are local midnight (a time on the old value is dropped); no UTC conversion.
+ * - Two inputs (start, end) and a two-month calendar. Mouse down on an input opens the calendar for
+ *   that end. A pick fills the active end; if the other end has not been picked since opening, it
+ *   becomes active (focus moves there), otherwise the range is committed and the calendar closes.
+ *   An end before the start is put in order.
+ * - Closing after one pick (Escape, a click outside, Tab away) keeps the range when the other end
+ *   has a value; with one end empty nothing is sent and the value is shown again.
+ * - Typing a complete valid date (strict parse of `format`) moves the calendar to it; Enter, or
+ *   moving to the other field, takes it as a pick. Leaving the picker does not take typed text;
+ *   invalid text is dropped.
+ * - From the end field the calendar shows the end's month on the right when the start is in an
+ *   earlier month. onChange compares exact moments: re-picking the same days of a value with times
+ *   sends them again at midnight.
+ * - Keyboard as the single picker: focus does not open; Enter opens (an empty calendar stays open on
+ *   a second Enter); Escape closes, marked handled (a kit Drawer / Modal around it stays open).
+ * - `allowClear` (default true), `placeholder` [start, end] ("Start date" / "End date"), `format`
+ *   (default "YYYY-MM-DD"), `disabled`, `disabledDate`, `status`, `size`, `open` / `onOpenChange`,
+ *   className / style on the root. Form context as the single picker.
+ * - While one end is picked, hovering a day previews the range (dashed band), as antd.
+ * Differences: the month captions are not buttons (antd's open month / year panels; the « » buttons
+ * move a year).
+ */
+export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
+  const {
+    value: valueProp,
+    defaultValue,
+    onChange,
+    format: formatProp,
+    placeholder: placeholderProp,
+    disabled: disabledProp,
+    allowClear = true,
+    open: openProp,
+    onOpenChange,
+    disabledDate,
+    status: statusProp,
+    size: sizeProp,
+    variant,
+    bordered,
+    suffixIcon,
+    separator,
+    popupClassName,
+    dropdownClassName,
+    popupStyle,
+    className,
+    style,
+    id,
+    autoFocus,
+    onFocus,
+    onBlur,
+    // accepted and ignored (antd-only)
+    getPopupContainer,
+    dropdownAlign,
+    placement,
+    locale,
+    picker,
+    ...rest
+  } = props;
+
+  const { componentDisabled, componentSize } = ConfigProvider.useConfig();
+  const formItem = React.useContext(FormItemStatusContext) || {};
+  const disabled = Boolean(Array.isArray(disabledProp) ? disabledProp[0] && disabledProp[1] : disabledProp ?? componentDisabled);
+  const status = statusProp || formItem.status || undefined;
+  const size = sizeProp ?? componentSize;
+  const borderless = variant === "borderless" || bordered === false;
+
+  const formats = (Array.isArray(formatProp) ? formatProp : [formatProp || DEFAULT_FORMAT.date]).filter((f) => typeof f === "string");
+  const displayFormat = formats[0];
+  const placeholders = Array.isArray(placeholderProp) ? placeholderProp : ["Start date", "End date"];
+
+  const [rawValue, setRawValue] = useMergedState(valueProp, defaultValue);
+  const value = Array.isArray(rawValue) ? [toDayjs(rawValue[0]), toDayjs(rawValue[1])] : null;
+  const hasValue = !!(value && (value[0] || value[1]));
+
+  const [openInner, setOpenInner] = React.useState(false);
+  const open = !disabled && (openProp !== undefined ? !!openProp : openInner);
+  const [active, setActive] = React.useState(0);
+  const [draft, setDraft] = React.useState([null, null]);
+  const [picked, setPicked] = React.useState([false, false]);
+  const [texts, setTexts] = React.useState([null, null]);
+  const [hoverDay, setHoverDay] = React.useState(null);
+  const [focused, setFocused] = React.useState(false);
+  const [hovered, setHovered] = React.useState(false);
+  const [zIndex, setZIndex] = React.useState(BASE_Z_INDEX);
+  const [align, setAlign] = React.useState("start");
+  const [viewDate, setViewDate] = React.useState(() => ((value && (value[0] || value[1])) || dayjs()).startOf("month"));
+
+  const rootRef = React.useRef(null);
+  const inputRefs = [React.useRef(null), React.useRef(null)];
+  const popupRef = React.useRef(null);
+  const popupId = `ps-range-${React.useId().replace(/:/g, "")}`;
+  // the range when the calendar opened (a typed end that is no longer valid goes back to it)
+  const openValue = React.useRef([null, null]);
+  // the latest state for handlers that run after several updates in one event
+  const live = React.useRef({});
+  live.current = { draft, picked, texts, active, open, value };
+  // the input to focus after a pick (DayPicker focuses the clicked day; the field keeps the focus)
+  const focusAfter = React.useRef(null);
+  React.useEffect(() => {
+    if (focusAfter.current === null) return;
+    const el = inputRefs[focusAfter.current].current;
+    focusAfter.current = null;
+    if (el && document.activeElement !== el) el.focus();
+  });
+
+  React.useImperativeHandle(ref, () => ({
+    focus: (opts) => inputRefs[0].current && inputRefs[0].current.focus(opts),
+    blur: () => {
+      inputRefs[0].current && inputRefs[0].current.blur();
+      inputRefs[1].current && inputRefs[1].current.blur();
+    },
+    nativeElement: rootRef.current,
+  }));
+
+  const isDisabledDate = React.useCallback(
+    (d) => (typeof disabledDate === "function" ? !!disabledDate(d, { type: "date" }) : false),
+    [disabledDate],
+  );
+  const parseText = (t) => {
+    if (!t) return null;
+    for (const f of formats) {
+      const d = dayjs(t, f, true);
+      if (d.isValid()) return d.startOf("day");
+    }
+    return null;
+  };
+  const validTyped = (t) => {
+    const d = t !== null ? parseText(t) : null;
+    return d && !isDisabledDate(d) ? d : null;
+  };
+
+  const setOpenState = (next) => {
+    if (disabled && next) return;
+    if (next === live.current.open) return;
+    live.current.open = next;
+    if (openProp === undefined) setOpenInner(next);
+    if (onOpenChange) onOpenChange(next);
+  };
+
+  const emit = (range) => {
+    const cur = live.current.value;
+    if (!range) {
+      if (!hasValue) return;
+      if (valueProp === undefined) setRawValue(null);
+      if (onChange) onChange(null, ["", ""]);
+      return;
+    }
+    let [a, b] = range;
+    if (a.isAfter(b, "day")) [a, b] = [b, a];
+    if (cur && sameMoment(cur[0], a) && sameMoment(cur[1], b)) return;
+    if (valueProp === undefined) setRawValue([a, b]);
+    if (onChange) onChange([a, b], [a.format(displayFormat), b.format(displayFormat)]);
+  };
+
+  const openAt = (i) => {
+    if (disabled) return;
+    setActive(i);
+    if (live.current.open) return;
+    const start = value ? [value[0], value[1]] : [null, null];
+    setDraft(start);
+    setPicked([false, false]);
+    setTexts([null, null]);
+    setHoverDay(null);
+    // as antd: from the end field, the end's month is the right-hand month when the start is in an
+    // earlier month, else the left-hand one; from the start field, the start's month on the left
+    let left = (start[0] || start[1] || dayjs()).startOf("month");
+    if (i === 1 && start[1]) left = start[0] && !start[0].isSame(start[1], "month") ? start[1].startOf("month").subtract(1, "month") : start[1].startOf("month");
+    setViewDate(left);
+    openValue.current = start;
+    setZIndex(stackedZIndex(rootRef.current, BASE_Z_INDEX, 50));
+    // as antd: the calendar lines up with the field's right edge when it does not fit to the right
+    const r = rootRef.current ? rootRef.current.getBoundingClientRect() : null;
+    setAlign(r && r.left + RANGE_POPUP_WIDTH > window.innerWidth - 8 && r.right - RANGE_POPUP_WIDTH >= 8 ? "end" : "start");
+    setOpenState(true);
+  };
+
+  // close: keep a range that has both ends after a pick this time; otherwise show the value again.
+  // As antd, text typed in the field being left is not taken (Enter or moving to the other field
+  // takes it).
+  const close = () => {
+    if (!live.current.open) return;
+    const { draft: d, picked: nextPicked } = live.current;
+    const next = [nextPicked[0] ? d[0] : openValue.current[0], nextPicked[1] ? d[1] : openValue.current[1]];
+    setTexts([null, null]);
+    setHoverDay(null);
+    setOpenState(false);
+    if ((nextPicked[0] || nextPicked[1]) && next[0] && next[1]) emit(next);
+  };
+
+  const pickDay = (day, i = live.current.active) => {
+    if (!day || isDisabledDate(day)) return;
+    const { draft: d, picked: p } = live.current;
+    const next = [d[0], d[1]];
+    next[i] = day.startOf("day");
+    const nextPicked = [p[0], p[1]];
+    nextPicked[i] = true;
+    const other = 1 - i;
+    const nextTexts = [live.current.texts[0], live.current.texts[1]];
+    nextTexts[i] = null;
+    live.current.draft = next;
+    live.current.picked = nextPicked;
+    live.current.texts = nextTexts;
+    setDraft(next);
+    setPicked(nextPicked);
+    setTexts(nextTexts);
+    if (!nextPicked[other]) {
+      live.current.active = other;
+      setActive(other);
+      focusAfter.current = other;
+      return;
+    }
+    focusAfter.current = i;
+    setHoverDay(null);
+    setOpenState(false);
+    setTexts([null, null]);
+    if (next[0] && next[1]) emit(next);
+  };
+
+  // outside mouse down closes
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (event) => {
+      const t = event.target;
+      if (!(t instanceof Node)) return;
+      if (rootRef.current && rootRef.current.contains(t)) return;
+      if (popupRef.current && popupRef.current.contains(t)) return;
+      close();
+    };
+    document.addEventListener("mousedown", onDown, true);
+    return () => document.removeEventListener("mousedown", onDown, true);
+  });
+
+  // ---- inputs -------------------------------------------------------------------------------
+  const shownText = (i) => {
+    if (texts[i] !== null) return texts[i];
+    const d = open ? draft[i] : value && value[i];
+    return d ? d.format(displayFormat) : "";
+  };
+
+  const handleChange = (i) => (event) => {
+    const t = event.target.value;
+    const nextTexts = [texts[0], texts[1]];
+    nextTexts[i] = t;
+    if (!open) openAt(i);
+    live.current.texts = nextTexts;
+    setTexts(nextTexts);
+    // a valid date is that end of the calendar's range (not yet chosen); otherwise the end goes back
+    const d = validTyped(t);
+    const nextDraft = [live.current.draft[0], live.current.draft[1]];
+    nextDraft[i] = d || (live.current.picked[i] ? live.current.draft[i] : openValue.current[i]);
+    live.current.draft = nextDraft;
+    setDraft(nextDraft);
+    if (d) setViewDate(d.startOf("month"));
+  };
+
+  // moving to the other field takes the valid date typed in the one being left, as antd
+  const confirmTyped = (j) => {
+    const t = live.current.texts[j];
+    if (t === null) return;
+    const d = validTyped(t);
+    const nextTexts = [live.current.texts[0], live.current.texts[1]];
+    nextTexts[j] = null;
+    live.current.texts = nextTexts;
+    setTexts(nextTexts);
+    if (!d) return;
+    const nextPicked = [live.current.picked[0], live.current.picked[1]];
+    nextPicked[j] = true;
+    live.current.picked = nextPicked;
+    setPicked(nextPicked);
+  };
+
+  const handleKeyDown = (i) => (event) => {
+    if (rest.onKeyDown) rest.onKeyDown(event);
+    if (event.defaultPrevented) return;
+    const k = event.key;
+    if (k === "Enter") {
+      const t = texts[i];
+      if (t !== null) {
+        const d = validTyped(t);
+        if (d) pickDay(d, i);
+        return;
+      }
+      if (!open) {
+        openAt(i);
+        return;
+      }
+      // as antd: an open calendar with nothing chosen stays open
+      if (!hasValue && !draft[0] && !draft[1]) return;
+      close();
+      return;
+    }
+    if (k === "Escape" && open) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  };
+
+  const handleFocus = (i) => (event) => {
+    setFocused(true);
+    if (live.current.open && live.current.active !== i) {
+      confirmTyped(live.current.active);
+      live.current.active = i;
+      setActive(i);
+    }
+    if (onFocus) onFocus(event);
+  };
+  const handleBlur = (event) => {
+    const to = event.relatedTarget;
+    if (to instanceof Node && ((rootRef.current && rootRef.current.contains(to)) || (popupRef.current && popupRef.current.contains(to)))) return;
+    setFocused(false);
+    close();
+    if (onBlur) onBlur(event);
+  };
+
+  const handleInputMouseDown = (i) => (event) => {
+    if (disabled) return;
+    event.stopPropagation();
+    if (live.current.open && live.current.active !== i) {
+      confirmTyped(live.current.active);
+      live.current.active = i;
+    }
+    const el = inputRefs[i].current;
+    if (el && document.activeElement !== el) el.focus();
+    openAt(i);
+  };
+  const handleRootMouseDown = (event) => {
+    if (disabled) return;
+    event.preventDefault();
+    const i = live.current.open ? live.current.active : 0;
+    const el = inputRefs[i].current;
+    if (el && document.activeElement !== el) el.focus();
+    openAt(i);
+  };
+
+  const handleClear = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setTexts([null, null]);
+    setOpenState(false);
+    emit(null);
+  };
+
+  // ---- calendar -----------------------------------------------------------------------------
+  const shownDraft = open ? draft : value || [null, null];
+  const ends = [0, 1].map((i) => (texts[i] !== null ? validTyped(texts[i]) || shownDraft[i] : shownDraft[i]));
+  let rangeStart = ends[0];
+  let rangeEnd = ends[1];
+  if (rangeStart && rangeEnd && rangeStart.isAfter(rangeEnd, "day")) [rangeStart, rangeEnd] = [rangeEnd, rangeStart];
+  // as antd: while one end is picked, the hovered day previews the range with a dashed band; the
+  // chosen start and end keep their marks
+  const anchor = open && hoverDay && picked[0] !== picked[1] ? ends[picked[0] ? 0 : 1] : null;
+  let hover = null;
+  if (anchor) hover = anchor.isAfter(hoverDay, "day") ? [hoverDay, anchor] : [anchor, hoverDay];
+  const modifiers = {
+    rangeStart: rangeStart ? rangeStart.toDate() : [],
+    rangeEnd: rangeEnd ? rangeEnd.toDate() : [],
+    rangeMiddle: rangeStart && rangeEnd ? { after: rangeStart.toDate(), before: rangeEnd.toDate() } : [],
+    rangeHover: hover ? { from: hover[0].toDate(), to: hover[1].toDate() } : [],
+  };
+  const right = viewDate.add(1, "month");
+  const header = (
+    <div className="ps-date__header ps-date__header--range">
+      <button type="button" className="ps-date__nav ps-date__nav--super-prev" aria-label="Previous year" onClick={() => setViewDate(viewDate.subtract(1, "year"))}>
+        <Chevron dir="left" double />
+      </button>
+      <button type="button" className="ps-date__nav ps-date__nav--prev" aria-label="Previous month" onClick={() => setViewDate(viewDate.subtract(1, "month"))}>
+        <Chevron dir="left" />
+      </button>
+      {[viewDate, right].map((m) => (
+        <div key={m.format("YYYY-MM")} className="ps-date__caption">
+          <span className="ps-date__caption-text">{MONTHS_SHORT[m.month()]}</span>
+          <span className="ps-date__caption-text">{m.year()}</span>
+        </div>
+      ))}
+      <button type="button" className="ps-date__nav ps-date__nav--next" aria-label="Next month" onClick={() => setViewDate(viewDate.add(1, "month"))}>
+        <Chevron dir="right" />
+      </button>
+      <button type="button" className="ps-date__nav ps-date__nav--super-next" aria-label="Next year" onClick={() => setViewDate(viewDate.add(1, "year"))}>
+        <Chevron dir="right" double />
+      </button>
+    </div>
+  );
+
+  const hasClear = allowClear && !disabled && hasValue;
+  const rootRest = {};
+  Object.keys(rest).forEach((k) => {
+    if (k.startsWith("data-") || k === "title") rootRest[k] = rest[k];
+  });
+
+  return (
+    <PopperPrimitive.Root>
+      <PopperPrimitive.Anchor asChild>
+        <div
+          {...rootRest}
+          ref={rootRef}
+          className={cx(
+            "ps-date",
+            "ps-date--range",
+            open && "ps-date--open",
+            focused && "ps-date--focused",
+            disabled && "ps-date--disabled",
+            status === "error" && "ps-date--error",
+            status === "warning" && "ps-date--warning",
+            size === "small" && "ps-date--sm",
+            size === "large" && "ps-date--lg",
+            borderless && "ps-date--borderless",
+            hasClear && "ps-date--has-clear",
+            className,
+          )}
+          style={style}
+          onMouseDown={handleRootMouseDown}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+        >
+          {[0, 1].map((i) => (
+            <React.Fragment key={i}>
+              {i === 1 ? (
+                <span className="ps-date__sep" aria-hidden="true">
+                  {separator !== undefined ? separator : <SwapIcon />}
+                </span>
+              ) : null}
+              <input
+                ref={inputRefs[i]}
+                id={i === 0 ? id : undefined}
+                className={cx("ps-date__input", open && active === i && "ps-date__input--active")}
+                type="text"
+                autoComplete="off"
+                value={shownText(i)}
+                placeholder={placeholders[i]}
+                disabled={disabled}
+                autoFocus={i === 0 ? autoFocus : undefined}
+                size={12}
+                role="combobox"
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                aria-controls={open ? popupId : undefined}
+                aria-label={rest["aria-label"] ? `${rest["aria-label"]} ${placeholders[i]}` : placeholders[i]}
+                aria-invalid={status === "error" || undefined}
+                onMouseDown={handleInputMouseDown(i)}
+                onChange={handleChange(i)}
+                onKeyDown={handleKeyDown(i)}
+                onFocus={handleFocus(i)}
+                onBlur={handleBlur}
+              />
+            </React.Fragment>
+          ))}
+          <span className="ps-date__suffix" aria-hidden="true">
+            {suffixIcon !== undefined ? suffixIcon : <CalendarIcon />}
+          </span>
+          {hasClear ? (
+            <span className={cx("ps-date__clear", hovered && "ps-date__clear--shown")} role="button" aria-label="Clear" onMouseDown={handleClear}>
+              <ClearIcon />
+            </span>
+          ) : null}
+          {open
+            ? createPortal(
+                <PopperPrimitive.Content side="bottom" align={align} sideOffset={4} collisionPadding={8} avoidCollisions className="ps-date__popper" style={{ zIndex }}>
+                  <div
+                    ref={popupRef}
+                    id={popupId}
+                    role="dialog"
+                    aria-label={placeholders.join(" – ")}
+                    className={cx("ps-date__popup", "ps-date__popup--range", popupClassName || dropdownClassName)}
+                    style={popupStyle}
+                    onMouseDown={(e) => e.preventDefault()}
+                  >
+                    {header}
+                    <div className="ps-date__body" onMouseLeave={() => setHoverDay(null)}>
+                      <DayPicker
+                        numberOfMonths={2}
+                        month={viewDate.toDate()}
+                        onMonthChange={(m) => setViewDate(dayjs(m).startOf("month"))}
+                        onDayClick={(d) => pickDay(dayjs(d).startOf("day"))}
+                        onDayMouseEnter={(d) => setHoverDay(dayjs(d).startOf("day"))}
+                        modifiers={modifiers}
+                        modifiersClassNames={{
+                          rangeStart: "ps-cal__day--range-start",
+                          rangeEnd: "ps-cal__day--range-end",
+                          rangeMiddle: "ps-cal__day--range-middle",
+                          rangeHover: "ps-cal__day--range-hover",
+                        }}
+                        disabled={disabledDate ? (d) => isDisabledDate(dayjs(d)) : undefined}
+                        weekStartsOn={0}
+                        showOutsideDays
+                        fixedWeeks
+                        hideNavigation
+                        classNames={RANGE_DAY_CLASSNAMES}
+                        components={{ MonthCaption: () => null }}
+                      />
+                    </div>
+                  </div>
+                </PopperPrimitive.Content>,
+                getPortalContainer(),
+              )
+            : null}
+        </div>
+      </PopperPrimitive.Anchor>
+    </PopperPrimitive.Root>
+  );
+});
+
+DatePicker.RangePicker = RangePicker;
+
 export default DatePicker;

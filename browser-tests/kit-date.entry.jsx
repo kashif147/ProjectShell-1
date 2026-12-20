@@ -1,6 +1,6 @@
 // Test page for browser-tests/run.cjs (Phase 3e): the kit DatePicker (src/ui/date-picker.jsx) and
 // MyDatePicker1 (its calendar is the kit DatePicker) inside a kit Drawer, and a kit DatePicker in a
-// kit Modal. Values land on window.__vals as "YYYY-MM-DD" strings. Not part of the app build.
+// kit Modal; a kit RangePicker (Phase 3e-2) in the drawer. Values land on window.__vals as "YYYY-MM-DD" strings. Not part of the app build.
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Drawer } from "APP/ui/drawer";
@@ -45,6 +45,16 @@ function Page() {
               setMdp1(d);
             }}
           />
+          {/* a range in a 240px slot, as the audit history's filter row */}
+          <div style={{ width: 240 }}>
+            <DatePicker.RangePicker
+              placeholder={["From date", "To date"]}
+              format="DD/MM/YYYY"
+              allowClear
+              style={{ width: "100%" }}
+              onChange={(d) => (window.__vals.range = d ? d.map(iso) : null)}
+            />
+          </div>
         </div>
       </Drawer>
       <Modal
