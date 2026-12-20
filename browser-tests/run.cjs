@@ -325,6 +325,56 @@ async function runKitDate(page, clickAt) {
     check("kit range (drawer): next Escape closes the drawer", (await closes()).drawer, 1);
   });
 
+  // 3e-1 follow-up: MyDatePicker1's calendar opens from its icon while focus stays in its text
+  // field; the first Escape closes only the calendar (the typed date and other values stay), the
+  // next closes the drawer.
+  await kit("MyDatePicker1 Escape in a kit drawer", async () => {
+    await clickAt(page.getByTestId("drawer-note"));
+    await page.keyboard.type("keep me");
+    await clickAt(page.locator("input.my-date-input").first());
+    await page.keyboard.type("05112026");
+    await page.waitForTimeout(200);
+    await clickAt(page.getByRole("button", { name: "Open calendar" }).first());
+    check("MyDatePicker1 Escape (drawer): calendar open from the icon, focus in the field", { calendar: await calendarOpen(), focus: await page.evaluate(() => document.activeElement.name) }, { calendar: 1, focus: "wrapperDate" });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("MyDatePicker1 Escape (drawer): first Escape closes only the calendar", { calendar: await calendarOpen(), drawers: await drawers(), closes: (await closes()).drawer }, { calendar: 0, drawers: 1, closes: 0 });
+    check("MyDatePicker1 Escape (drawer): the date and other values are kept", {
+      date: await page.locator("input.my-date-input").first().inputValue(),
+      value: (await vals()).mdp1,
+      note: await page.getByTestId("drawer-note").inputValue(),
+    }, { date: "05/11/2026", value: "2026-11-05", note: "keep me" });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("MyDatePicker1 Escape (drawer): the next Escape closes the drawer", (await closes()).drawer, 1);
+  });
+
+  await kit("MyDatePicker1 Escape, calendar closed", async () => {
+    await clickAt(page.locator("input.my-date-input").first());
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("MyDatePicker1 Escape (drawer): with no calendar open, Escape closes the drawer as before", (await closes()).drawer, 1);
+  });
+
+  await kit("MyDatePicker1 Escape in a kit modal", async () => {
+    await clickAt(page.locator("[data-ps-drawer] .ps-drawer__close"));
+    await page.waitForTimeout(400);
+    await clickAt(page.getByTestId("open-modal"));
+    await page.waitForTimeout(400);
+    const field = page.getByTestId("modal-mdp1");
+    await clickAt(field.getByRole("button", { name: "Open calendar" }));
+    await clickAt(day("15"));
+    check("MyDatePicker1 (modal): mouse pick", /-15$/.test((await vals()).mdp1Modal || ""), true);
+    await clickAt(field.getByRole("button", { name: "Open calendar" }));
+    check("MyDatePicker1 (modal): calendar opens again", await calendarOpen(), 1);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("MyDatePicker1 Escape (modal): first Escape closes only the calendar", { calendar: await calendarOpen(), closes: (await closes()).modal, value: (await vals()).mdp1Modal }, { calendar: 0, closes: 0, value: (await vals()).mdp1Modal });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("MyDatePicker1 Escape (modal): the next Escape closes the modal", (await closes()).modal, 1);
+  });
+
   await kit("kit date picker in a kit modal", async () => {
     await clickAt(page.locator("[data-ps-drawer] .ps-drawer__close"));
     await page.waitForTimeout(400);

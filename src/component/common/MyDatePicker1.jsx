@@ -124,7 +124,11 @@ const MyDatePicker1 = ({
       handleCalendarClick();
     }
     
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && showCalendar) {
+      // The calendar (opened from the icon while focus stays here) takes this Escape: mark it
+      // handled so a drawer or modal around the field stays open; the next Escape closes it.
+      e.preventDefault();
+      e.stopPropagation();
       setShowCalendar(false);
     }
   };

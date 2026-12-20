@@ -210,8 +210,8 @@ export function Drawer({
       // An open antd date/time picker closes on this Escape without marking it handled, so the
       // drawer would close with it and drop what was typed (antd Drawer did the same; DEV 2f-1).
       // Let the picker take this Escape; the next one closes the drawer. Only when the Escape
-      // reaches the picker (focus in it): a picker opened from an icon while focus stays in another
-      // field (MyDatePicker1) never sees the key, so the drawer closes as before (DEV 2f-2).
+      // reaches the picker (focus in it). MyDatePicker1, whose calendar opens from an icon while
+      // focus stays in its text field, marks that Escape handled itself (3e-1 follow-up).
       const target = event.target;
       const inPicker =
         target && target.closest && target.closest(".ant-picker, .ant-picker-dropdown");
