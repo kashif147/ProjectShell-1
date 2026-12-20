@@ -18,7 +18,9 @@
  * the box, text and arrow geometry, then: open by mouse (the first 10 options, or the selected one
  * and whether it is in view), pick the 2nd option (or the selected one's neighbour) by mouse, and when it is searchable type two letters ("zz" on an empty list) and press Escape twice (text, list, value and
  * open overlays after each); inside a <form>, also keyboard only (Enter on the closed field,
- * ArrowDown twice + Enter, ArrowDown + Escape) with the form submit events counted. Requests made after load are recorded (method, path, body); nothing
+ * ArrowDown twice + Enter, ArrowDown + Escape) with the form submit events counted. Date fields
+ * (antd `.ant-picker` or kit `.ps-date`, 3e) the same way: geometry, open by mouse (caption,
+ * selected cell), pick the 15th, keyboard Enter / Escape. Requests made after load are recorded (method, path, body); nothing
  * reaches a server: fixtures.cjs answers known paths and the rest is aborted. Each screen prints
  * SAME or DIFF per part; all results go to a JSON file in the run folder.
  *
@@ -56,9 +58,12 @@ if (!BEFORE) {
 
 // Steps clicked before the selects are read: a button name, "text:<exact text>", "#tab2" (second
 // tab), "css:<selector>" (the last match), "sel:<option>" (pick that option in the screen's first
-// select), "pick:<n>:<option>" (pick it in the n-th select, 0-based, then Escape) or "width:<px>" (the
-// screen's container width).
+// select), "pick:<n>:<option>" (pick it in the n-th select, 0-based, then Escape), "date:<n>:<day>"
+// (open the n-th date field, or MyDatePicker1's calendar icon, and click that day of the shown
+// month) or "width:<px>" (the screen's container width).
 const PRE = {
+  // 3e: pick the 20th in the effective date's calendar, then Add and Submit (the first press only turns the button into Submit; the payload is posted to the sink)
+  "creditnote+submit": ["date:0:20", "Add", "Submit"],
   claim: ["Create", "text:Critical Illness Scheme"],
   "claim+partner": ["Create", "text:Life Assurance (Partner)"],
   corrnew: ["sel:New Call"],
@@ -99,7 +104,7 @@ const PRE = {
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
-  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp"];
+  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -257,6 +262,19 @@ async function runScreen(browser, side, screen, runDir) {
         await p.locator(SEL.option).filter({ hasText: new RegExp(`^${rest.join(":").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).first().click();
         await p.waitForTimeout(300);
         await p.keyboard.press("Escape");
+      } else if (step.startsWith("date:")) {
+        const [, n, day] = step.split(":");
+        await p.evaluate((n) => {
+          const roots = [...document.querySelectorAll(".ant-picker, .ps-date")].filter((el) => !el.closest(".ant-picker-dropdown, .ps-date__popup"));
+          const r = roots[Number(n)];
+          document.querySelectorAll("[data-pre]").forEach((el) => el.removeAttribute("data-pre"));
+          const el = r.style.opacity === "0" ? r.closest(".my-date-control").querySelector(".my-date-input__icon") : r.querySelector("input");
+          el.setAttribute("data-pre", "1");
+        }, n);
+        await p.locator('[data-pre="1"]').click();
+        await p.waitForTimeout(500);
+        const dd = String(day).padStart(2, "0");
+        await p.locator(`.ant-picker-dropdown:not(.ant-picker-dropdown-hidden) td.ant-picker-cell-in-view[title$="-${dd}"] .ant-picker-cell-inner, .ps-date__popup td[data-day$="-${dd}"]:not([data-outside]) button`).first().click();
       } else if (step.startsWith("width:")) {
         // width:<px>: narrow the screen's container (the selects re-lay out; nothing is picked)
         await p.evaluate((w) => { document.getElementById("hw").style.width = `${w}px`; }, Number(step.slice(6)));
@@ -512,6 +530,117 @@ async function runScreen(browser, side, screen, runDir) {
     }
     out.act.push([i, g.label, st]);
   }
+  // ---- date fields (3e): antd `.ant-picker` or kit `.ps-date`, in page order. MyDatePicker1's
+  // calendar-only picker (hidden, opacity 0) is read and driven through its own field and icon.
+  // Each field: geometry, then open by mouse (calendar caption and selected cell), pick the 15th of
+  // the shown month (a month picker: June), and for a visible field the keyboard (Enter opens, Enter
+  // closes, Enter + Escape) with the form submit events counted.
+  phase = "dates";
+  out.dates = [];
+  out.dateAct = [];
+  const dn = await p.evaluate(() => {
+    let i = 0;
+    for (const el of document.querySelectorAll(".ant-picker, .ps-date")) {
+      el.removeAttribute("data-dcmp");
+      if (el.closest(".ant-picker-dropdown, .ps-date__popup")) continue;
+      el.setAttribute("data-dcmp", String(i++));
+    }
+    return i;
+  });
+  const dstate = (i) => p.evaluate((i) => {
+    const r = document.querySelector(`[data-dcmp="${i}"]`);
+    if (!r) return null;
+    const hidden = r.style.opacity === "0";
+    const input = hidden ? r.closest(".my-date-control").querySelector("input.my-date-input") : r.querySelector("input");
+    const pop = document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden), .ps-date__popup");
+    const cap = pop && pop.querySelector(".ant-picker-header-view, .ps-date__caption");
+    const sel = pop && pop.querySelector("td.ant-picker-cell-selected, td[data-selected], .ps-date__cell--selected");
+    return {
+      open: !!pop,
+      caption: cap ? cap.textContent.replace(/\s/g, "") : null,
+      selected: sel ? sel.getAttribute("title") || sel.getAttribute("data-day") || sel.getAttribute("data-month") || sel.getAttribute("data-year") : null,
+      text: input ? input.value : null,
+      submits: window.__submits,
+    };
+  }, i);
+  for (let i = 0; i < Math.min(dn, 8); i++) {
+    const g = await p.evaluate((i) => {
+      const r = document.querySelector(`[data-dcmp="${i}"]`);
+      if (!r) return null;
+      const hidden = r.style.opacity === "0";
+      const input = hidden ? r.closest(".my-date-control").querySelector("input.my-date-input") : r.querySelector("input");
+      const box = hidden ? input : r;
+      const rr = box.getBoundingClientRect();
+      const cs = getComputedStyle(box);
+      const ics = getComputedStyle(input);
+      return {
+        impl: r.classList.contains("ps-date") ? "kit" : "antd",
+        kind: hidden ? "calendar-only" : "field",
+        vis: rr.width > 0 && rr.height > 0,
+        text: input.value,
+        placeholder: input.placeholder,
+        disabled: input.disabled,
+        inForm: !!r.closest("form"),
+        box: [Math.round(rr.x), Math.round(rr.y), Math.round(rr.width), Math.round(rr.height)],
+        border: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor, cs.borderTopLeftRadius, cs.backgroundColor],
+        txt: [ics.fontSize, ics.fontWeight, ics.fontFamily.split(",")[0].replace(/"/g, ""), ics.color],
+      };
+    }, i);
+    out.dates.push(g);
+    if (!g || !g.vis || g.disabled) continue;
+    const st = [];
+    try {
+      phase = `d${i}:mouse`;
+      const opener = g.kind === "calendar-only"
+        ? p.locator(`[data-dcmp="${i}"]`).locator("xpath=ancestor::*[contains(@class,'my-date-control')][1]").locator(".my-date-input__icon")
+        : p.locator(`[data-dcmp="${i}"] input`);
+      await opener.click();
+      await p.waitForTimeout(500);
+      st.push(["open", await dstate(i)]);
+      const picked = await p.evaluate(() => {
+        const pop = document.querySelector(".ant-picker-dropdown:not(.ant-picker-dropdown-hidden), .ps-date__popup");
+        if (!pop) return null;
+        const day = pop.querySelector('td.ant-picker-cell-in-view[title$="-15"] .ant-picker-cell-inner, td[data-day$="-15"]:not([data-outside]) button');
+        const month = pop.querySelector('td.ant-picker-cell-in-view[title$="-06"]:not([title$="-06-06"]) .ant-picker-cell-inner, [data-month$="-06"]');
+        const el = day || month;
+        if (!el) return null;
+        // antd keeps closed calendars in the page: drop an earlier field's marker
+        document.querySelectorAll("[data-dpick]").forEach((x) => x.removeAttribute("data-dpick"));
+        el.setAttribute("data-dpick", "1");
+        return day ? "day 15" : "June";
+      });
+      if (picked) {
+        await p.locator('[data-dpick="1"]').click();
+        await p.waitForTimeout(500);
+      }
+      st.push(["pick " + picked, await dstate(i)]);
+      if ((await dstate(i)).open) {
+        await p.keyboard.press("Escape");
+        await p.waitForTimeout(300);
+      }
+      if (g.kind === "field") {
+        phase = `d${i}:keys`;
+        // the pointer off the calendar: antd previews a hovered day in the field
+        await p.mouse.move(1, 1);
+        const keys = [];
+        await p.locator(`[data-dcmp="${i}"] input`).evaluate((e) => e.focus());
+        await p.waitForTimeout(200);
+        for (const [label, k] of [["enter", "Enter"], ["enter again", "Enter"], ["enter", "Enter"], ["escape", "Escape"]]) {
+          await p.keyboard.press(k);
+          await p.waitForTimeout(300);
+          keys.push([label, await dstate(i)]);
+        }
+        st.push(["keys", keys]);
+        await p.evaluate(() => document.activeElement && document.activeElement.blur());
+        await p.waitForTimeout(300);
+      }
+      st.push(["after", await dstate(i)]);
+    } catch (e) {
+      st.push(["err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
+    }
+    out.dateAct.push([i, st]);
+  }
+
   out.reqs = reqs;
   out.errs = errs;
   if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}.png`), fullPage: true });
@@ -538,9 +667,11 @@ async function runScreen(browser, side, screen, runDir) {
     // the label (found by a heuristic) is shown but not compared
     const geo = (x) => x.selects.map((g) => g && { ...g, impl: undefined, label: undefined });
     const acts = (x) => x.act.map(([i, , st]) => [i, st]);
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
-    console.log(`${sc.padEnd(14)} selects ${A.selects.length}/${B.selects.length} (antd ${A.selects.filter((g) => g && g.impl === "antd").length}->${B.selects.filter((g) => g && g.impl === "antd").length})  ${line}`);
+    const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
+    console.log(`${sc.padEnd(14)} selects ${A.selects.length}/${B.selects.length} (antd ${A.selects.filter((g) => g && g.impl === "antd").length}->${B.selects.filter((g) => g && g.impl === "antd").length})  dates ${A.dates.length}/${B.dates.length} (antd ${antdDates(A)}->${antdDates(B)})  ${line}`);
     for (const [k, [a, b]] of Object.entries(parts)) {
       if (J(a) === J(b) || !Array.isArray(a)) continue;
       for (let i = 0; i < Math.max(a.length, b.length); i++) if (J(a[i]) !== J(b[i])) console.log(`   ${k}[${i}]`, J(a[i]), "\n     ->", J(b[i]));

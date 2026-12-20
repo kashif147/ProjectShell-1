@@ -561,9 +561,14 @@
   width: 100%;
 }
 
-.membership-form.compact .my-input-container .ant-picker-input > input {
+.membership-form.compact .my-input-container .ant-picker-input > input,
+.membership-form.compact .my-input-container .ps-date .ps-date__input {
   color: var(--membership-ink) !important;
   font-size: 13.5px !important;
+}
+
+.membership-form.compact .my-input-container .ps-date .ps-date__input::placeholder {
+  color: #a6b5b6 !important;
 }
 
 .membership-form.compact

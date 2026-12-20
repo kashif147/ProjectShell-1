@@ -308,9 +308,11 @@ describe("MyDatePicker", () => {
   test("clear sends null", async () => {
     const onChange = jest.fn();
     const { container } = render(<MyDatePicker label="End" name="end" value={dayjs("2026-03-05")} onChange={onChange} />);
-    await act(async () => fireEvent.mouseDown(container.querySelector(".ant-picker-clear")));
-    await act(async () => fireEvent.mouseUp(container.querySelector(".ant-picker-clear")));
-    await act(async () => fireEvent.click(container.querySelector(".ant-picker-clear")));
+    // antd's clear icon or the kit's (3e-1)
+    const clear = container.querySelector(".ant-picker-clear, .ps-date__clear");
+    await act(async () => fireEvent.mouseDown(clear));
+    await act(async () => fireEvent.mouseUp(clear));
+    await act(async () => fireEvent.click(clear));
     expect(onChange).toHaveBeenCalled();
     expect(onChange.mock.calls[0][0]).toBeNull();
   });
