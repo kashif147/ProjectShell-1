@@ -37,9 +37,9 @@ dayjs.extend(customParseFormat);
  * - onChange(time, timeString) only when the moment changes.
  * - Range (TimePicker.RangePicker): OK (or Enter) on one end moves to the other unless that end was
  *   already set in this opening; then the range is sent, put in order if the end is before the start
- *   (onChange([start, end], [startString, endString])). Leaving after one end only sends the range
- *   when the other end has a value; Escape drops what was picked in this opening. Clear sends
- *   (null, ["", ""]). Only OK in the footer (as antd).
+ *   (onChange([start, end], [startString, endString])). Leaving after one end (by mouse, Tab or
+ *   Escape) sends the range when the other end has a value, and drops the end otherwise. Clear
+ *   sends (null, ["", ""]). Only OK in the footer (as antd).
  * - Form: `disabled` / `size` from antd's Form / ConfigProvider, `status` from the Form.Item.
  *   `getPopupContainer` and antd styling props are accepted and ignored (kit portal).
  */
@@ -203,7 +203,9 @@ function TimeColumns({ rules, shown, refDate, onPick }) {
   }
 
   const listRefs = React.useRef({});
-  // the selected cell at the top of each column (as antd), on open and on every change
+  const selectedKey = cols.map((c) => String(c.selected)).join("|");
+  // the selected cell at the top of each column (as antd), on open and when the selection changes
+  // (not on other re-renders, so a column scrolled by the user stays where it is)
   React.useLayoutEffect(() => {
     Object.values(listRefs.current).forEach((ul) => {
       if (!ul) return;
@@ -211,7 +213,7 @@ function TimeColumns({ rules, shown, refDate, onPick }) {
       if (sel && typeof ul.scrollTo === "function") ul.scrollTo({ top: sel.offsetTop });
       else if (sel) ul.scrollTop = sel.offsetTop;
     });
-  });
+  }, [selectedKey]);
 
   return (
     <div className="ps-time__columns">
@@ -707,7 +709,7 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
   const shown = typedValid || draft || endValue(active) || openBase;
   const candidate = typedValid || draft || endValue(active);
   const canConfirm = !!candidate && !rules.isDisabled(candidate, refDate);
-  live.current = { pending, texts, value, active };
+  live.current = { pending, texts, value, active, open };
 
   const setOpen = (next) => {
     if (disabled && next) return;
@@ -777,10 +779,8 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
     }
   };
 
-  useOutsideClose(open, [rootRef, popupRef], () => {
-    setDraft(null);
-    setOpen(false);
-  });
+  // leaving by mouse, Tab or Escape (antd): the range is sent when both ends have a value
+  useOutsideClose(open, [rootRef, popupRef], leave);
 
   const pickCell = (key, v) => {
     const tmpl = typedValid || draft || endValue(active) || openBase || dayjs().startOf("day");
@@ -809,8 +809,7 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
     if (k === "Escape" && open) {
       event.preventDefault();
       event.stopPropagation();
-      reset();
-      setOpen(false);
+      leave();
     }
   };
 
@@ -819,11 +818,7 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
     // focus moving between the two ends, or into the panel, is not leaving
     if (to instanceof Node && ((rootRef.current && rootRef.current.contains(to)) || (popupRef.current && popupRef.current.contains(to)))) return;
     setFocused(false);
-    if (live.current.pending.some((x) => x !== undefined) || live.current.texts.some((x) => x !== null)) leave();
-    else {
-      reset();
-      setOpen(false);
-    }
+    if (live.current.open) leave();
     if (onBlur) onBlur(event);
   };
 

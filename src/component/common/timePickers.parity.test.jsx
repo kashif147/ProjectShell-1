@@ -736,6 +736,32 @@ describe(`TimePicker.RangePicker on ${IMPL} (the "Add New Events" drawers: HH:mm
     expect([start.value, end.value]).toEqual(["", ""]);
   });
 
+  test("a changed start, then leaving by mouse, Tab or Escape: sent with the end it had", async () => {
+    for (const how of ["outside", "Tab", "Escape"]) {
+      const { spy, start, end } = setup();
+      await openField(start);
+      await pickCell(0, "10");
+      await ok();
+      await pickCell(0, "12");
+      await ok();
+      expect([start.value, end.value]).toEqual(["10:00", "12:00"]);
+      await openField(start);
+      await pickCell(0, "09");
+      await ok();
+      // in Chrome antd moves to the end and sends when it is left (as the kit); in jsdom its focus
+      // move does not happen and it sends at OK. The range sent is the same either way.
+      if (how === "outside") await outside();
+      else {
+        await key(end, how, how === "Tab" ? 9 : 27);
+        if (how === "Tab") await act(async () => end.blur());
+        await wait(60);
+      }
+      expect([how, spy.mock.calls.at(-1)]).toEqual([how, [[`${TODAY()} 09:00:00`, `${TODAY()} 12:00:00`], ["09:00", "12:00"]]]);
+      expect([start.value, end.value]).toEqual(["09:00", "12:00"]);
+      document.body.innerHTML = "";
+    }
+  });
+
   test("typed: Enter on the start moves to the end; Enter on the end sends the range in order", async () => {
     const { spy, start, end } = setup();
     await openField(start);

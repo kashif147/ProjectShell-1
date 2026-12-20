@@ -28,6 +28,7 @@
 }
 
 .ps-time__column {
+  position: relative; /* the cells' offsetTop, for scrolling the selection to the top */
   box-sizing: border-box;
   width: 56px;
   height: 224px;

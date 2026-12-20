@@ -238,16 +238,22 @@ async function runScreen(browser, side, screen, runDir) {
     const f = fixture(q.method(), url.pathname);
     return f ? r.fulfill(f) : r.abort();
   });
-  await p.goto(`file://${side.out}/index.html?s=${screen.split("+")[0]}`);
-  await p.waitForTimeout(3000);
-  // drop the dev stylesheets (style-loader), keep antd's runtime styles, add the production CSS
-  await p.evaluate(() => document.querySelectorAll("style:not([data-css-hash]):not([data-rc-order]):not([data-token-hash])").forEach((s) => s.remove()));
-  await p.addStyleTag({ content: side.css });
-  await p.waitForTimeout(500);
+  const loadPage = async () => {
+    await p.goto(`file://${side.out}/index.html?s=${screen.split("+")[0]}`);
+    await p.waitForTimeout(3000);
+    // drop the dev stylesheets (style-loader), keep antd's runtime styles, add the production CSS
+    await p.evaluate(() => document.querySelectorAll("style:not([data-css-hash]):not([data-rc-order]):not([data-token-hash])").forEach((s) => s.remove()));
+    await p.addStyleTag({ content: side.css });
+    await p.waitForTimeout(500);
+  };
+  await loadPage();
 
   const out = { screen, pre: [], selects: [], act: [] };
+  // the screen's steps; run again (record = false) when a field the steps showed has been closed
+  // by an earlier field's keys (3e-3: antd's Escape in the date filter's time field closes the panel)
+  const runPre = async (record = true) => {
   for (const step of PRE[screen] || PRE[screen.split("+")[0]] || []) {
-    phase = "pre";
+    phase = record ? "pre" : "re-pre";
     try {
       if (step.startsWith("sel:")) {
         await p.locator(SEL.roots).first().click();
@@ -297,11 +303,38 @@ async function runScreen(browser, side, screen, runDir) {
         await el.click();
       }
       await p.waitForTimeout(900);
-      out.pre.push([step, "ok"]);
+      if (record) out.pre.push([step, "ok"]);
     } catch (e) {
-      out.pre.push([step, e.message.split("\n")[0].slice(0, 80)]);
+      if (record) out.pre.push([step, e.message.split("\n")[0].slice(0, 80)]);
     }
   }
+  };
+  await runPre();
+  // the pickers the steps left visible
+  const markShown = () => p.evaluate(() => {
+    for (const r of document.querySelectorAll(".ant-picker, .ps-date")) {
+      if (r.closest(".ant-picker-dropdown, .ps-date__popup, .ps-time__popup")) continue;
+      const my = r.style.opacity === "0" && r.closest(".my-date-control");
+      const el = my ? my.querySelector("input.my-date-input") : r;
+      const b = el && el.getBoundingClientRect();
+      if (b && b.width > 0 && b.height > 0) r.setAttribute("data-shown0", "1");
+    }
+  });
+  await markShown();
+  const shownNow = (attr, i) => p.evaluate(([attr, i]) => {
+    const r = document.querySelector(`[${attr}="${i}"]`);
+    if (!r) return false;
+    const el = r.style.opacity === "0" ? r.closest(".my-date-control").querySelector("input.my-date-input") : r;
+    const b = el.getBoundingClientRect();
+    return b.width > 0 && b.height > 0;
+  }, [attr, i]);
+  /** a field shown after the steps but hidden now: the steps once more (not recorded as a difference) */
+  const reshow = async (attr, i) => {
+    const wasShown = await p.evaluate(([attr, i]) => { const r = document.querySelector(`[${attr}="${i}"]`); return !!r && r.hasAttribute("data-shown0"); }, [attr, i]);
+    if (!wasShown || (await shownNow(attr, i))) return false;
+    await runPre(false);
+    return true;
+  };
 
   // with --shots, the screen as the selects are read (the act steps below change it)
   if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-pre.png`), fullPage: true });
@@ -539,7 +572,7 @@ async function runScreen(browser, side, screen, runDir) {
   }
   // time pickers (3e-3) have their own loop (run first: a date step can close the panel they sit in, as the grid date filter): antd's by the React prop picker="time" on the
   // nearest picker component, the kit's by .ps-time
-  await p.evaluate(() => {
+  const markTimes = () => p.evaluate(() => {
     const antdTime = (el) => {
       const k = Object.keys(el).find((x) => x.startsWith("__reactFiber$"));
       for (let f = k && el[k], n = 0; f && n < 30; f = f.return, n++) {
@@ -554,6 +587,7 @@ async function runScreen(browser, side, screen, runDir) {
       else el.removeAttribute("data-time");
     }
   });
+  await markTimes();
   // ---- time pickers (3e-3): antd TimePicker / TimePicker.RangePicker or the kit's, in page order.
   // Each: geometry, then open by mouse (each column: cells, selected, disabled), hour 10 and minute
   // 30 (or the first allowed) as a draft, OK; a range: 10 on the start, OK, 08 on the end, OK. A
@@ -568,6 +602,7 @@ async function runScreen(browser, side, screen, runDir) {
     for (const el of document.querySelectorAll("[data-time]")) el.setAttribute("data-tcmp", String(i++));
     return i;
   });
+
   const TPOP = ".ps-time__popup";
   const tstate = (i) => p.evaluate((i) => {
     const r = document.querySelector(`[data-tcmp="${i}"]`);
@@ -613,6 +648,7 @@ async function runScreen(browser, side, screen, runDir) {
     return "ok";
   };
   for (let i = 0; i < Math.min(tn, 8); i++) {
+    await reshow("data-tcmp", i);
     const g = await p.evaluate((i) => {
       const r = document.querySelector(`[data-tcmp="${i}"]`);
       if (!r) return null;
@@ -679,6 +715,14 @@ async function runScreen(browser, side, screen, runDir) {
   // Each field: geometry, then open by mouse (calendar caption and selected cell), pick the 15th of
   // the shown month (a month picker: June; a range: the 10th and the 20th), and for a visible field the keyboard (Enter opens, Enter
   // closes, Enter + Escape) with the form submit events counted.
+  // the date fields from a fresh page: the time steps above can leave values (a picked time fills
+  // today's date in the grid date filter) and, on antd, close the panel the dates sit in
+  if (tn > 0) {
+    await loadPage();
+    await runPre(false);
+    await markShown();
+    await markTimes();
+  }
   phase = "dates";
   out.dates = [];
   out.dateAct = [];
@@ -723,6 +767,7 @@ async function runScreen(browser, side, screen, runDir) {
     };
   }, i);
   for (let i = 0; i < Math.min(dn, 8); i++) {
+    await reshow("data-dcmp", i);
     const g = await p.evaluate((i) => {
       const r = document.querySelector(`[data-dcmp="${i}"]`);
       if (!r) return null;
