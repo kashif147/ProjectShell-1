@@ -23,6 +23,13 @@ jest.mock("../../ui/menu", () =>
 
 // Phase 3d-6: the Select inside the panel, antd (SELECT3D6_IMPL=antd) or the kit (default). The mock
 // is unconditional and reads the switch in its factory (a jest.mock inside `if` is never applied).
+// Phase 3e-4a: DateRang's date fields, antd (DATEPICKER_IMPL=antd) or the kit DatePicker (default).
+jest.mock("../../ui/date-picker", () => {
+  if (process.env.DATEPICKER_IMPL !== "antd") return jest.requireActual("../../ui/date-picker");
+  const { DatePicker } = jest.requireActual("antd");
+  return { __esModule: true, DatePicker, default: DatePicker };
+});
+
 jest.mock("../../ui/select", () => {
   if (process.env.SELECT3D6_IMPL !== "antd") return jest.requireActual("../../ui/select");
   const { Select } = jest.requireActual("antd");
@@ -251,11 +258,12 @@ describe(`grid filters on ${ANTD ? "antd" : "the kit"}`, () => {
       fireEvent.focus(start);
     });
     await wait(100);
-    const cell = [...document.querySelectorAll(".ant-picker-dropdown td.ant-picker-cell-in-view")].find(
-      (td) => td.textContent === "15",
-    );
+    const ANTD_DATE = process.env.DATEPICKER_IMPL === "antd";
+    const cell = ANTD_DATE
+      ? [...document.querySelectorAll(".ant-picker-dropdown td.ant-picker-cell-in-view")].find((td) => td.textContent === "15")
+      : document.querySelector('.ps-date__popup td[data-day$="-15"]:not([data-outside])');
     expect(cell).toBeTruthy();
-    const day = cell.getAttribute("title");
+    const day = cell.getAttribute(ANTD_DATE ? "title" : "data-day");
     await act(async () => {
       fireEvent.pointerDown(cell.firstChild);
       fireEvent.mouseDown(cell.firstChild);
