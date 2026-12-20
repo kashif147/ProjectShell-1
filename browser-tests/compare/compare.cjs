@@ -252,7 +252,7 @@ async function runScreen(browser, side, screen, runDir) {
   };
   await loadPage();
 
-  const out = { screen, pre: [], selects: [], act: [] };
+  const out = { screen, pre: [], selects: [], act: [], reshown: [] };
   // the screen's steps; run again (record = false) when a field the steps showed has been closed
   // by an earlier field's keys (3e-3: antd's Escape in the date filter's time field closes the panel)
   const runPre = async (record = true) => {
@@ -336,6 +336,8 @@ async function runScreen(browser, side, screen, runDir) {
   const reshow = async (attr, i) => {
     const wasShown = await p.evaluate(([attr, i]) => { const r = document.querySelector(`[${attr}="${i}"]`); return !!r && r.hasAttribute("data-shown0"); }, [attr, i]);
     if (!wasShown || (await shownNow(attr, i))) return false;
+    // recorded and compared: an earlier field's keys closed the container this field sits in
+    out.reshown.push(`${attr === "data-tcmp" ? "time" : "date"} ${i}`);
     await runPre(false);
     return true;
   };
@@ -894,7 +896,7 @@ async function runScreen(browser, side, screen, runDir) {
     const acts = (x) => x.act.map(([i, , st]) => [i, st]);
     const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
     const tgeo = (x) => (x.times || []).map((g) => g && { ...g, impl: undefined });
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
     const antdTimes = (x) => (x.times || []).filter((g) => g && g.impl === "antd").length;
