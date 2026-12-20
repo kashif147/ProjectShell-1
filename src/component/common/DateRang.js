@@ -3,10 +3,10 @@ import {
   Row,
   Col,
   Button,
-  DatePicker,
   Space,
   Badge,
 } from "antd";
+import { DatePicker } from "../../ui/date-picker";
 import { TimePicker } from "../../ui/time-picker";
 import { Select } from "../../ui/select";
 import { InputNumber } from "../../ui/input-number";
