@@ -152,7 +152,11 @@ describe(`bulk-approval confirm with a date picker on ${ANTD ? "antd" : "the kit
     }
   });
 
-  test("Escape with the calendar open: same outcome on both", async () => {
+  // The app's confirm is the kit's: it takes Escape on the document before the field sees it, so the
+  // confirm is cancelled with the calendar open, as before the MyDatePicker1 Escape fix (3e-1
+  // follow-up). antd's confirm (reference only, no longer used) listens on the dialog, after the
+  // field, which now marks an Escape that closes its calendar handled: that confirm stays open.
+  test("Escape with the calendar open: the kit confirm is cancelled (unchanged); antd's now stays open", async () => {
     const log = [];
     await act(async () => {
       openApproval({ log, onOkResult: () => Promise.resolve(true) });
@@ -164,6 +168,6 @@ describe(`bulk-approval confirm with a date picker on ${ANTD ? "antd" : "the kit
     await act(async () => fireEvent.keyDown(input, { key: "Escape", code: "Escape", keyCode: 27, which: 27 }));
     await flush();
     log.push(["open", shown("Executive Council Approval")]);
-    expect(log).toEqual([["cancel"], ["open", false]]);
+    expect(log).toEqual(ANTD ? [["open", true]] : [["cancel"], ["open", false]]);
   });
 });

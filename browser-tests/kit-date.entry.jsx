@@ -1,6 +1,6 @@
 // Test page for browser-tests/run.cjs (Phase 3e): the kit DatePicker (src/ui/date-picker.jsx) and
 // MyDatePicker1 (its calendar is the kit DatePicker) inside a kit Drawer, and a kit DatePicker in a
-// kit Modal; a kit RangePicker (Phase 3e-2) in the drawer. Values land on window.__vals as "YYYY-MM-DD" strings. Not part of the app build.
+// kit Modal; a kit RangePicker (Phase 3e-2) in the drawer; MyDatePicker1 in the modal too. Values land on window.__vals as "YYYY-MM-DD" strings. Not part of the app build.
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Drawer } from "APP/ui/drawer";
@@ -20,6 +20,7 @@ function Page() {
   const [drawer, setDrawer] = React.useState(true);
   const [modal, setModal] = React.useState(false);
   const [mdp1, setMdp1] = React.useState(null);
+  const [mdp1Modal, setMdp1Modal] = React.useState(null);
   return (
     <>
       <button type="button" data-testid="open-modal" onClick={() => setModal(true)}>
@@ -35,6 +36,8 @@ function Page() {
         }}
       >
         <div style={{ padding: 24, display: "grid", gap: 16, maxWidth: 360 }}>
+          {/* another form value, to see that an Escape on the calendar leaves it as typed */}
+          <input data-testid="drawer-note" placeholder="Drawer note" />
           <DatePicker placeholder="Kit date" format="DD/MM/YYYY" onChange={(d) => (window.__vals.kit = iso(d))} style={{ width: "100%" }} />
           <MyDatePicker1
             label="Wrapper date"
@@ -67,6 +70,17 @@ function Page() {
         footer={null}
       >
         <DatePicker placeholder="Modal date" format="DD/MM/YYYY" onChange={(d) => (window.__vals.modal = iso(d))} style={{ width: "100%" }} />
+        <div data-testid="modal-mdp1">
+          <MyDatePicker1
+            label="Modal wrapper date"
+            name="modalWrapperDate"
+            value={mdp1Modal}
+            onChange={(d) => {
+              window.__vals.mdp1Modal = iso(d);
+              setMdp1Modal(d);
+            }}
+          />
+        </div>
       </Modal>
     </>
   );
