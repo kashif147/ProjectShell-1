@@ -8,9 +8,9 @@ import {
 } from "react";
 import {
   Table,
-  DatePicker,
   Switch,
 } from "antd";
+import { DatePicker } from "../../ui/date-picker";
 import { TimePicker } from "../../ui/time-picker";
 import { Select } from "../../ui/select";
 import { Checkbox } from "../../ui/checkbox";

@@ -100,6 +100,9 @@ const PRE = {
   "hdrfilter+time": ["text:Date Received"],
   "ced+sched": ["date:0:20"],
   hdrroster: ["Create"],
+  // 3e-4a: the batch year filters, and Create's batch form (its batch date)
+  "hdrremind+create": ["Create"],
+  "hdrcancb+create": ["Create"],
   // payment forms: Save draft with the stored values (a bank, work location and country not in the
   // lists), and after picks (bank, frequency); the PATCH body is recorded, never answered
   "payso+save": ["Save draft"],
@@ -111,7 +114,8 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office"
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
-  "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time"];
+  "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
+  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -248,7 +252,7 @@ async function runScreen(browser, side, screen, runDir) {
   };
   await loadPage();
 
-  const out = { screen, pre: [], selects: [], act: [] };
+  const out = { screen, pre: [], selects: [], act: [], reshown: [] };
   // the screen's steps; run again (record = false) when a field the steps showed has been closed
   // by an earlier field's keys (3e-3: antd's Escape in the date filter's time field closes the panel)
   const runPre = async (record = true) => {
@@ -332,6 +336,8 @@ async function runScreen(browser, side, screen, runDir) {
   const reshow = async (attr, i) => {
     const wasShown = await p.evaluate(([attr, i]) => { const r = document.querySelector(`[${attr}="${i}"]`); return !!r && r.hasAttribute("data-shown0"); }, [attr, i]);
     if (!wasShown || (await shownNow(attr, i))) return false;
+    // recorded and compared: an earlier field's keys closed the container this field sits in
+    out.reshown.push(`${attr === "data-tcmp" ? "time" : "date"} ${i}`);
     await runPre(false);
     return true;
   };
@@ -890,7 +896,7 @@ async function runScreen(browser, side, screen, runDir) {
     const acts = (x) => x.act.map(([i, , st]) => [i, st]);
     const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
     const tgeo = (x) => (x.times || []).map((g) => g && { ...g, impl: undefined });
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
     const antdTimes = (x) => (x.times || []).filter((g) => g && g.impl === "antd").length;

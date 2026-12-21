@@ -5,10 +5,10 @@ import { React, useEffect, useState } from "react";
 import {
   Button,
   Divider,
-  DatePicker,
   Table,
   Space,
 } from "antd";
+import { DatePicker } from "../../ui/date-picker";
 import { Radio } from "../../ui/radio";
 import { message } from "../../ui/feedback";
 import { UploadOutlined, UserOutlined } from "@ant-design/icons";
