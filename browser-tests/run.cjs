@@ -236,6 +236,8 @@ async function run() {
 const HAS_KIT_DATE = fs.existsSync(path.join(APP, "src/ui/date-picker.jsx"));
 // the kit TimePicker (3e-3): the scaffold that re-exported antd has no kit panel
 const HAS_KIT_TIME = fs.existsSync(path.join(APP, "src/ui/styles/time-picker.css"));
+// the kit DatePicker's showTime (3e-4b)
+const HAS_KIT_DATETIME = HAS_KIT_DATE && fs.readFileSync(path.join(APP, "src/ui/date-picker.jsx"), "utf8").includes("ps-date__popup--time");
 
 async function runKitDate(page, clickAt) {
   const vals = () => page.evaluate(() => window.__vals);
@@ -497,6 +499,54 @@ async function runKitDate(page, clickAt) {
       check("date filter: Escape closes only the calendar", { calendar: await calendarOpen(), menu: await menu.count(), end: await menu.getByPlaceholder("End date").inputValue(), drawers: await drawers() }, { calendar: 0, menu: 1, end: "", drawers: 1 });
       await clickAt(menu.getByRole("button", { name: "Apply" }));
       check("date filter: Apply sends the start of the picked day", { value: (await vals()).filter }, { value: [`${start} 00:00:00`] });
+    });
+  }
+
+  if (HAS_KIT_DATETIME) {
+    const field = () => page.getByPlaceholder("Schedule send");
+    const focusIn = () => page.evaluate(() => document.activeElement && document.activeElement.placeholder);
+    const tcell = (col, label) => page.locator(`.ps-date__popup .ps-time__column--${col} li`, { hasText: new RegExp(`^${label}$`) });
+    await kit("kit date and time picker in a kit drawer (3e-4b)", async () => {
+      await clickAt(field());
+      const pb = await page.locator(".ps-date__popup").boundingBox();
+      const vw = page.viewportSize().width;
+      check("date time (drawer): calendar with hour and minute columns, OK disabled, focus in the field, inside the window", {
+        calendar: await calendarOpen(), columns: await page.locator(".ps-date__popup .ps-time__column").count(), ok: await page.locator(".ps-date__popup .ps-date__ok").isDisabled(), focus: await focusIn(), inside: pb.x >= 0 && pb.x + pb.width <= vw,
+      }, { calendar: 1, columns: 2, ok: true, focus: "Schedule send", inside: true });
+      await clickAt(day("15"));
+      check("date time (drawer): a day is a draft; the calendar stays open, focus in the field", {
+        value: (await vals()).dt || null, field: /-15 00:00$/.test(await field().inputValue()), calendar: await calendarOpen(), focus: await focusIn(),
+      }, { value: null, field: true, calendar: 1, focus: "Schedule send" });
+      await clickAt(tcell("hour", "10"));
+      await clickAt(tcell("minute", "30"));
+      await clickAt(page.locator(".ps-date__popup .ps-date__ok"));
+      check("date time (drawer): OK sends the day and time; calendar closes, drawer stays", {
+        value: /-15 10:30$/.test((await vals()).dt || ""), calendar: await calendarOpen(), drawers: await drawers(),
+      }, { value: true, calendar: 0, drawers: 1 });
+    });
+
+    await kit("kit date and time picker Escape in a kit drawer (3e-4b)", async () => {
+      await clickAt(page.getByTestId("drawer-note"));
+      await page.keyboard.type("keep me");
+      await clickAt(field());
+      await clickAt(day("16"));
+      await clickAt(tcell("hour", "09"));
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+      check("date time (drawer): Escape after a draft closes only the calendar, the draft dropped, other values kept", {
+        calendar: await calendarOpen(), drawers: await drawers(), closes: (await closes()).drawer, field: await field().inputValue(), note: await page.getByTestId("drawer-note").inputValue(), value: (await vals()).dt || null,
+      }, { calendar: 0, drawers: 1, closes: 0, field: "", note: "keep me", value: null });
+      await clickAt(field());
+      await clickAt(day("16"));
+      await clickAt(page.getByTestId("drawer-note"));
+      await page.waitForTimeout(300);
+      check("date time (drawer): a click outside drops the draft too", { calendar: await calendarOpen(), field: await field().inputValue(), value: (await vals()).dt || null }, { calendar: 0, field: "", value: null });
+      await clickAt(field());
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+      check("date time (drawer): the next Escape closes the drawer, no calendar left", { closes: (await closes()).drawer, calendar: await calendarOpen() }, { closes: 1, calendar: 0 });
     });
   }
 

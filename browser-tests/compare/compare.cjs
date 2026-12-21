@@ -103,6 +103,9 @@ const PRE = {
   // 3e-4a: the batch year filters, and Create's batch form (its batch date)
   "hdrremind+create": ["Create"],
   "hdrcancb+create": ["Create"],
+  // 3e-4b: the campaign's scheduled send, enabled by turning "Send immediately" off (Create
+  // campaign and Send test email are never clicked)
+  "campaign+sched": ['css:button[role="switch"]'],
   // payment forms: Save draft with the stored values (a bank, work location and country not in the
   // lists), and after picks (bank, frequency); the PATCH body is recorded, never answered
   "payso+save": ["Save draft"],
@@ -112,7 +115,7 @@ const PRE = {
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
-  "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
+  "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
   "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create"];

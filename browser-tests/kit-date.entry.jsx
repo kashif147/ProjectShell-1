@@ -3,6 +3,7 @@
 // kit Modal; a kit RangePicker (Phase 3e-2) in the drawer; MyDatePicker1 in the modal too. Values land on window.__vals as "YYYY-MM-DD" strings. Not part of the app build.
 // Phase 3e-3: a kit TimePicker and a time range in the drawer ("HH:mm"), and the grid date filter
 // DateRang (a kit Dropdown with time pickers) in the drawer; its Apply lands on window.__vals.filter.
+// Phase 3e-4b: a kit DatePicker with `showTime` ("YYYY-MM-DD HH:mm") in the drawer, on window.__vals.dt.
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Drawer } from "APP/ui/drawer";
@@ -76,6 +77,13 @@ function Page() {
               onChange={(d) => (window.__vals.range = d ? d.map(iso) : null)}
             />
           </div>
+          <DatePicker
+            showTime
+            placeholder="Schedule send"
+            format="YYYY-MM-DD HH:mm"
+            onChange={(d) => (window.__vals.dt = d ? d.format("YYYY-MM-DD HH:mm") : null)}
+            style={{ width: "100%" }}
+          />
         </div>
       </Drawer>
       <Modal
