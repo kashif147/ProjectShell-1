@@ -7,6 +7,7 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import { DayPicker } from "react-day-picker";
 import { getPortalContainer } from "./lib/portal";
 import { stackedZIndex } from "./lib/overlay";
+import { useTimeRules, TimeColumns, setUnit } from "./time-columns";
 
 dayjs.extend(customParseFormat);
 
@@ -39,10 +40,28 @@ dayjs.extend(customParseFormat);
  *   the root. ref: focus(), blur(), nativeElement.
  * - `getPopupContainer` is accepted and ignored: the calendar portals into the kit container with
  *   a z-index above the layer it opens from (as the kit Select).
+ * - `showTime` (date picker, Phase 3e-4b; true or an object of the kit TimePicker's time props):
+ *   the calendar gets the kit TimePicker's columns beside it (units from the time part of `format`,
+ *   default "YYYY-MM-DD HH:mm:ss") and a footer with "Now" and "OK". A clicked day or time cell is a
+ *   draft shown in the field: a day keeps the draft's (else the value's) time of day, else 00:00:00;
+ *   a time cell keeps the draft's (else the value's) day, else today; then each unit moves onto the
+ *   steps (antd: milliseconds to the 100 below). OK or Enter sends the draft (or the value, which is
+ *   no change); Escape, a click outside or Tab drops it (the kit TimePicker's rule; antd moves focus
+ *   into its panel on a cell click, where Escape, Tab and Enter do nothing). "Now" sends the current
+ *   moment at once. A typed complete date and time commits as a typed date does. The value is sent
+ *   as it is (no start of day); a change of any unit is a change.
  */
 
 const BASE_Z_INDEX = 1050;
 const DEFAULT_FORMAT = { date: "YYYY-MM-DD", month: "YYYY-MM", year: "YYYY" };
+const DEFAULT_TIME_FORMAT = "YYYY-MM-DD HH:mm:ss";
+// the time part of a date-time format ("DD/MM/YYYY HH:mm" -> "HH:mm"), for the time columns
+const timeFormatOf = (fmt) => {
+  const parts = String(fmt || "")
+    .split(" ")
+    .filter((part) => /[Hhms]/.test(part.replace(/\[[^\]]*\]/g, "")) || /^[aA]$/.test(part));
+  return parts.length ? parts.join(" ") : "HH:mm:ss";
+};
 const DEFAULT_PLACEHOLDER = { date: "Select date", month: "Select month", year: "Select year" };
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -125,6 +144,9 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
     dropdownClassName,
     popupStyle,
     showToday = true,
+    showTime,
+    showNow = true,
+    disabledTime,
     className,
     style,
     id,
@@ -145,6 +167,7 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
     locale,
     ...rest
   } = props;
+  const withTime = !!showTime && picker === "date";
 
   const { componentDisabled, componentSize } = ConfigProvider.useConfig();
   const formItem = React.useContext(FormItemStatusContext) || {};
@@ -153,12 +176,21 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
   const size = sizeProp ?? componentSize;
   const borderless = variant === "borderless" || bordered === false;
 
-  const formats = (Array.isArray(formatProp) ? formatProp : [formatProp || DEFAULT_FORMAT[picker] || DEFAULT_FORMAT.date]).filter(
-    (f) => typeof f === "string",
-  );
+  const formats = (
+    Array.isArray(formatProp) ? formatProp : [formatProp || (withTime ? DEFAULT_TIME_FORMAT : DEFAULT_FORMAT[picker] || DEFAULT_FORMAT.date)]
+  ).filter((f) => typeof f === "string");
   const displayFormat = formats[0];
   const placeholder = placeholderProp !== undefined ? placeholderProp : DEFAULT_PLACEHOLDER[picker] || DEFAULT_PLACEHOLDER.date;
   const unit = picker === "month" ? "month" : picker === "year" ? "year" : "day";
+  const timeOptions = withTime && typeof showTime === "object" ? showTime : {};
+  const timeRules = useTimeRules(
+    {
+      ...timeOptions,
+      format: timeOptions.format || timeFormatOf(displayFormat),
+      disabledTime: typeof disabledTime === "function" ? (d) => disabledTime(d) : undefined,
+    },
+    undefined,
+  );
 
   const [rawValue, setRawValue] = useMergedState(valueProp, defaultValue);
   const value = toDayjs(rawValue);
@@ -171,6 +203,8 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
   const [zIndex, setZIndex] = React.useState(BASE_Z_INDEX);
   // typed text while editing (null = show the value)
   const [text, setText] = React.useState(null);
+  // showTime: the day and time clicked in this opening, not sent until OK / Enter (null = none)
+  const [draft, setDraft] = React.useState(null);
   // the calendar's month / panel while open
   const initialPanel = picker === "month" ? "month" : picker === "year" ? "year" : "date";
   const [panel, setPanel] = React.useState(initialPanel);
@@ -196,14 +230,14 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
     if (!t) return null;
     for (const f of formats) {
       const d = dayjs(t, f, true);
-      if (d.isValid()) return d.startOf(unit);
+      if (d.isValid()) return withTime ? d : d.startOf(unit);
     }
     return null;
   };
   const typed = text !== null ? parseText(text) : null;
-  const typedValid = typed && !isDisabledDate(typed) ? typed : null;
-  // the date the calendar marks as selected: a valid typed date, else the value
-  const shownSelected = text !== null && typedValid ? typedValid : value;
+  const typedValid = typed && !isDisabledDate(typed) && !(withTime && timeRules.isDisabled(typed)) ? typed : null;
+  // the date the calendar marks as selected: the draft, a valid typed date, else the value
+  const shownSelected = withTime && draft ? draft : text !== null && typedValid ? typedValid : value;
 
   const setOpen = (next) => {
     if (disabled && next) return;
@@ -220,6 +254,11 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
     setViewDate((shownSelected || dayjs()).startOf("month"));
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // showTime: closing (OK, Escape, outside, Tab) ends the draft
+  React.useEffect(() => {
+    if (!open) setDraft(null);
+  }, [open]);
+
   // outside mouse down closes
   React.useEffect(() => {
     if (!open) return undefined;
@@ -235,10 +274,13 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
   });
 
   const commit = (next, { exact = false } = {}) => {
-    const d = next ? (exact ? next : next.startOf(unit)) : null;
+    const d = next ? (exact || withTime ? next : next.startOf(unit)) : null;
     setText(null);
-    // as antd: the same day (month, year) as the value is no change, even when the value has a time
-    if ((!d && !value) || (d && value && d.isSame(value, unit))) return;
+    setDraft(null);
+    // as antd: the same day (month, year) as the value is no change, even when the value has a time;
+    // with showTime, the same moment
+    if (!d && !value) return;
+    if (d && value && (withTime ? d.valueOf() === value.valueOf() : d.isSame(value, unit))) return;
     if (valueProp === undefined) setRawValue(d);
     if (onChange) onChange(d, d ? d.format(displayFormat) : "");
   };
@@ -249,10 +291,33 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
     setOpen(false);
   };
 
+  // ---- showTime drafts ----------------------------------------------------------------------
+  // the moment the time columns show and a click builds on: the draft, a valid typed value, the value
+  const timeBase = draft || (text !== null ? typedValid : null) || value;
+  const draftDay = (day) => {
+    if (isDisabledDate(day)) return;
+    const b = timeBase;
+    const next = b ? day.hour(b.hour()).minute(b.minute()).second(b.second()).millisecond(b.millisecond()) : day.startOf("day");
+    setText(null);
+    setDraft(timeRules.validTime(next));
+  };
+  const draftTime = (key, v) => {
+    const next = setUnit(timeBase || dayjs().startOf("day"), key, v);
+    setText(null);
+    setDraft(timeRules.validTime(next));
+  };
+  const confirm = () => {
+    const d = draft || (text !== null ? typedValid : null) || value;
+    if (!d) return;
+    commit(d, { exact: true });
+    setOpen(false);
+  };
+
   // ---- input --------------------------------------------------------------------------------
   const handleInputChange = (event) => {
     const t = event.target.value;
     setText(t);
+    setDraft(null);
     if (!open) setOpen(true);
     const d = parseText(t);
     if (d && !isDisabledDate(d)) setViewDate(d.startOf("month"));
@@ -262,6 +327,11 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
     if (onKeyDown) onKeyDown(event);
     if (event.defaultPrevented) return;
     const k = event.key;
+    if (k === "Enter" && withTime && open && draft) {
+      event.preventDefault();
+      confirm();
+      return;
+    }
     if (k === "Enter") {
       if (text !== null && text !== valueText) {
         if (typedValid) {
@@ -288,6 +358,13 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
     if (onFocus) onFocus(event);
   };
   const handleBlur = (event) => {
+    // showTime: React DayPicker focuses a clicked day; the panel stays open and focus returns to
+    // the field, so Enter and Escape keep working (as the kit TimePicker)
+    const to = event.relatedTarget;
+    if (withTime && open && to instanceof Node && popupRef.current && popupRef.current.contains(to)) {
+      if (inputRef.current) inputRef.current.focus();
+      return;
+    }
     setFocused(false);
     if (text !== null) {
       if (typedValid) commit(typedValid);
@@ -371,7 +448,7 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
         month={viewDate.toDate()}
         onMonthChange={(m) => setViewDate(dayjs(m).startOf("month"))}
         selected={shownSelected ? shownSelected.startOf("day").toDate() : undefined}
-        onSelect={(d) => pick(dayjs(d).startOf("day"))}
+        onSelect={(d) => (withTime ? draftDay(dayjs(d).startOf("day")) : pick(dayjs(d).startOf("day")))}
         disabled={disabledDate ? (d) => isDisabledDate(dayjs(d)) : undefined}
         weekStartsOn={0}
         showOutsideDays
@@ -443,8 +520,29 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
   }
 
   const todayDisabled = isDisabledDate(today.startOf("day"));
-  const footer =
-    picker === "date" && panel === "date" && showToday ? (
+  const okDisabled = !(draft || (text !== null ? typedValid : null) || value);
+  const footer = withTime ? (
+    <div className="ps-date__footer ps-date__footer--time">
+      {showNow ? (
+        <button
+          type="button"
+          className="ps-date__now"
+          aria-disabled={todayDisabled || undefined}
+          onClick={() => {
+            // as antd: the current moment, moved onto the steps
+            if (!todayDisabled) pick(timeRules.validTime(dayjs()), { exact: true });
+          }}
+        >
+          Now
+        </button>
+      ) : (
+        <span />
+      )}
+      <button type="button" className="ps-date__ok" disabled={okDisabled} onClick={confirm}>
+        OK
+      </button>
+    </div>
+  ) : picker === "date" && panel === "date" && showToday ? (
       <div className="ps-date__footer">
         <button
           type="button"
@@ -461,7 +559,7 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
     ) : null;
 
   const hasClear = allowClear && !disabled && !!value;
-  const shownText = text !== null ? text : valueText;
+  const shownText = text !== null ? text : withTime && draft ? draft.format(displayFormat) : valueText;
   const inputProps = {};
   Object.keys(rest).forEach((k) => {
     if (k.startsWith("aria-")) inputProps[k] = rest[k];
@@ -557,12 +655,29 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
                     id={popupId}
                     role="dialog"
                     aria-label={placeholder}
-                    className={cx("ps-date__popup", popupClassName || dropdownClassName)}
+                    className={cx("ps-date__popup", withTime && "ps-date__popup--time", popupClassName || dropdownClassName)}
                     style={popupStyle}
                     onMouseDown={(e) => e.preventDefault()}
                   >
-                    {header}
-                    <div className="ps-date__body">{body}</div>
+                    {withTime ? (
+                      <div className="ps-date__main">
+                        <div className="ps-date__calendar">
+                          {header}
+                          <div className="ps-date__body">{body}</div>
+                        </div>
+                        {panel === "date" ? (
+                          <div className="ps-date__time">
+                            <div className="ps-date__time-head">{timeBase ? timeBase.format(timeRules.fmt) : ""}</div>
+                            <TimeColumns rules={timeRules} shown={timeBase} refDate={timeBase} onPick={draftTime} />
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <>
+                        {header}
+                        <div className="ps-date__body">{body}</div>
+                      </>
+                    )}
                     {footer}
                   </div>
                 </PopperPrimitive.Content>,

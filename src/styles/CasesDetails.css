@@ -726,6 +726,15 @@
   font-weight: 400;
 }
 
+/* The kit DatePicker in the summary rows (3e-4b: Date Received, Date Resolved): the same flex share
+   and 180px cap as antd's picker above, so the calendar icon lines up with the select arrows; the
+   date keeps the regular weight antd showed. */
+.summary-field-single .ps-date {
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+}
+
 /* "Created By / On" (CreatedByOn in CasesDetails.js): looks like the kit read-only fields beside
    it (36px, surface background, 6px corners, transparent 1px border and 12px left inset so the
    values line up), but the name shortens with "…" and the date and time never do. The right
