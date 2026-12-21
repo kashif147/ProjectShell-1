@@ -7,10 +7,10 @@ import {
   Empty,
   Row,
   Col,
-  DatePicker,
   Tag,
   Spin,
 } from "antd";
+import { DatePicker } from "../../ui/date-picker";
 import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { Checkbox } from "../../ui/checkbox";
