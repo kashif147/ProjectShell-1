@@ -7,7 +7,6 @@ import React, {
 } from "react";
 import {
   Form,
-  DatePicker,
   Row,
   Col,
   Card,
@@ -17,6 +16,7 @@ import {
   Spin,
   Alert,
 } from "antd";
+import { DatePicker } from "../../ui/date-picker";
 import { Select } from "../../ui/select";
 import { message } from "../../ui/feedback";
 import dayjs from "dayjs";
