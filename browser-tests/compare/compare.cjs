@@ -112,11 +112,17 @@ const PRE = {
   "payso+picks": ["pick:0:Ulster Bank", "pick:1:Monthly", "Save draft"],
   "paysd+save": ["Save draft"],
   "paydd+save": ["Save draft"],
+  // 3e-5: the payment form dates picked, then Save draft (the PATCH body is recorded, never
+  // answered): another start or commencing day, an empty signature date (today's month), the DD
+  // signed date
+  "payso+dates": ["date:0:11", "date:1:15", "Save draft"],
+  "paysd+dates": ["date:0:11", "date:1:15", "Save draft"],
+  "paydd+dates": ["date:0:15", "Save draft"],
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
-  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
+  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
   "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
