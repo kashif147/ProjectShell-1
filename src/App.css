@@ -680,13 +680,16 @@ body {
 
 .app-top-nav__search .ant-select,
 .app-top-nav__search .ant-select-auto-complete,
-.app-top-nav__search .ant-select-selector {
+.app-top-nav__search .ant-select-selector,
+.app-top-nav__search .ps-autocomplete {
   width: 100% !important;
 }
 
-/* Top-bar member search (still an antd AutoComplete): Refined Enterprise search field -
-   36px, 6px radius, quiet fill at rest, brand ring on focus. Tokens: src/ui/styles/tokens.css. */
-.app-top-nav__search .ant-input-affix-wrapper {
+/* Top-bar member search (kit AutoComplete + Input since 3f; the antd selectors are kept until
+   Phase 7): Refined Enterprise search field - 36px, 6px radius, quiet fill at rest, brand ring on
+   focus. Tokens: src/ui/styles/tokens.css. */
+.app-top-nav__search .ant-input-affix-wrapper,
+.app-top-nav__search .ps-input-affix {
   align-items: center;
   background: var(--ps-surface-2) !important;
   border: 1px solid var(--ps-line-control) !important;
@@ -707,18 +710,22 @@ body {
   box-shadow: none !important;
 }
 
-.app-top-nav__search .ant-input-affix-wrapper:hover {
+.app-top-nav__search .ant-input-affix-wrapper:hover,
+.app-top-nav__search .ps-input-affix:hover {
   border-color: var(--ps-text-3) !important;
 }
 
 .app-top-nav__search .ant-input-affix-wrapper-focused,
-.app-top-nav__search .ant-input-affix-wrapper-focused:hover {
+.app-top-nav__search .ant-input-affix-wrapper-focused:hover,
+.app-top-nav__search .ps-input-affix--focused,
+.app-top-nav__search .ps-input-affix--focused:hover {
   background: var(--ps-surface) !important;
   border-color: var(--ps-brand-strong) !important;
   box-shadow: 0 0 0 3px var(--ps-brand-soft) !important;
 }
 
-.app-top-nav__search .ant-input-affix-wrapper .ant-input {
+.app-top-nav__search .ant-input-affix-wrapper .ant-input,
+.app-top-nav__search .ps-input-affix > .ps-input {
   background: transparent !important;
   color: var(--ps-text);
   font-family: var(--ps-font);
@@ -727,7 +734,8 @@ body {
   line-height: calc(var(--ps-control-h) - 2px) !important;
 }
 
-.app-top-nav__search .ant-input-affix-wrapper .ant-input::placeholder {
+.app-top-nav__search .ant-input-affix-wrapper .ant-input::placeholder,
+.app-top-nav__search .ps-input-affix > .ps-input::placeholder {
   color: var(--ps-text-3);
   font-weight: 400;
 }
@@ -737,7 +745,13 @@ body {
   margin-inline-end: 8px;
 }
 
-.app-top-nav__search .ant-input-suffix .ant-btn {
+/* the kit affix already has an 8px gap */
+.app-top-nav__search .ps-input__prefix {
+  color: var(--ps-text-3);
+}
+
+.app-top-nav__search .ant-input-suffix .ant-btn,
+.app-top-nav__search .ps-input__suffix .ant-btn {
   background: transparent !important;
   border: 0 !important;
   color: var(--ps-text-3) !important;

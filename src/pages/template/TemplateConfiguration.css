@@ -290,20 +290,23 @@
 }
 
 .template-bookmark-member-search .ant-select-auto-complete,
-.template-bookmark-member-search .ant-select {
+.template-bookmark-member-search .ant-select,
+.template-bookmark-member-search .ps-autocomplete {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
 }
 
-.template-bookmark-member-search .ant-input-affix-wrapper {
+.template-bookmark-member-search .ant-input-affix-wrapper,
+.template-bookmark-member-search .ps-input-affix {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
   box-sizing: border-box;
 }
 
-.template-bookmark-member-search .ant-input-affix-wrapper .ant-input {
+.template-bookmark-member-search .ant-input-affix-wrapper .ant-input,
+.template-bookmark-member-search .ps-input-affix > .ps-input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

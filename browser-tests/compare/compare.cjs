@@ -221,7 +221,8 @@ async function prepare(label, ref) {
 // ---- driving a screen --------------------------------------------------------------------------
 const ASSET = /\.(js|css|html|woff2?|png|svg|ttf)(\?|$)/;
 const SEL = {
-  roots: ".ant-select, .ps-select",
+  // antd's AutoComplete is an .ant-select too: member search fields are driven separately (3f)
+  roots: ".ant-select:not(.ant-select-auto-complete), .ps-select",
   openList: ".ant-select-dropdown:not(.ant-select-dropdown-hidden), .ps-select__popup",
   option: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option, .ps-select__popup .ps-select__option",
 };
@@ -246,7 +247,9 @@ async function runScreen(browser, side, screen, runDir) {
     if ((u.startsWith("file:") && ASSET.test(u)) || u.startsWith("https://cdn.jsdelivr.net/npm/bootstrap@")) return r.continue().catch(() => {});
     const url = new URL(u);
     // a relative URL (an unset base URL) resolves under the side's own folder: keep what follows it
-    const where = u.startsWith("file:") ? `file:${url.pathname.slice(side.out.length)}` : url.pathname.split("/").slice(-3).join("/");
+    const where = (u.startsWith("file:") ? `file:${url.pathname.slice(side.out.length)}` : url.pathname.split("/").slice(-3).join("/")) +
+      // the member search text is in the query (3f)
+      (/\/profile\/search$/.test(url.pathname) ? url.search : "");
     if (q.method() !== "OPTIONS" && phase !== "load") reqs.push(`${phase}: ${q.method()} ${where}${q.method() === "GET" ? "" : " " + (q.postData() || "").slice(0, 300)}`);
     const f = fixture(q.method(), url.pathname);
     return f ? r.fulfill(f) : r.abort();
@@ -877,6 +880,102 @@ async function runScreen(browser, side, screen, runDir) {
     out.dateAct.push([i, st]);
   }
 
+  // ---- member search fields (3f): antd AutoComplete or kit AutoComplete ----
+  // Each field from a fresh load: geometry; then type "ex" (the fixture answers three fictional
+  // members), the list (texts, offset and width against the field), ArrowDown twice + Enter (what
+  // the field shows, overlays still open); a fresh load again: type "ex", pick the 2nd option by
+  // mouse; then Escape twice (text, list, overlays after each).
+  phase = "msearch";
+  out.ms = [];
+  const MS = ".ant-select-auto-complete, .ps-autocomplete";
+  const markMs = () => p.evaluate((MS) => {
+    let i = 0;
+    for (const el of document.querySelectorAll(MS)) el.setAttribute("data-mcmp", String(i++));
+    return i;
+  }, MS);
+  const msState = (i) => p.evaluate((i) => {
+    const r = document.querySelector(`[data-mcmp="${i}"]`);
+    if (!r) return "gone";
+    const input = r.querySelector("input");
+    const vis = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden").length;
+    const opts = [...document.querySelectorAll(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option, .ps-autocomplete__option")];
+    const pop = document.querySelector(".ant-select-dropdown:not(.ant-select-dropdown-hidden), .ps-autocomplete__popup");
+    const fr = r.getBoundingClientRect();
+    const pr = pop && opts.length ? pop.getBoundingClientRect() : null;
+    return {
+      value: input ? input.value : null,
+      focused: document.activeElement === input,
+      options: opts.slice(0, 5).map((o) => o.textContent.replace(/\s+/g, " ").trim().slice(0, 40)),
+      list: pr ? { dx: Math.round(pr.left - fr.left), below: Math.round(pr.top - fr.bottom), w: Math.round(pr.width - fr.width), h: Math.round(pr.height),
+        rows: opts.slice(0, 5).map((o) => Math.round(o.getBoundingClientRect().height)) } : null,
+      overlays: vis(".ps-drawer, .ps-modal, .ant-drawer-content, .ant-modal-content"),
+    };
+  }, i);
+  const msGeo = (i) => p.evaluate((i) => {
+    const r = document.querySelector(`[data-mcmp="${i}"]`);
+    const input = r.querySelector("input");
+    const box = input.closest(".ant-input-affix-wrapper, .ps-input-affix") || input;
+    const b = box.getBoundingClientRect();
+    const ir = input.getBoundingClientRect();
+    const cs = getComputedStyle(box);
+    const is = getComputedStyle(input);
+    const hit = document.elementFromPoint(ir.x + ir.width / 2, ir.y + ir.height / 2);
+    return {
+      w: Math.round(b.width), h: Math.round(b.height), textStart: Math.round(ir.left - b.left),
+      border: `${cs.borderTopWidth} ${cs.borderTopColor}`, radius: cs.borderTopLeftRadius, bg: cs.backgroundColor,
+      font: `${is.fontSize} ${is.fontFamily.split(",")[0]}`, color: is.color, placeholder: input.placeholder, disabled: input.disabled,
+      covered: !(hit && (hit === input || box.contains(hit))),
+    };
+  }, i);
+  const msn = await markMs();
+  for (let i = 0; i < msn; i++) {
+    const st = [];
+    try {
+      if (i > 0 || out.act.length || (out.dateAct || []).length) {
+        await loadPage();
+        await runPre(false);
+        await markMs();
+      }
+      const g = await msGeo(i);
+      out.ms.push(["geo", i, g]);
+      if (g.covered || g.disabled) {
+        out.ms.push(["act", i, g.covered ? "covered" : "disabled"]);
+        continue;
+      }
+      const inp = p.locator(`[data-mcmp="${i}"] input`);
+      await inp.click();
+      await p.keyboard.type("ex");
+      await p.waitForTimeout(900);
+      st.push(["typed", await msState(i)]);
+      await p.keyboard.press("ArrowDown");
+      await p.keyboard.press("ArrowDown");
+      await p.waitForTimeout(200);
+      await p.keyboard.press("Enter");
+      await p.waitForTimeout(900);
+      st.push(["enter", await msState(i)]);
+      await loadPage();
+      await runPre(false);
+      await markMs();
+      await p.locator(`[data-mcmp="${i}"] input`).click();
+      await p.keyboard.type("ex");
+      await p.waitForTimeout(900);
+      const second = p.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option, .ps-autocomplete__option").nth(1);
+      if (await second.count()) {
+        await second.click();
+        await p.waitForTimeout(900);
+      }
+      st.push(["mouse", await msState(i)]);
+      for (let k = 0; k < 2; k++) {
+        await p.keyboard.press("Escape");
+        await p.waitForTimeout(400);
+        st.push([`esc${k + 1}`, await msState(i)]);
+      }
+    } catch (e) {
+      st.push(["err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
+    }
+    out.ms.push(["act", i, st]);
+  }
+
   out.reqs = reqs;
   out.errs = errs;
   if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}.png`), fullPage: true });
@@ -905,7 +1004,7 @@ async function runScreen(browser, side, screen, runDir) {
     const acts = (x) => x.act.map(([i, , st]) => [i, st]);
     const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
     const tgeo = (x) => (x.times || []).map((g) => g && { ...g, impl: undefined });
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
     const antdTimes = (x) => (x.times || []).filter((g) => g && g.impl === "antd").length;
