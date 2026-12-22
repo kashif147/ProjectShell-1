@@ -14,6 +14,15 @@ only the list, not the overlay around it). Escape after typed search text is com
 (single, multiple and tags) and checked in the kit and antd modals: the text clears first, then the
 list closes, and only then does Escape reach the overlay.
 
+When the tree has the kit AutoComplete (`src/ui/auto-complete.jsx`, Phase 3f), it also bundles
+`kit-member-search.entry.jsx`: the real `MemberSearch` in a kit Drawer, a kit Modal and the top
+bar's layout, with its data modules (Redux, router, axios, the profile and subscription slices, the
+unsaved-form guard) replaced by `stubs/member-search-stubs.js` (fictional members). It checks the
+search request, a mouse pick above the drawer and modal (focus kept, overlay open), Enter picking
+the first result, Escape (list open: clears, the drawer stays; list closed: the drawer closes, as
+antd), Add Member from the no-match row, and the top bar's 36px field and navigation.
+`PS_BROWSER_DEBUG=1` prints progress and that page's errors as it runs.
+
 It guards the #98 regression fixed in #130: antd popups mounted in the kit drawer's root
 inherited `pointer-events: none`, so clicks on options fell through. Jest runs in jsdom, which
 does no hit-testing, so it cannot catch this.

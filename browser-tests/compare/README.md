@@ -35,6 +35,12 @@ Per screen it prints `SAME` or `DIFF` for:
   (focus, Enter on the closed field, ArrowDown twice + Enter, ArrowDown + Escape) with the form's
   submit events counted (an Enter that submits the form shows here). A select under a drawer or
   modal mask is skipped;
+- **msearch** (3f): each member search field (antd `AutoComplete` or the kit's; antd's is left out
+  of **selects**): its box, text start, border, radius, font and placeholder, then from a fresh load
+  type `ex` (the fixture answers three fictional members; the list's texts, offset and width
+  against the field), ArrowDown twice + Enter, and from another fresh load a mouse pick of the
+  second result followed by Escape twice (what the field shows, focus, the list and the overlays
+  still open after each);
 - **reqs**: requests made after load (method, path, and the body of anything but GET; a relative
   URL, from an API base URL that is unset offline, is shown from the side's folder on, so both
   sides read alike);

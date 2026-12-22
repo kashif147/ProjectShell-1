@@ -36,7 +36,7 @@ function compileTailwind() {
   return css;
 }
 
-function bundle(tailwindCss, entry = "drawer-popups.entry.jsx", name = "index") {
+function bundle(tailwindCss, entry = "drawer-popups.entry.jsx", name = "index", replace = [], env = null) {
   const webpack = require(path.join(NM, "webpack"));
   return new Promise((resolve, reject) => {
     webpack(
@@ -69,7 +69,15 @@ function bundle(tailwindCss, entry = "drawer-popups.entry.jsx", name = "index") 
             { test: /\.(woff2?|svg|png|jpe?g|gif|ttf|eot)$/, type: "asset/inline" },
           ],
         },
-        plugins: [new webpack.DefinePlugin({ "process.env.NODE_ENV": JSON.stringify("development") })],
+        plugins: [
+          new webpack.DefinePlugin(
+            env
+              ? { "process.env": JSON.stringify({ NODE_ENV: "development", ...env }) }
+              : { "process.env.NODE_ENV": JSON.stringify("development") },
+          ),
+          // stand-ins for modules a page's component reaches outside the UI (e.g. Redux, axios)
+          ...replace.map(([request, file]) => new webpack.NormalModuleReplacementPlugin(request, file)),
+        ],
       },
       (err, stats) => {
         if (err) return reject(err);
@@ -228,8 +236,138 @@ async function run() {
 
   if (HAS_KIT_SELECT) await runKitSelect(page, clickAt);
   if (HAS_KIT_DATE) await runKitDate(page, clickAt);
+  if (HAS_KIT_AUTOCOMPLETE) await runKitMemberSearch(page, clickAt);
   check("no page errors", pageErrors, []);
   await browser.close();
+}
+
+// ---- MemberSearch on the kit AutoComplete (Phase 3f) in a kit Drawer, a kit Modal, the top bar --
+const HAS_KIT_AUTOCOMPLETE = fs.existsSync(path.join(APP, "src/ui/auto-complete.jsx"));
+
+async function runKitMemberSearch(page, clickAt) {
+  const state = () => page.evaluate(() => ({ picked: window.__picked, added: window.__added, closes: window.__closes, ms: window.__ms }));
+  const drawers = () => page.locator("[data-ps-drawer]:not([hidden]) .ps-drawer").count();
+  const listItems = () => page.locator(".ps-autocomplete__option");
+  const option = (text) => page.locator(".ps-autocomplete__option", { hasText: text });
+  const field = (scope) => page.locator(`${scope} input[role="combobox"]`);
+  const value = (scope) => field(scope).inputValue();
+  const focusedIn = (scope) => page.evaluate((sc) => document.activeElement === document.querySelector(`${sc} input[role="combobox"]`), scope);
+  // the element a click at the option's centre would hit is inside the option (not under a mask)
+  const optionOnTop = (text) =>
+    option(text).first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return el.contains(hit);
+    });
+  const typeIn = async (scope, text) => {
+    await clickAt(field(scope));
+    await page.keyboard.type(text);
+    await page.waitForTimeout(600);
+  };
+  if (process.env.PS_BROWSER_DEBUG) page.on("pageerror", (e) => console.error("[pageerror]", e.message));
+  const ms = async (name, fn) => {
+    if (process.env.PS_BROWSER_DEBUG) console.error("[ms]", name);
+    try {
+      await page.goto("file://" + path.join(OUT, "ms.html"));
+      await page.waitForSelector("[data-ps-drawer] .ps-drawer");
+      await fn();
+    } catch (e) {
+      results.push({ name: `${name}: could not complete`, ok: false, actual: e.message.split("\n")[0], expected: "no error" });
+    }
+  };
+  const D = '[data-testid="drawer-body"]';
+
+  await ms("member search in a kit drawer: mouse pick", async () => {
+    await typeIn(D, "ex");
+    check("member search (drawer): one request for the text", (await state()).ms.requests.map((u) => u.split("?")[1]), ["q=ex"]);
+    check("member search (drawer): results listed, above the drawer", { n: await listItems().count(), onTop: await optionOnTop("Ann") }, { n: 2, onTop: true });
+    await clickAt(option("Ann"));
+    const st = await state();
+    check("member search (drawer): mouse pick reaches the host", st.picked, [["drawer", "p-ann"]]);
+    check("member search (drawer): shows the member, list closed, focus kept, drawer open", {
+      value: await value(D),
+      list: await listItems().count(),
+      focused: await focusedIn(D),
+      drawers: await drawers(),
+    }, { value: "Ann Example (EX102)", list: 0, focused: true, drawers: 1 });
+    check("member search (drawer): the shown text is not searched", (await state()).ms.requests.length, 1);
+  });
+
+  await ms("member search in a kit drawer: keyboard", async () => {
+    await typeIn(D, "ex");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(200);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    check("member search (drawer): Enter picks the first result (as antd)", (await state()).picked, [["drawer", "p-bob"]]);
+    check("member search (drawer): Enter keeps the drawer open", await drawers(), 1);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    check("member search (drawer): Escape with the list closed clears and closes the drawer (as antd)", {
+      closes: (await state()).closes.drawer,
+      drawers: await drawers(),
+    }, { closes: 1, drawers: 0 });
+  });
+
+  await ms("member search in a kit drawer: Escape with the list open", async () => {
+    await typeIn(D, "ex");
+    check("member search (drawer): list open", await listItems().count(), 2);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    check("member search (drawer): Escape clears the text and the list, drawer stays, focus kept", {
+      value: await value(D),
+      list: await listItems().count(),
+      drawers: await drawers(),
+      focused: await focusedIn(D),
+    }, { value: "", list: 0, drawers: 1, focused: true });
+  });
+
+  await ms("member search in a kit drawer: no match, Add Member", async () => {
+    await typeIn(D, "nobody");
+    const add = page.locator(".ps-autocomplete__option button", { hasText: "Add as new attendee" });
+    check("member search (drawer): no-match row with Add Member", await add.count(), 1);
+    await clickAt(add);
+    const st = await state();
+    check("member search (drawer): Add Member hands over the text, nothing picked, field cleared", {
+      added: st.added,
+      picked: st.picked,
+      value: await value(D),
+      drawers: await drawers(),
+    }, { added: ["nobody"], picked: [], value: "", drawers: 1 });
+  });
+
+  await ms("member search in a kit modal", async () => {
+    await clickAt(page.locator(".ps-drawer__close"));
+    await page.waitForTimeout(400);
+    await clickAt(page.locator('[data-testid="open-modal"]'));
+    await page.waitForTimeout(400);
+    const M = ".ps-modal";
+    await typeIn(M, "ex");
+    check("member search (modal): results above the modal", await optionOnTop("Bob"), true);
+    await clickAt(option("Bob"));
+    check("member search (modal): mouse pick, modal stays open", {
+      picked: (await state()).picked,
+      modalCloses: (await state()).closes.modal,
+      value: await value(M),
+    }, { picked: [["modal", "p-bob"]], modalCloses: 0, value: "Bob Sample (EX10)" });
+  });
+
+  await ms("member search in the top bar", async () => {
+    await clickAt(page.locator(".ps-drawer__close"));
+    await page.waitForTimeout(400);
+    const T = '[data-testid="topbar"]';
+    const look = await page.locator(`${T} .ps-input-affix`).evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { h: Math.round(el.getBoundingClientRect().height), radius: cs.borderTopLeftRadius };
+    });
+    check("member search (top bar): 36px field, 6px radius", look, { h: 36, radius: "6px" });
+    await typeIn(T, "ex");
+    await clickAt(option("Ann"));
+    const nav = (await state()).ms.navigated;
+    check("member search (top bar): pick opens the member's details", nav.map((n) => [n.pathname, /p-ann/.test(n.search)]), [["/Details", true]]);
+    check("member search (top bar): field cleared after navigating", await value(T), "");
+  });
 }
 
 // ---- kit DatePicker (Phase 3e) in a kit Drawer and Modal ---------------------------------------
@@ -906,9 +1044,22 @@ async function runKitSelect(page, clickAt) {
 (async () => {
   try {
     const css = compileTailwind();
+    if (process.env.PS_BROWSER_DEBUG) console.error("[run] bundling");
     await bundle(css);
     if (HAS_KIT_SELECT) await bundle(css, "kit-select.entry.jsx", "kit");
     if (HAS_KIT_DATE) await bundle(css, "kit-date.entry.jsx", "date");
+    if (HAS_KIT_AUTOCOMPLETE) {
+      const stub = path.join(__dirname, "stubs/member-search-stubs.js");
+      await bundle(css, "kit-member-search.entry.jsx", "ms", [
+        /^react-redux$/,
+        /^react-router-dom$/,
+        /^axios$/,
+        /profileSubscriptionSlice$/,
+        /features\/profiles\/SearchProfile$/,
+        /context\/UnsavedFormContext$/,
+      ].map((re) => [re, stub]), { REACT_APP_PROFILE_SERVICE_URL: "https://profile.example.test/api" });
+    }
+    if (process.env.PS_BROWSER_DEBUG) console.error("[run] bundled");
     await run();
   } catch (e) {
     console.error("test run failed:", e.message);

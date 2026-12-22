@@ -73,6 +73,12 @@ const RULES = [
   ["GET", /\/lookup(s)?\/?$/i, { success: true, data: LOOKUPS }],
   ["GET", /\/lookuptype(s)?\/?$/i, { success: true, data: [] }],
   // Entra provisioning: the roles a connection's default role may be (invented)
+  // member search (profile-service, 3f): three fictional members for any text
+  ["GET", /\/profile\/search$/, { data: { results: [
+    { _id: "HM1", membershipNumber: "EX102", personalInfo: { forename: "Ann", surname: "Example" }, contactInfo: { personalEmail: "ann@example.com" } },
+    { _id: "HM2", membershipNumber: "EX10", personalInfo: { forename: "Bob", surname: "Sample" }, contactInfo: { personalEmail: "bob@example.com" } },
+    { _id: "HM3", membershipNumber: "ZZ100", personalInfo: { forename: "Cara", surname: "Test" }, contactInfo: {} },
+  ] } }],
   // cases
   ["GET", /\/issues\/search$/, { data: [{ _id: "I2", caseTitle: "Overtime claim", internalReferenceNumber: "IR-0002" }, { _id: "I3", caseTitle: "Grading appeal", internalReferenceNumber: "IR-0003" }] }],
   ["GET", /\/issues\/I1$/, { data: ISSUE }],

@@ -184,7 +184,7 @@ function Header() {
           ) : null}
         </div>
         <span className="tw-h-6 tw-w-px tw-flex-none tw-bg-border max-[900px]:tw-hidden" aria-hidden="true" />
-        {/* Member search is still Ant Design (AutoComplete, shared with ~20 forms; Phase 3).
+        {/* Member search: the kit AutoComplete + Input since 3f (shared with ~20 forms).
             App.css .app-top-nav__search gives it the Refined look here. */}
         {showSearch ? (
           <div

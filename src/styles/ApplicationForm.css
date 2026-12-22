@@ -338,9 +338,20 @@
   margin-inline-end: 8px;
 }
 
+/* kit field (3f): the affix already has an 8px gap */
+.application-form-topbar-actions
+  .member-search-field--compact
+  .ps-input__prefix {
+  color: #8fa0a1;
+}
+
 .application-form-topbar-actions
   .member-search-field--compact
   .ant-input-prefix
+  .anticon,
+.application-form-topbar-actions
+  .member-search-field--compact
+  .ps-input__prefix
   .anticon {
   font-size: 14px;
 }
@@ -348,6 +359,10 @@
 .application-form-topbar-actions
   .member-search-field--compact
   .ant-input-suffix
+  .ant-btn,
+.application-form-topbar-actions
+  .member-search-field--compact
+  .ps-input__suffix
   .ant-btn {
   color: #8fa0a1;
   height: 18px !important;
@@ -359,6 +374,10 @@
 .application-form-topbar-actions
   .member-search-field--compact
   .ant-input-suffix
+  .ant-btn:hover,
+.application-form-topbar-actions
+  .member-search-field--compact
+  .ps-input__suffix
   .ant-btn:hover {
   color: var(--app-form-teal-deep);
 }
@@ -366,7 +385,8 @@
 .application-form-topbar-actions .member-search-field--compact .ant-select,
 .application-form-topbar-actions
   .member-search-field--compact
-  .ant-select-selector {
+  .ant-select-selector,
+.application-form-topbar-actions .member-search-field--compact .ps-autocomplete {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -378,7 +398,10 @@
 
 .application-form-topbar-actions
   .member-search-field--compact
-  .ant-input-affix-wrapper {
+  .ant-input-affix-wrapper,
+.application-form-topbar-actions
+  .member-search-field--compact
+  .ps-input-affix {
   align-items: center;
   background: #fbfdfd !important;
   border: 1.5px solid var(--app-form-border) !important;
@@ -397,13 +420,20 @@
   .ant-input-affix-wrapper-focused,
 .application-form-topbar-actions
   .member-search-field--compact
-  .ant-input-affix-wrapper:focus-within {
+  .ant-input-affix-wrapper:focus-within,
+.application-form-topbar-actions
+  .member-search-field--compact
+  .ps-input-affix--focused,
+.application-form-topbar-actions
+  .member-search-field--compact
+  .ps-input-affix:focus-within {
   background: #fff !important;
   border-color: var(--app-form-teal) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-form-teal) 14%, transparent) !important;
 }
 
-.application-form-topbar-actions .member-search-field--compact .ant-input {
+.application-form-topbar-actions .member-search-field--compact .ant-input,
+.application-form-topbar-actions .member-search-field--compact .ps-input-affix > .ps-input {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -417,7 +447,10 @@
 
 .application-form-topbar-actions
   .member-search-field--compact
-  .ant-input::placeholder {
+  .ant-input::placeholder,
+.application-form-topbar-actions
+  .member-search-field--compact
+  .ps-input-affix > .ps-input::placeholder {
   color: #a6b5b6 !important;
 }
 
@@ -1105,7 +1138,8 @@
 .application-mgt-shell .recruited-by-search-control .member-search-field,
 .application-mgt-shell .recruited-by-search-control .ant-select,
 .application-mgt-shell .recruited-by-search-control .ant-select-selector,
-.application-mgt-shell .recruited-by-search-control .ant-select-auto-complete {
+.application-mgt-shell .recruited-by-search-control .ant-select-auto-complete,
+.application-mgt-shell .recruited-by-search-control .ps-autocomplete {
   align-items: center;
   background: transparent !important;
   border: 0 !important;
@@ -1118,7 +1152,8 @@
 
 .application-mgt-shell
   .recruited-by-search-control
-  .ant-input-affix-wrapper {
+  .ant-input-affix-wrapper,
+.application-mgt-shell .recruited-by-search-control .ps-input-affix {
   align-items: center;
   background: transparent !important;
   border: 0 !important;
@@ -1130,7 +1165,8 @@
 }
 
 .application-mgt-shell .recruited-by-search-control .ant-input,
-.application-mgt-shell .recruited-by-search-control .my-input-field {
+.application-mgt-shell .recruited-by-search-control .my-input-field,
+.application-mgt-shell .recruited-by-search-control .ps-input-affix > .ps-input {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -1151,7 +1187,16 @@
   margin-inline-end: 8px;
 }
 
-.application-mgt-shell .recruited-by-search-control .ant-input-prefix .anticon {
+/* kit field (3f): the affix already has an 8px gap */
+.application-mgt-shell .recruited-by-search-control .ps-input__prefix {
+  align-items: center;
+  color: #8fa0a1;
+  display: flex;
+  height: auto;
+}
+
+.application-mgt-shell .recruited-by-search-control .ant-input-prefix .anticon,
+.application-mgt-shell .recruited-by-search-control .ps-input__prefix .anticon {
   font-size: 14px;
 }
 
@@ -1161,7 +1206,8 @@
   margin-inline-start: 4px;
 }
 
-.application-mgt-shell .recruited-by-search-control .ant-input-suffix .ant-btn {
+.application-mgt-shell .recruited-by-search-control .ant-input-suffix .ant-btn,
+.application-mgt-shell .recruited-by-search-control .ps-input__suffix .ant-btn {
   color: #8fa0a1;
   height: 18px !important;
   min-height: 18px !important;

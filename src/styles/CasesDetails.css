@@ -726,6 +726,14 @@
   font-weight: 400;
 }
 
+/* The kit member search (3f: Related Member(s)): antd's AutoComplete is an .ant-select, so it took
+   the flex share and 180px cap above; the kit field keeps them. */
+.summary-field-single .ps-autocomplete {
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+}
+
 /* The kit DatePicker in the summary rows (3e-4b: Date Received, Date Resolved): the same flex share
    and 180px cap as antd's picker above, so the calendar icon lines up with the select arrows; the
    date keeps the regular weight antd showed. */
