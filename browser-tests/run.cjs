@@ -237,8 +237,87 @@ async function run() {
   if (HAS_KIT_SELECT) await runKitSelect(page, clickAt);
   if (HAS_KIT_DATE) await runKitDate(page, clickAt);
   if (HAS_KIT_AUTOCOMPLETE) await runKitMemberSearch(page, clickAt);
+  if (HAS_KIT_UPLOAD) await runKitUpload(page, clickAt);
   check("no page errors", pageErrors, []);
   await browser.close();
+}
+
+// ---- the kit Upload / Upload.Dragger (Phase 3g) in a kit Drawer -----------------------------------
+const HAS_KIT_UPLOAD = fs.existsSync(path.join(APP, "src/ui/upload.jsx"));
+
+async function runKitUpload(page, clickAt) {
+  const state = () => page.evaluate(() => ({ up: window.__up, lists: window.__lists }));
+  const rows = (scope) => page.locator(`[data-testid="${scope}"] .ps-upload-list__item`);
+  const names = async (scope) => (await rows(scope).allTextContents()).map((t) => t.trim());
+  const file = (name, mimeType) => ({ name, mimeType, buffer: Buffer.from("example") });
+  // a real click must reach the trigger through the drawer root (pointer-events: none) and open
+  // the browser's file chooser
+  const chooseWith = async (locator, files) => {
+    const chooser = page.waitForEvent("filechooser", { timeout: 1500 });
+    await clickAt(locator);
+    const fc = await chooser;
+    await fc.setFiles(files);
+    await page.waitForTimeout(300);
+    return fc;
+  };
+  const kit = async (name, fn) => {
+    try {
+      await page.goto("file://" + path.join(OUT, "upload.html"));
+      await page.waitForSelector("[data-ps-drawer] .ps-drawer");
+      await fn();
+    } catch (e) {
+      results.push({ name: `${name}: could not complete`, ok: false, actual: e.message.split("\n")[0], expected: "no error" });
+    }
+  };
+
+  await kit("kit upload: Dragger click", async () => {
+    const fc = await chooseWith(page.locator('[data-testid="drag-hint"]'), [file("a.pdf", "application/pdf"), file("tool.exe", "application/x-msdownload")]);
+    check("kit upload (Dragger): the chooser allows several files", fc.isMultiple(), true);
+    check("kit upload (Dragger): beforeUpload gets each file with the batch", (await state()).up, [["drag", "a.pdf", 2], ["drag", "tool.exe", 2]]);
+    check("kit upload (Dragger): LIST_IGNORE leaves a file out of the list", await names("dragger"), ["a.pdf"]);
+    await clickAt(page.locator('[data-testid="dragger"] button[title="Remove file"]'));
+    check("kit upload (Dragger): the remove button takes it out", { list: await names("dragger"), change: (await state()).lists.drag }, { list: [], change: [] });
+  });
+
+  await kit("kit upload: Dragger drop", async () => {
+    const zone = page.locator('[data-testid="dragger"] .ps-upload-drag');
+    const dt = await page.evaluateHandle(() => {
+      const d = new DataTransfer();
+      d.items.add(new File(["x"], "scan.png", { type: "image/png" }));
+      d.items.add(new File(["x"], "notes.txt", { type: "text/plain" }));
+      return d;
+    });
+    await page.locator('[data-testid="drag-hint"]').dispatchEvent("dragover", { dataTransfer: dt });
+    await page.waitForTimeout(100);
+    check("kit upload (Dragger): dragover marks the drop area", await zone.evaluate((el) => el.classList.contains("ps-upload-drag--hover")), true);
+    await page.locator('[data-testid="drag-hint"]').dispatchEvent("drop", { dataTransfer: dt });
+    await page.waitForTimeout(300);
+    check("kit upload (Dragger): a drop is filtered by accept", { up: (await state()).up, list: await names("dragger") }, { up: [["drag", "scan.png", 1]], list: ["scan.png"] });
+    check("kit upload (Dragger): the drop clears the hover mark", await zone.evaluate((el) => el.classList.contains("ps-upload-drag--hover")), false);
+  });
+
+  await kit("kit upload: button child", async () => {
+    const fc = await chooseWith(page.locator('[data-testid="choose"]'), [file("first.pdf", "application/pdf")]);
+    check("kit upload (button): a single-file chooser", fc.isMultiple(), false);
+    await chooseWith(page.locator('[data-testid="choose"]'), [file("second.pdf", "application/pdf")]);
+    check("kit upload (button): maxCount 1 keeps the newest", await names("button-upload"), ["second.pdf"]);
+    check("kit upload (button): the drawer stays open", await page.locator("[data-ps-drawer]:not([hidden]) .ps-drawer").count(), 1);
+  });
+
+  await kit("kit upload: disabled", async () => {
+    await clickAt(page.locator('[data-testid="toggle-disabled"]'));
+    let opened = false;
+    const onChooser = () => {
+      opened = true;
+    };
+    page.on("filechooser", onChooser);
+    await clickAt(page.locator('[data-testid="drag-hint"]'));
+    await clickAt(page.locator('[data-testid="choose"]'));
+    await page.waitForTimeout(300);
+    page.off("filechooser", onChooser);
+    check("kit upload (disabled): no chooser opens", opened, false);
+    check("kit upload (disabled): not-allowed cursor on the drop area", await page.locator('[data-testid="dragger"] .ps-upload-drag').evaluate((el) => getComputedStyle(el).cursor), "not-allowed");
+  });
 }
 
 // ---- MemberSearch on the kit AutoComplete (Phase 3f) in a kit Drawer, a kit Modal, the top bar --
@@ -1059,6 +1138,7 @@ async function runKitSelect(page, clickAt) {
         /context\/UnsavedFormContext$/,
       ].map((re) => [re, stub]), { REACT_APP_PROFILE_SERVICE_URL: "https://profile.example.test/api" });
     }
+    if (HAS_KIT_UPLOAD) await bundle(css, "kit-upload.entry.jsx", "upload");
     if (process.env.PS_BROWSER_DEBUG) console.error("[run] bundled");
     await run();
   } catch (e) {

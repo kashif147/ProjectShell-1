@@ -59,6 +59,8 @@ const AUDIT_ITEMS = [
 ].map(([field, oldValue, newValue, actorDisplayName], i) => ({ auditLogId: `AL${i}`, field, oldValue, newValue, actorDisplayName, occurredAt: auditAgo(5 + i * 7), resourceType: "profile", action: "update" }));
 
 const RULES = [
+  // tenant branding upload (3g): a fictional asset url back
+  ["POST", /\/tenants\/T1\/branding\/assets$/, { data: { url: "https://assets.example.test/logo.png" } }],
   ["GET", /\/payment-forms\/HPF-(SO|SD|DD)$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").pop()] } })],
   ["GET", /\/countries$/, { data: [{ _id: "CIE", name: "Ireland" }, { _id: "CFR", name: "France" }, { _id: "CDE", name: "Germany" }] }],
   // year-end renewal (subscription-service): three invented years, no batch yet

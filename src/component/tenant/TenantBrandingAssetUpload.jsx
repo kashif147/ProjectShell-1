@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Upload, Button, Image, Typography } from "antd";
+import { Button, Image, Typography } from "antd";
+import { Upload } from "../../ui/upload";
 import { message } from "../../ui/feedback";
 import { UploadOutlined, LoadingOutlined } from "@ant-design/icons";
 import axios from "axios";

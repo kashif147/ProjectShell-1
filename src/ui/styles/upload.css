@@ -1,0 +1,206 @@
+/*
+ * Kit Upload / Upload.Dragger (src/ui/upload.jsx), Refined standard (Phase 3g): Inter text, a file
+ * list of 24px rows 6px apart (about antd's list height; 6px radius, hover surface-2, the remove
+ * button always shown on the right, a 2px brand progress bar laid over the foot of an uploading
+ * row so the list does not grow), and a drop area with a dashed control border on surface-2
+ * that takes the brand colour on hover or while files are dragged over it. Disabled: not-allowed
+ * cursor, muted text.
+ *
+ * Plain classes (no .ps-ui scope) so it works anywhere; call sites style their own drop area
+ * content and size (CreateCasesDrawer.css `.case-upload-dragger`).
+ */
+
+.ps-upload-wrapper {
+  font-family: var(--ps-font);
+  font-size: 14px;
+  /* antd's 22px lines, so a drop area's text keeps its height in the drawer */
+  line-height: 1.5715;
+  color: var(--ps-text);
+}
+
+.ps-upload {
+  outline: 0;
+}
+
+.ps-upload-select {
+  display: inline-block;
+}
+
+.ps-upload--hidden {
+  display: none;
+}
+
+.ps-upload__trigger {
+  outline: 0;
+}
+
+.ps-upload--disabled,
+.ps-upload--disabled .ps-upload__trigger {
+  cursor: not-allowed;
+}
+
+/* drop area */
+.ps-upload-drag {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  background: var(--ps-surface-2);
+  border: 1px dashed var(--ps-line-control);
+  border-radius: var(--ps-radius-menu);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.ps-upload-drag .ps-upload-btn {
+  display: table;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 16px 0;
+}
+
+.ps-upload-drag .ps-upload-drag-container {
+  display: table-cell;
+  vertical-align: middle;
+}
+
+.ps-upload-drag:not(.ps-upload--disabled):hover,
+.ps-upload-drag.ps-upload-drag--hover:not(.ps-upload--disabled) {
+  border-color: var(--ps-brand);
+}
+
+.ps-upload-drag.ps-upload--disabled {
+  color: var(--ps-text-3);
+  cursor: not-allowed;
+  background: var(--ps-surface-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-upload-drag {
+    transition: none;
+  }
+}
+
+/* file list */
+.ps-upload-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-upload-list:not(:empty) {
+  margin-top: 8px;
+}
+
+.ps-upload-list__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 0 2px 0 6px;
+  border-radius: var(--ps-radius-control);
+  font-size: 14px;
+}
+
+.ps-upload-list__item:hover {
+  background: var(--ps-surface-2);
+}
+
+.ps-upload-list__icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--ps-text-3);
+}
+
+.ps-upload-list__icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ps-upload-list__spin {
+  animation: ps-upload-spin 1s linear infinite;
+}
+
+@keyframes ps-upload-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-upload-list__spin {
+    animation: none;
+  }
+}
+
+.ps-upload-list__name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ps-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+a.ps-upload-list__name {
+  color: var(--ps-brand);
+  text-decoration: none;
+}
+
+a.ps-upload-list__name:hover {
+  text-decoration: underline;
+}
+
+.ps-upload-list__item--error .ps-upload-list__name,
+.ps-upload-list__item--error .ps-upload-list__icon {
+  color: var(--ps-danger);
+}
+
+.ps-upload-list__remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--ps-text-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ps-radius-control);
+  cursor: pointer;
+}
+
+.ps-upload-list__remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ps-upload-list__remove:hover {
+  color: var(--ps-danger);
+  background: var(--ps-danger-bg);
+}
+
+.ps-upload-list__remove:focus-visible {
+  outline: 2px solid var(--ps-ring);
+  outline-offset: 1px;
+}
+
+.ps-upload-list__progress {
+  position: absolute;
+  right: 30px;
+  bottom: -3px;
+  left: 28px;
+  height: 2px;
+  overflow: hidden;
+  background: var(--ps-line);
+  border-radius: 1px;
+}
+
+.ps-upload-list__bar {
+  height: 100%;
+  background: var(--ps-brand);
+}
