@@ -743,35 +743,14 @@ function MyDeatails() {
       disabled: true,
     },
   ];
+  // Containment (2026-12-23): this upload used to send the chosen file straight to a third-party
+  // mock host and showed three hard-coded sample files. There is no internal document endpoint
+  // for a new profile yet, so the control is disabled and sends nothing until one is approved.
   const props = {
-    action: "https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload",
-    onChange({ file, fileList }) {
-      if (file.status !== "uploading") {
-        console.log(file, fileList);
-      }
-    },
-    defaultFileList: [
-      {
-        uid: "1",
-        name: "khan.png",
-        status: "done",
-        url: "http://www.bise.com/khan.png",
-        percent: 33,
-      },
-      {
-        uid: "2",
-        name: "Error",
-        status: "done",
-        url: "http://www.bise.com/yyy.png",
-      },
-      {
-        uid: "3",
-        name: "zzz.png",
-        status: "uploading",
-        // custom error message to show
-        url: "http://www.bise.com/zzz.png",
-      },
-    ],
+    disabled: true,
+    openFileDialogOnClick: false,
+    showUploadList: false,
+    beforeUpload: () => false,
   };
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const rowSelection = {
@@ -1480,12 +1459,10 @@ function MyDeatails() {
               </div>
               <div className="d-flex justify-content-center upload-container">
                 <Upload {...props}>
-                  <div
-                    className="d-flex
-                    "
-                  >
-                    <p className="star">*</p>
-                    <Button icon={<UploadOutlined />}>Click to Upload</Button>
+                  <div className="d-flex">
+                    <Button icon={<UploadOutlined />} disabled title="Document upload is not available yet">
+                      Click to Upload
+                    </Button>
                   </div>
                 </Upload>
               </div>
