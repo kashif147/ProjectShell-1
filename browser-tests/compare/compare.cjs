@@ -913,6 +913,8 @@ async function runScreen(browser, side, screen, runDir) {
   }, i);
   const msGeo = (i) => p.evaluate((i) => {
     const r = document.querySelector(`[data-mcmp="${i}"]`);
+    // a field below the fold (Case Details' Related Member(s)) is brought into view first
+    r.scrollIntoView({ block: "center" });
     const input = r.querySelector("input");
     const box = input.closest(".ant-input-affix-wrapper, .ps-input-affix") || input;
     const b = box.getBoundingClientRect();
