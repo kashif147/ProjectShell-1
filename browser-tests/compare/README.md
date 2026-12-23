@@ -42,14 +42,15 @@ Per screen it prints `SAME` or `DIFF` for:
   second result followed by Escape twice (what the field shows, focus, the list and the overlays
   still open after each);
 - **upload** (3g): each upload (antd `Upload` or the kit's), from a fresh load: the trigger or drop
-  area (size, border, radius, background, padding), the hidden input (accept, multiple, disabled)
+  area (size, border, radius, background, padding), a drop area's content box and the outer
+  wrapper (place and size against the area, padding, border, radius, background), the hidden input (accept, multiple, disabled)
   and the listed files (names, row heights); then fictional files set on the input (a PDF, and for
   a multiple input also an `.exe` the call site may refuse) and the same again after 800 ms. The
   `tenantbrand` screen is a saved fictional tenant on the Branding tab, so its uploads are enabled;
   its asset upload is answered from the fixtures;
 - **reqs**: requests made after load (method, path, and the body of anything but GET; a multipart
   body by its parts' names, file names, types and values, without the random boundary or file
-  content; a relative URL, from an API base URL that is unset offline, is shown from the side's
+  content; during the upload part, a request's host too; a relative URL, from an API base URL that is unset offline, is shown from the side's
   folder on, so both sides read alike);
 - **errs**: page errors.
 

@@ -58,7 +58,7 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 16px 0;
+  padding: 16px;
 }
 
 .ps-upload-drag .ps-upload-drag-container {

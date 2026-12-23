@@ -249,7 +249,10 @@ async function runScreen(browser, side, screen, runDir) {
     // a relative URL (an unset base URL) resolves under the side's own folder: keep what follows it
     const where = (u.startsWith("file:") ? `file:${url.pathname.slice(side.out.length)}` : url.pathname.split("/").slice(-3).join("/")) +
       // the member search text is in the query (3f)
-      (/\/profile\/search$/.test(url.pathname) ? url.search : "");
+      (/\/profile\/search$/.test(url.pathname) ? url.search : "") +
+      // an upload's destination host (3g; the API base URLs are unset offline, so a host here is
+      // one the call site names itself)
+      (phase === "upload" && !u.startsWith("file:") ? ` @${url.host}` : "");
     // a multipart body (an upload, 3g) has a random boundary: keep its parts' names, file names,
     // types and values (a file's content is left out), plus the X-Requested-With header
     const body = () => {
@@ -1010,9 +1013,19 @@ async function runScreen(browser, side, screen, runDir) {
     const rows = [...w.querySelectorAll(".ant-upload-list-item, .ps-upload-list__item")];
     const vis = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden").length;
     const zr = zone ? zone.getBoundingClientRect() : null;
+    // the drop area's content box (the call site's hint) and the outer wrapper, against the zone
+    const inner = w.querySelector(".ant-upload-drag-container, .ps-upload-drag-container");
+    const rel = (el) => {
+      if (!el || !zr) return null;
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.x - zr.x), y: Math.round(r.y - zr.y), w: Math.round(r.width), h: Math.round(r.height) };
+    };
+    const ws = getComputedStyle(w);
     const zs = zone ? getComputedStyle(zone) : null;
     return {
       zone: zr ? { w: Math.round(zr.width), h: Math.round(zr.height), border: `${zs.borderTopWidth} ${zs.borderTopStyle} ${zs.borderTopColor}`, radius: zs.borderTopLeftRadius, bg: zs.backgroundColor, pad: zs.padding } : null,
+      inner: rel(inner),
+      wrap: { ...rel(w), pad: ws.padding, border: `${ws.borderTopWidth} ${ws.borderTopStyle}`, radius: ws.borderTopLeftRadius, bg: ws.backgroundColor },
       input: input ? { accept: input.getAttribute("accept"), multiple: input.multiple, disabled: input.disabled } : null,
       rows: rows.map((r) => [r.textContent.replace(/\s+/g, " ").trim().slice(0, 40), Math.round(r.getBoundingClientRect().height)]),
       text: w.closest(".ps-drawer, .ant-drawer-content, body").innerText.match(/[\w.-]+\.(pdf|png|exe)/g) || [],
