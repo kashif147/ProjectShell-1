@@ -119,7 +119,7 @@ const PRE = {
   "paysd+dates": ["date:0:11", "date:1:15", "Save draft"],
   "paydd+dates": ["date:0:15", "Save draft"],
 };
-const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
+const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
@@ -249,8 +249,21 @@ async function runScreen(browser, side, screen, runDir) {
     // a relative URL (an unset base URL) resolves under the side's own folder: keep what follows it
     const where = (u.startsWith("file:") ? `file:${url.pathname.slice(side.out.length)}` : url.pathname.split("/").slice(-3).join("/")) +
       // the member search text is in the query (3f)
-      (/\/profile\/search$/.test(url.pathname) ? url.search : "");
-    if (q.method() !== "OPTIONS" && phase !== "load") reqs.push(`${phase}: ${q.method()} ${where}${q.method() === "GET" ? "" : " " + (q.postData() || "").slice(0, 300)}`);
+      (/\/profile\/search$/.test(url.pathname) ? url.search : "") +
+      // an upload's destination host (3g; the API base URLs are unset offline, so a host here is
+      // one the call site names itself)
+      (phase === "upload" && !u.startsWith("file:") ? ` @${url.host}` : "");
+    // a multipart body (an upload, 3g) has a random boundary: keep its parts' names, file names,
+    // types and values (a file's content is left out), plus the X-Requested-With header
+    const body = () => {
+      const ct = q.headers()["content-type"] || "";
+      if (!/multipart\/form-data/.test(ct)) return (q.postData() || "").slice(0, 300);
+      const raw = (q.postDataBuffer() || Buffer.alloc(0)).toString("latin1");
+      const parts = [...raw.matchAll(/Content-Disposition: form-data; name="([^"]*)"(?:; filename="([^"]*)")?\r\n(?:Content-Type: ([^\r]*)\r\n)?\r\n([^\r]*)/g)]
+        .map(([, n, fn, t, v]) => (fn !== undefined ? `${n}=<file ${fn} ${t || ""}>` : `${n}=${v.slice(0, 40)}`));
+      return `multipart[${parts.join(", ")}]${q.headers()["x-requested-with"] ? " xrw" : ""}`;
+    };
+    if (q.method() !== "OPTIONS" && phase !== "load") reqs.push(`${phase}: ${q.method()} ${where}${q.method() === "GET" ? "" : " " + body()}`);
     const f = fixture(q.method(), url.pathname);
     return f ? r.fulfill(f) : r.abort();
   });
@@ -913,6 +926,8 @@ async function runScreen(browser, side, screen, runDir) {
   }, i);
   const msGeo = (i) => p.evaluate((i) => {
     const r = document.querySelector(`[data-mcmp="${i}"]`);
+    // a field below the fold (Case Details' Related Member(s)) is brought into view first
+    r.scrollIntoView({ block: "center" });
     const input = r.querySelector("input");
     const box = input.closest(".ant-input-affix-wrapper, .ps-input-affix") || input;
     const b = box.getBoundingClientRect();
@@ -976,6 +991,75 @@ async function runScreen(browser, side, screen, runDir) {
     out.ms.push(["act", i, st]);
   }
 
+  // ---- uploads (3g): antd Upload / Dragger or the kit's ----
+  // Each upload from a fresh load: the trigger and drop area (box, border, radius, background,
+  // padding), the hidden input (accept, multiple, disabled) and the listed files (names, row
+  // height); then fictional files set on the input (one PDF, and for a multiple input a second
+  // file the call site may refuse), the list and the open overlays after 800 ms. What was sent goes
+  // to `reqs` (the route records it and answers from the fixtures, or aborts).
+  phase = "upload";
+  out.up = [];
+  const UP = ".ant-upload-wrapper, .ps-upload-wrapper";
+  const markUp = () => p.evaluate((UP) => {
+    let i = 0;
+    for (const el of document.querySelectorAll(UP)) el.setAttribute("data-ucmp", String(i++));
+    return i;
+  }, UP);
+  const upState = (i) => p.evaluate((i) => {
+    const w = document.querySelector(`[data-ucmp="${i}"]`);
+    if (!w) return "gone";
+    const input = w.querySelector('input[type="file"]');
+    const zone = w.querySelector(".ant-upload-drag, .ps-upload-drag") || w.querySelector(".ant-upload-select, .ps-upload-select");
+    const rows = [...w.querySelectorAll(".ant-upload-list-item, .ps-upload-list__item")];
+    const vis = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden").length;
+    const zr = zone ? zone.getBoundingClientRect() : null;
+    // the drop area's content box (the call site's hint) and the outer wrapper, against the zone
+    const inner = w.querySelector(".ant-upload-drag-container, .ps-upload-drag-container");
+    const rel = (el) => {
+      if (!el || !zr) return null;
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.x - zr.x), y: Math.round(r.y - zr.y), w: Math.round(r.width), h: Math.round(r.height) };
+    };
+    const ws = getComputedStyle(w);
+    const zs = zone ? getComputedStyle(zone) : null;
+    return {
+      zone: zr ? { w: Math.round(zr.width), h: Math.round(zr.height), border: `${zs.borderTopWidth} ${zs.borderTopStyle} ${zs.borderTopColor}`, radius: zs.borderTopLeftRadius, bg: zs.backgroundColor, pad: zs.padding } : null,
+      inner: rel(inner),
+      wrap: { ...rel(w), pad: ws.padding, border: `${ws.borderTopWidth} ${ws.borderTopStyle}`, radius: ws.borderTopLeftRadius, bg: ws.backgroundColor },
+      input: input ? { accept: input.getAttribute("accept"), multiple: input.multiple, disabled: input.disabled } : null,
+      rows: rows.map((r) => [r.textContent.replace(/\s+/g, " ").trim().slice(0, 40), Math.round(r.getBoundingClientRect().height)]),
+      text: w.closest(".ps-drawer, .ant-drawer-content, body").innerText.match(/[\w.-]+\.(pdf|png|exe)/g) || [],
+      overlays: vis(".ps-drawer, .ps-modal, .ant-drawer-content, .ant-modal-content"),
+    };
+  }, i);
+  const upn = await markUp();
+  for (let i = 0; i < upn; i++) {
+    const st = [];
+    try {
+      if (i > 0 || out.act.length || (out.dateAct || []).length || (out.ms || []).length) {
+        await loadPage();
+        await runPre(false);
+        await markUp();
+      }
+      await p.evaluate((i) => document.querySelector(`[data-ucmp="${i}"]`).scrollIntoView({ block: "center" }), i);
+      st.push(["load", await upState(i)]);
+      const input = p.locator(`[data-ucmp="${i}"] input[type="file"]`);
+      if (await input.isDisabled()) {
+        st.push(["choose", "disabled"]);
+      } else {
+        const multiple = await input.evaluate((el) => el.multiple);
+        const files = [{ name: "example.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 example") }];
+        if (multiple) files.push({ name: "example.exe", mimeType: "application/x-msdownload", buffer: Buffer.from("MZ") });
+        await input.setInputFiles(files);
+        await p.waitForTimeout(800);
+        st.push(["choose", await upState(i)]);
+      }
+    } catch (e) {
+      st.push(["err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
+    }
+    out.up.push([i, st]);
+  }
+
   out.reqs = reqs;
   out.errs = errs;
   if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}.png`), fullPage: true });
@@ -1004,7 +1088,7 @@ async function runScreen(browser, side, screen, runDir) {
     const acts = (x) => x.act.map(([i, , st]) => [i, st]);
     const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
     const tgeo = (x) => (x.times || []).map((g) => g && { ...g, impl: undefined });
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], upload: [A.up || [], B.up || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
     const antdTimes = (x) => (x.times || []).filter((g) => g && g.impl === "antd").length;

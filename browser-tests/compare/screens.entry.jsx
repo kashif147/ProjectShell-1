@@ -157,6 +157,8 @@ function App() {
     case "ced": return <CreateEventDrawer open onClose={noop} />;
     case "att": return <CreateAttendeeDrawer open onClose={noop} eventId="E1" registration={REG} onApproved={noop} />;
     case "tenant": return <TenantForm onClose={noop} />;
+    // a saved (fictional) tenant on the Branding tab: the three asset uploads are enabled (3g)
+    case "tenantbrand": return <TenantForm tenant={{ _id: "T1", name: "Example Tenant", code: "EXT" }} initialTab="branding" onClose={noop} />;
     case "office": return <TenantOfficeForm onCancel={noop} onSave={noop} />;
     // 3e-3: the office opening hours (time pickers; Save schedule is never clicked)
     case "officehours": return <TenantOfficeScheduleDrawer open onClose={noop} tenantId="T1" office={OFFICE} onSaved={noop} />;
