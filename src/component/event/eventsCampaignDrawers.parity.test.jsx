@@ -253,7 +253,7 @@ describe(`Email campaign drawer: template Select (${SELECT_IMPL})`, () => {
     SELECT_IMPL === "kit"
       ? { root: ".ps-select", control: ".ps-select__control", input: ".ps-select__input", option: ".ps-select__popup .ps-select__option", value: ".ps-select__value", placeholder: ".ps-select__placeholder" }
       : { root: ".ant-select", control: ".ant-select-selector", input: ".ant-select-selection-search-input", option: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option", value: ".ant-select-selection-item", placeholder: ".ant-select-selection-placeholder" };
-  const field = () => [...document.querySelectorAll(".ant-form-item")].find((f) => /Email template/.test(f.textContent));
+  const field = () => [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((f) => /Email template/.test(f.textContent));
   const optionTexts = () => [...document.querySelectorAll(S().option)].map((o) => o.textContent);
 
   test("templates listed; search by name; the picked id is what Preview sends; required message when empty", async () => {
@@ -283,7 +283,7 @@ describe(`Email campaign drawer: template Select (${SELECT_IMPL})`, () => {
     await wait(80);
     expect(root.querySelector(S().value).textContent).toBe("Winter news");
     await wait(600); // the message leaves with antd's collapse motion
-    expect(field().querySelector(".ant-form-item-explain-error")).toBeNull();
+    expect(field().querySelector(".ant-form-item-explain-error, .ps-form-item__explain-item--error")).toBeNull();
     await act(async () => fireEvent.click(screen.getByText("Preview with sample profile")));
     await wait(50);
     expect(axios.post.mock.calls[0][1]).toEqual({ emailTemplateId: "T3", profileId: "p1" });

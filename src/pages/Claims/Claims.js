@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Button, Form, Table } from "antd";
+import { Button, Table } from "antd";
+import { Form } from "../../ui/form";
 import { Input } from "../../ui/input";
 import { PopConfirm } from '../../ui/popconfirm';
 

@@ -1,0 +1,212 @@
+/*
+ * Kit Form / Form.Item (src/ui/form.jsx), Refined standard (Phase 3h), the same field presentation
+ * as the form wrappers (src/styles/FieldRefined.css): label on top 13px medium, a red asterisk after
+ * a required label, the error under the control with an icon. An item keeps antd's 24px foot: the
+ * error line takes that space instead of pushing the next item down. The asterisk and the colon
+ * of inline / horizontal labels are drawn in CSS, so a label's text stays the label (as antd's).
+ *
+ * Plain classes (no .ps-ui scope) so it works anywhere.
+ */
+
+.ps-form {
+  margin: 0;
+  padding: 0;
+  font-family: var(--ps-font);
+  font-size: 14px;
+  line-height: 1.5715;
+  color: var(--ps-text);
+}
+
+/* ---------- item ---------- */
+.ps-form-item {
+  margin: 0 0 24px;
+  vertical-align: top;
+}
+
+.ps-form-item--with-help {
+  margin-bottom: 0;
+}
+
+.ps-form-item--hidden {
+  display: none;
+}
+
+/* ---------- label ---------- */
+/* the Gate 3 label row (FieldRefined.css): 18px, 6px above the control */
+.ps-form-item__label {
+  display: flex;
+  min-height: 18px;
+  line-height: 18px;
+  margin: 0 0 6px;
+  text-align: start;
+  white-space: normal;
+}
+
+.ps-form-item__label-text {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--ps-font);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ps-text);
+}
+
+.ps-form-item__label-text--required::before {
+  content: "*";
+  order: 1;
+  margin-left: 3px;
+  font-weight: 600;
+  color: var(--ps-danger);
+}
+
+.ps-form-item__label-text--colon::after {
+  content: ":";
+  order: 2;
+  margin: 0 8px 0 2px;
+}
+
+.ps-form-item__optional {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--ps-text-3);
+}
+
+/* ---------- control ---------- */
+.ps-form-item__control {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ps-form-item__control-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--ps-control-h);
+}
+
+.ps-form-item__control-input > * {
+  flex: auto;
+  max-width: 100%;
+}
+
+/* a checkbox, switch or button child keeps its own width */
+.ps-form-item__control-input > :is(.ps-check, .ps-check-group, .ps-radio, .ps-switch, button) {
+  flex: none;
+}
+
+/* ---------- error / help / extra (in the item's 24px foot) ---------- */
+/* Gate 3's inline error: 6px under the control; the line keeps antd's 24px foot (no jump) */
+.ps-form-item__explain {
+  min-height: 24px;
+  padding-top: 6px;
+}
+
+.ps-form-item__explain-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--ps-text-3);
+}
+
+.ps-form-item__explain-item--error {
+  color: var(--ps-danger);
+}
+
+.ps-form-item__explain-item--warning {
+  color: var(--ps-warning);
+}
+
+.ps-form-item__explain-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.ps-form-item__extra {
+  min-height: 18px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ps-text-3);
+}
+
+/* ---------- feedback icon (hasFeedback) ---------- */
+.ps-form-item__feedback-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ps-form-item__feedback-icon--success {
+  color: var(--ps-success);
+}
+
+.ps-form-item__feedback-icon--warning {
+  color: var(--ps-warning);
+}
+
+.ps-form-item__feedback-icon--error {
+  color: var(--ps-danger);
+}
+
+.ps-form-item__feedback-icon--validating {
+  color: var(--ps-brand);
+}
+
+.ps-form-item__spin {
+  animation: ps-form-spin 1s linear infinite;
+}
+
+@keyframes ps-form-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- inline layout (antd: items in a wrapping row, no foot unless there is an error) ---------- */
+.ps-form--inline {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.ps-form--inline .ps-form-item {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  margin: 0 16px 0 0;
+}
+
+.ps-form--inline .ps-form-item__label,
+.ps-form--horizontal .ps-form-item__label {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-height: var(--ps-control-h);
+  margin: 0;
+}
+
+/* ---------- horizontal layout (antd's default; no labelCol grid here) ---------- */
+.ps-form--horizontal .ps-form-item {
+  display: flex;
+  align-items: flex-start;
+}
+
+.ps-form--horizontal .ps-form-item__control {
+  flex: 1 1 0;
+}
+
+/* an item that sets layout="vertical" inside an inline / horizontal form */
+.ps-form .ps-form-item--vertical {
+  display: block;
+}
+
+.ps-form .ps-form-item--vertical > .ps-form-item__label {
+  display: block;
+  min-height: 0;
+  margin: 0 0 6px;
+}

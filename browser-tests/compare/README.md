@@ -18,7 +18,8 @@ Per screen it prints `SAME` or `DIFF` for:
 - **pre**: the clicks that open the drawer under test (`PRE` in `compare.cjs`, e.g. `roster+rec`
   opens New Event, then Recursion; a step is a button name, `text:<exact text>`, `css:<selector>`
   for the last match, `#tab2`, `sel:<option>`, `pick:<n>:<option>` (pick it in the n-th select,
-  0-based, then Escape) or `width:<px>` (the screen's container width));
+  0-based, then Escape), `width:<px>` (the screen's container width), `fill:<css>:<text>` (type the
+  text into the last match, replacing its value) or `key:<key>` (press it in the focused element));
 - **selects**: each select's box, text, border and arrow geometry (for antd, also the root's own
   rect and border when app CSS gives it one, e.g. a wrapper border around the box);
 - **act**: open by mouse (the first 10 options, or with a value the selected option and whether
@@ -51,6 +52,12 @@ Per screen it prints `SAME` or `DIFF` for:
   loads: a real 320x180 PNG drawn in the page is set on the input; a crop dialog (antd-img-crop) is
   recorded (title, width, buttons, whether OK is on top), then OK, and from another load Cancel, by
   real clicks (the event image upload is answered from the fixtures);
+- **form** (3h): every form item (antd `Form.Item` or the kit's) as the steps left it: its size and
+  bottom margin, the label (place, height, font, weight, colour, line height, where its text starts,
+  and the required mark and colon as drawn: content, colour, size, margins), the control row's box,
+  the field's border colour and height (an item's status reaches it), the error / help lines (text,
+  font size, colour, height); plus the drawer body's scroll height and the first grid rows' heights.
+  The label text is shown, not compared;
 - **reqs**: requests made after load (method, path, and the body of anything but GET; a multipart
   body by its parts' names, file names, types and values, without the random boundary or file
   content; during the upload part, a request's host too; a relative URL, from an API base URL that is unset offline, is shown from the side's
@@ -109,6 +116,12 @@ fictional years) and `batchmem` a fictional pending payment batch at `/batch/HB1
 `dashstat` / `dashwp` render the page header at `/StatisticsReport` and `/WorkplaceBreakdownReport`
 (the Month / Year, and Rolling / Audience, chip selects in the toolbar; on `/MembershipDashboard`
 the header does not render this toolbar).
+
+`campaign+err` (3h-1) clicks Create campaign with every field empty: the required messages show and
+validation fails before any request. `ccsumm` (3h-1) is `TableComponent` on the Change Category grid
+with two fictional rows (each grid row is a `component={false}` Form); `ccsumm+edit` opens a cell's
+editor, `ccsumm+err` empties it and presses Enter (the required message; the grid is local, nothing
+is saved).
 
 Known check (2026-12-18): `--before 49ff61d` (antd) against `--after 9de90a2` reads `act SAME` on
 `mydet` and `roster+rec`; against `--after 08b853c` (before the Escape fix #140) it reads
