@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Button,
   Space,
-  Upload,
   Form,
   Row,
   Col,
   Alert,
 } from "antd";
 import { DatePicker } from "../../ui/date-picker";
+import { Upload } from "../../ui/upload";
 import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { InputNumber } from "../../ui/input-number";

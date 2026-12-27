@@ -97,6 +97,8 @@ its `maxTagCount="responsive"` selects; `history+narrow` then narrows the screen
 multiple select, "selects" also records the tags shown (hidden overflow tags left out), how many
 lines they take, each tag's width and the width they share. With `--shots`, `<side>-<screen>-pre.png`
 is the screen as the selects are read, `<side>-<screen>.png` after the act steps.
+`paysdf` (3g-3) is the salary deduction form with "Authorisation on file" chosen, so its scan upload
+shows; the evidence uploads (`upload-paper` / `upload-signed`) are answered from the fixtures.
 The finance screens (3d-7): `payso` / `paysd` / `paydd` open the payment form drawer on a fictional
 standing order, salary deduction and direct debit form, each holding a bank, work location or
 country that is not in its select's list; `+save` clicks Save draft and `payso+picks` picks a bank

@@ -200,6 +200,7 @@ function App() {
     // and its request is never answered
     case "payso": return <PaymentFormDetailDrawer open formId="HPF-SO" onClose={noop} onUpdated={noop} />;
     case "paysd": return <PaymentFormDetailDrawer open formId="HPF-SD" onClose={noop} onUpdated={noop} />;
+    case "paysdf": return <PaymentFormDetailDrawer open formId="HPF-SDF" onClose={noop} onUpdated={noop} />;
     case "paydd": return <PaymentFormDetailDrawer open formId="HPF-DD" onClose={noop} onUpdated={noop} />;
     case "ddrun": return <CreateDirectDebitRunForm />;
     // 3e: MyDatePicker1 in a finance drawer; the submitted payload is recorded as a request
