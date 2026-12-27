@@ -49,7 +49,7 @@ import JiraLikeMenu from "./JiraLikeMenu";
 import { useTableColumns } from "../../context/TableColumnsContext ";
 import SimpleMenu from "./SimpleMenu";
 import MyDrawer from "./MyDrawer";
-import { Button, Row, Upload, Col } from "antd";
+import { Button, Row, Col } from "antd";
 import { Input } from "../../ui/input";
 import MySelect from "./MySelect";
 import { IoSettingsOutline } from "react-icons/io5";

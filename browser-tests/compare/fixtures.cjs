@@ -24,6 +24,8 @@ const PF = (id, formType, section) => ({ _id: id, status: "draft", formType, mem
 const PAYMENT_FORMS = {
   "HPF-SO": PF("HPF-SO", "STANDING_ORDER", { standingOrder: { debtorBankName: "Example Savings Bank", debtorIbanPlain: "IE29AIBK93115212345678", startDate: "2027-01-04T00:00:00.000Z", paymentFrequency: "Quarterly", installmentAmountEur: 74.75, annualMembershipFeeEur: 299, authorisationMode: "digital" } }),
   "HPF-SD": PF("HPF-SD", "SALARY_DEDUCTION", { salaryDeduction: { memberFullName: "ANN EXAMPLE", employedAt: "Example General Hospital", payrollStaffNo: "P0001", commencingDate: "2027-01-04T00:00:00.000Z", authorisationMode: "digital" } }),
+  // the salary deduction form with "Authorisation on file" chosen and no scan yet (3g-3)
+  "HPF-SDF": PF("HPF-SDF", "SALARY_DEDUCTION", { salaryDeduction: { memberFullName: "ANN EXAMPLE", employedAt: "Example General Hospital", payrollStaffNo: "P0001", commencingDate: "2027-01-04T00:00:00.000Z", authorisationMode: "on_file" } }),
   "HPF-DD": PF("HPF-DD", "DD_MANDATE", { directDebitMandate: { debtorName: "Ann Example", debtorAddress: "1 Example Street", debtorCity: "Exampletown", debtorPostcode: "X00 X000", debtorCountry: "Northern Example", debtorIbanPlain: "IE29AIBK93115212345678", signedDate: "2026-12-01T00:00:00.000Z", authorisationMode: "digital", paymentTypeRecurrent: true } }),
 };
 
@@ -63,7 +65,9 @@ const RULES = [
   ["POST", /\/events\/draft\/image$/, { success: true, data: { url: "https://assets.example.test/event.png" } }],
   // tenant branding upload (3g): a fictional asset url back
   ["POST", /\/tenants\/T1\/branding\/assets$/, { data: { url: "https://assets.example.test/logo.png" } }],
-  ["GET", /\/payment-forms\/HPF-(SO|SD|DD)$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").pop()] } })],
+  // the evidence uploads (3g-3): the same form back
+  ["POST", /\/payment-forms\/HPF-(SO|SD|SDF|DD)\/upload-(paper|signed)$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").slice(-2)[0]] } })],
+  ["GET", /\/payment-forms\/HPF-(SO|SD|SDF|DD)$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").pop()] } })],
   ["GET", /\/countries$/, { data: [{ _id: "CIE", name: "Ireland" }, { _id: "CFR", name: "France" }, { _id: "CDE", name: "Germany" }] }],
   // year-end renewal (subscription-service): three invented years, no batch yet
   ["GET", /\/renewalBatches\/year-options$/, { data: { defaultFiscalYear: 2026, years: [{ fiscalYear: 2027, status: "NOT_STARTED", canCreatePreview: true }, { fiscalYear: 2026, status: "NOT_STARTED", canCreatePreview: true }, { fiscalYear: 2025, status: "COMPLETED", canCreatePreview: false }] } }],
