@@ -16,7 +16,8 @@ function sourceFiles(dir, out = []) {
   for (const name of fs.readdirSync(dir)) {
     const p = path.join(dir, name);
     if (fs.statSync(p).isDirectory()) sourceFiles(p, out);
-    else if (/\.(js|jsx)$/.test(name) && name !== SELF) out.push(p);
+    // app code only: tests post to fictional hosts on purpose (e.g. upload.parity.test.jsx)
+    else if (/\.(js|jsx)$/.test(name) && !/\.test\.(js|jsx)$/.test(name) && name !== SELF) out.push(p);
   }
   return out;
 }

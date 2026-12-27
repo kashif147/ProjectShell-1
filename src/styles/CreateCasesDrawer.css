@@ -163,7 +163,9 @@
   padding: 0 !important;
 }
 
-.case-upload-dragger .ant-upload-drag {
+/* the kit Dragger (3g) keeps the same look: .ps-upload-drag beside antd's .ant-upload-drag until Phase 7 */
+.case-upload-dragger .ant-upload-drag,
+.case-upload-dragger .ps-upload-drag {
   background: #ffffff !important;
   border: 1px dashed #d9d9d9 !important;
   border-radius: 6px !important;
@@ -171,7 +173,9 @@
   transition: border-color 0.3s;
 }
 
-.case-upload-dragger .ant-upload-drag:hover {
+.case-upload-dragger .ant-upload-drag:hover,
+.case-upload-dragger .ps-upload-drag:not(.ps-upload--disabled):hover,
+.case-upload-dragger .ps-upload-drag--hover:not(.ps-upload--disabled) {
   border-color: var(--primary-blue) !important;
 }
 

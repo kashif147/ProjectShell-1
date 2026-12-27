@@ -21,6 +21,13 @@ unsaved-form guard) replaced by `stubs/member-search-stubs.js` (fictional member
 search request, a mouse pick above the drawer and modal (focus kept, overlay open), Enter picking
 the first result, Escape (list open: clears, the drawer stays; list closed: the drawer closes, as
 antd), Add Member from the no-match row, and the top bar's 36px field and navigation.
+
+When the tree has the kit Upload (`src/ui/upload.jsx`, Phase 3g), it also bundles
+`kit-upload.entry.jsx`: a kit `Upload.Dragger` (multiple, `accept=".pdf,image/png"`) and a kit
+`Upload` with a button child (`maxCount` 1) in a kit Drawer, nothing sent (`beforeUpload` returns
+false). It checks that a real click opens the browser's file chooser through the drawer root, the
+files `beforeUpload` gets, `LIST_IGNORE`, the remove button, a real drag-over and drop (filtered by
+`accept`), `maxCount` 1, and that a disabled upload opens no chooser.
 `PS_BROWSER_DEBUG=1` prints progress and that page's errors as it runs.
 
 It guards the #98 regression fixed in #130: antd popups mounted in the kit drawer's root

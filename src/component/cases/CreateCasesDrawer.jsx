@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Progress, Upload, Button, Row, Col, Tag } from "antd";
+import { Progress, Button, Row, Col, Tag } from "antd";
+import { Upload } from "../../ui/upload";
 import { Radio } from "../../ui/radio";
 import { message } from "../../ui/feedback";
 import { InboxOutlined, DeleteOutlined } from "@ant-design/icons";
