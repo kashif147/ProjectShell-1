@@ -60,7 +60,8 @@ if (!BEFORE) {
 // tab), "css:<selector>" (the last match), "sel:<option>" (pick that option in the screen's first
 // select), "pick:<n>:<option>" (pick it in the n-th select, 0-based, then Escape), "date:<n>:<day>"
 // (open the n-th date field, or MyDatePicker1's calendar icon, and click that day of the shown
-// month) or "width:<px>" (the screen's container width).
+// month), "width:<px>" (the screen's container width), "fill:<css>:<text>" (type the text into the
+// last match, replacing its value) or "key:<key>" (press it in the focused element).
 const PRE = {
   // 3e: pick the 20th in the effective date's calendar, then Add and Submit (the first press only turns the button into Submit; the payload is posted to the sink)
   "creditnote+submit": ["date:0:20", "Add", "Submit"],
@@ -106,6 +107,13 @@ const PRE = {
   // 3e-4b: the campaign's scheduled send, enabled by turning "Send immediately" off (Create
   // campaign and Send test email are never clicked)
   "campaign+sched": ['css:button[role="switch"]'],
+  // 3h-1: Create campaign with every field empty: the required messages (validation fails before
+  // any request)
+  "campaign+err": ["Create campaign"],
+  // 3h-1: the grid's editable cell (TableComponent rows are a Form each): open a cell's editor;
+  // then empty it and press Enter (the required message; nothing is saved, the grid is local)
+  "ccsumm+edit": ["text:CC-0001"],
+  "ccsumm+err": ["text:CC-0001", "fill:td input.ps-input:", "key:Enter"],
   // payment forms: Save draft with the stored values (a bank, work location and country not in the
   // lists), and after picks (bank, frequency); the PATCH body is recorded, never answered
   "payso+save": ["Save draft"],
@@ -124,7 +132,7 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantb
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
-  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create"];
+  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -317,6 +325,11 @@ async function runScreen(browser, side, screen, runDir) {
         await p.waitForTimeout(500);
         const dd = String(day).padStart(2, "0");
         await p.locator(`.ant-picker-dropdown:not(.ant-picker-dropdown-hidden) td.ant-picker-cell-in-view[title$="-${dd}"] .ant-picker-cell-inner, .ps-date__popup td[data-day$="-${dd}"]:not([data-outside]) button`).first().click();
+      } else if (step.startsWith("fill:")) {
+        const [, css, ...rest] = step.split(":");
+        await p.locator(css).last().fill(rest.join(":"));
+      } else if (step.startsWith("key:")) {
+        await p.keyboard.press(step.slice(4));
       } else if (step.startsWith("width:")) {
         // width:<px>: narrow the screen's container (the selects re-lay out; nothing is picked)
         await p.evaluate((w) => { document.getElementById("hw").style.width = `${w}px`; }, Number(step.slice(6)));
@@ -367,6 +380,58 @@ async function runScreen(browser, side, screen, runDir) {
     return true;
   };
 
+  // 3h: every form item (antd Form.Item or the kit's) as the steps left it: its box, margin, label
+  // (text start, font, colour, the required mark and colon as drawn), the control's box and border
+  // colour (an item status reaches it), the error and help lines (texts, font, colour, height), and
+  // the drawer body's scroll height. The label text is shown but compared through the rest.
+  out.form = await p.evaluate(() => {
+    const R = Math.round;
+    const items = [...document.querySelectorAll(".ant-form-item, .ps-form-item")].filter(
+      (el) => el.getClientRects().length > 0 && !el.closest(".ant-select-dropdown, .ps-select__popup, .ant-picker-dropdown, .ps-date__popup"),
+    );
+    const pseudo = (el, which) => {
+      const cs = getComputedStyle(el, which);
+      if (cs.content === "none" || cs.content === "normal" || cs.display === "none") return null;
+      return [cs.content, cs.color, cs.fontSize, cs.marginLeft, cs.marginRight];
+    };
+    const forms = items.map((it) => {
+      const ib = it.getBoundingClientRect();
+      const ics = getComputedStyle(it);
+      const lab = it.querySelector("label");
+      const lb = lab && lab.getBoundingClientRect();
+      const lcs = lab && getComputedStyle(lab);
+      // the text's own start: a mark drawn before it moves it
+      const range = lab && document.createRange();
+      let tx = null;
+      if (lab) {
+        const t = [...lab.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+        if (t) { range.selectNodeContents(t); const rb = range.getBoundingClientRect(); tx = [R(rb.left - ib.left), R(rb.top - ib.top)]; }
+      }
+      const ctl = it.querySelector(".ant-form-item-control-input, .ps-form-item__control-input");
+      const cb = ctl && ctl.getBoundingClientRect();
+      const field = ctl && ctl.querySelector(".ps-input-affix-wrapper, .ps-input, .ps-select, .ps-date, .ps-textarea, textarea, input:not([type=hidden]), .ant-select-selector, .ant-picker");
+      const fcs = field && getComputedStyle(field);
+      const lines = [...it.querySelectorAll(".ant-form-item-explain > div, .ps-form-item__explain > div")].map((d) => {
+        const cs = getComputedStyle(d);
+        return [d.textContent.trim(), cs.fontSize, cs.color, R(d.getBoundingClientRect().height)];
+      });
+      return {
+        label: lab ? lab.textContent.trim().slice(0, 30) : "",
+        box: [R(ib.width), R(ib.height)],
+        mb: ics.marginBottom,
+        lab: lab ? [R(lb.left - ib.left), R(lb.top - ib.top), R(lb.height), lcs.fontSize, lcs.fontWeight, lcs.color, lcs.lineHeight] : null,
+        text: tx,
+        mark: lab ? [pseudo(lab, "::before"), pseudo(lab, "::after")] : null,
+        ctl: cb ? [R(cb.left - ib.left), R(cb.top - ib.top), R(cb.width), R(cb.height)] : null,
+        field: fcs ? [fcs.borderTopColor, R(field.getBoundingClientRect().height)] : null,
+        lines,
+      };
+    });
+    const body = document.querySelector(".ps-drawer__body, .ant-drawer-body");
+    const rows = [...document.querySelectorAll(".ant-table-tbody > tr")].slice(0, 3).map((tr) => R(tr.getBoundingClientRect().height));
+    return { items: forms, body: body ? R(body.scrollHeight) : null, rows, inTd: !!document.querySelector("td form") };
+  });
+
   // with --shots, the screen as the selects are read (the act steps below change it)
   if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-pre.png`), fullPage: true });
 
@@ -392,7 +457,7 @@ async function runScreen(browser, side, screen, runDir) {
     const vis = r.getClientRects().length > 0 && getComputedStyle(r).visibility !== "hidden";
     const rb = box.getBoundingClientRect();
     const bs = getComputedStyle(box);
-    const holder = r.closest(".drawer-inpts-container, .inpt-con, .ant-form-item, .my-input-wrapper, .form-group, label");
+    const holder = r.closest(".drawer-inpts-container, .inpt-con, .ant-form-item, .ps-form-item, .my-input-wrapper, .form-group, label");
     const lab = holder && holder.querySelector("label, p");
     const ts = text && getComputedStyle(text);
     const rt = text && text.getBoundingClientRect();
@@ -1146,13 +1211,20 @@ async function runScreen(browser, side, screen, runDir) {
     const acts = (x) => x.act.map(([i, , st]) => [i, st]);
     const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
     const tgeo = (x) => (x.times || []).map((g) => g && { ...g, impl: undefined });
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], upload: [A.up || [], B.up || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const fgeo = (x) => (x.form ? { ...x.form, items: x.form.items.map((g) => ({ ...g, label: undefined })) } : null);
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], upload: [A.up || [], B.up || []], form: [fgeo(A), fgeo(B)], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
     const antdTimes = (x) => (x.times || []).filter((g) => g && g.impl === "antd").length;
     console.log(`${sc.padEnd(14)} selects ${A.selects.length}/${B.selects.length} (antd ${A.selects.filter((g) => g && g.impl === "antd").length}->${B.selects.filter((g) => g && g.impl === "antd").length})  dates ${A.dates.length}/${B.dates.length} (antd ${antdDates(A)}->${antdDates(B)})  times ${(A.times || []).length}/${(B.times || []).length} (antd ${antdTimes(A)}->${antdTimes(B)})  ${line}`);
     for (const [k, [a, b]] of Object.entries(parts)) {
-      if (J(a) === J(b) || !Array.isArray(a)) continue;
+      if (J(a) === J(b)) continue;
+      if (k === "form" && a && b) {
+        if (J(a.body) !== J(b.body) || J(a.rows) !== J(b.rows) || a.inTd !== b.inTd) console.log("   form", J({ body: a.body, rows: a.rows, inTd: a.inTd }), "\n     ->", J({ body: b.body, rows: b.rows, inTd: b.inTd }));
+        for (let i = 0; i < Math.max(a.items.length, b.items.length); i++) if (J(a.items[i]) !== J(b.items[i])) console.log(`   form[${i}] ${(A.form.items[i] || B.form.items[i] || {}).label}`, J(a.items[i]), "\n     ->", J(b.items[i]));
+        continue;
+      }
+      if (!Array.isArray(a)) continue;
       for (let i = 0; i < Math.max(a.length, b.length); i++) if (J(a[i]) !== J(b[i])) console.log(`   ${k}[${i}]`, J(a[i]), "\n     ->", J(b[i]));
     }
   }

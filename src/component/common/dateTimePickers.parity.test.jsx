@@ -163,19 +163,19 @@ const expectImpl = (input) => {
 };
 
 // ---- CampaignDrawer ------------------------------------------------------------------------------
-const campaignField = () => [...document.querySelectorAll(".ant-form-item")].find((f) => /Or schedule send/.test(f.textContent));
+const campaignField = () => [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((f) => /Or schedule send/.test(f.textContent));
 const campaignInput = () => campaignField().querySelector("input");
 const switchEl = () =>
-  [...document.querySelectorAll(".ant-form-item")].find((f) => /Send immediately/.test(f.textContent)).querySelector("button, [role=switch]");
+  [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((f) => /Send immediately/.test(f.textContent)).querySelector("button, [role=switch]");
 
 async function renderCampaign() {
   axios.get.mockImplementation(() => Promise.resolve({ data: { data: { templates: [{ _id: "T1", name: "Welcome" }] } } }));
   axios.post.mockImplementation(() => Promise.resolve({ status: 201, data: { data: { campaign: { _id: "C1" } } } }));
   render(<CampaignDrawer open onClose={jest.fn()} selectedProfileIds={["p1"]} />);
   await wait(50);
-  const nameItem = [...document.querySelectorAll(".ant-form-item")].find((f) => /Campaign name/.test(f.textContent));
+  const nameItem = [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((f) => /Campaign name/.test(f.textContent));
   await typeInto(nameItem.querySelector("input"), "Spring news");
-  const tplItem = [...document.querySelectorAll(".ant-form-item")].find((f) => /Email template/.test(f.textContent));
+  const tplItem = [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((f) => /Email template/.test(f.textContent));
   await act(async () => fireEvent.mouseDown(tplItem.querySelector(".ps-select__control")));
   await wait(30);
   await click([...document.querySelectorAll(".ps-select__popup .ps-select__option")].find((o) => o.textContent === "Welcome"));

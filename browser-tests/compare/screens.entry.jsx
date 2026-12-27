@@ -64,6 +64,8 @@ import RoleManagement from "APP/pages/role-management/components/RoleManagement"
 import UserManagement from "APP/pages/user-management/components/UserManagement";
 import ProvisioningSettings from "APP/component/tenant/auth/ProvisioningSettings";
 import CampaignDrawer from "APP/component/campaign/CampaignDrawer";
+// the grid's editable cells (3h-1)
+import TableComponent from "APP/component/common/TableComponent";
 import HistoryByID from "APP/pages/HistoryByID";
 import HeaderDetails from "APP/component/common/HeaderDetails";
 import { CasesEditProvider, useCasesEdit } from "APP/context/CasesEditContext";
@@ -141,6 +143,12 @@ function MemberHost() {
   );
 }
 
+// fictional change-category rows (the grid's editable columns)
+const CC_ROWS = [
+  { key: "1", regNo: "CC-0001", "Current Category": "General", "Change To": "Retired" },
+  { key: "2", regNo: "CC-0002", "Current Category": "Student", "Change To": "General" },
+];
+
 // Two fictional grid rows selected, so the Edit Issues drawer shows its form.
 function SelectCaseRows() {
   const { setSelectedCaseRows } = useCasesEdit();
@@ -178,6 +186,7 @@ function App() {
     case "roster": return <RosterDetails />;
     case "history": return <HistoryByID profileId="HP1" membershipNumber="M1" subscriptionIds={HISTORY_SUBS} applicationIds={HISTORY_APPS} />;
     case "campaign": return <CampaignDrawer open onClose={noop} selectedProfileIds={["P1"]} />;
+    case "ccsumm": return <TableComponent data={CC_ROWS} screenName="ChangCateSumm" />;
     // the page header on the issues grid (its toolbar filters, and the ... menu's Edit Issues drawer)
     case "hdrcases":
     // the roster summary header: Create opens "Add New Events" (its time range, 3e-3)
