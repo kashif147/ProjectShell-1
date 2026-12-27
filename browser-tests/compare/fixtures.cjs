@@ -59,6 +59,8 @@ const AUDIT_ITEMS = [
 ].map(([field, oldValue, newValue, actorDisplayName], i) => ({ auditLogId: `AL${i}`, field, oldValue, newValue, actorDisplayName, occurredAt: auditAgo(5 + i * 7), resourceType: "profile", action: "update" }));
 
 const RULES = [
+  // event image upload (3g-2): a fictional image url back
+  ["POST", /\/events\/draft\/image$/, { success: true, data: { url: "https://assets.example.test/event.png" } }],
   // tenant branding upload (3g): a fictional asset url back
   ["POST", /\/tenants\/T1\/branding\/assets$/, { data: { url: "https://assets.example.test/logo.png" } }],
   ["GET", /\/payment-forms\/HPF-(SO|SD|DD)$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").pop()] } })],
