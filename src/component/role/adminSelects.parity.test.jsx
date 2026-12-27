@@ -154,7 +154,7 @@ const button = (label) => screen.queryAllByRole("button").find((b) => b.textCont
 // ---- permission form ---------------------------------------------------------------------------
 describe(`Permission form selects (${IMPL})`, () => {
   const formSelect = (label) => {
-    const item = [...document.querySelectorAll(".ant-form-item")].find((f) => f.querySelector("label")?.textContent === label);
+    const item = [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((f) => f.querySelector("label")?.textContent === label);
     return item.querySelector(K().root);
   };
   const fill = (placeholder, value) => fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });

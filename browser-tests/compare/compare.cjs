@@ -415,8 +415,11 @@ async function runScreen(browser, side, screen, runDir) {
         const cs = getComputedStyle(d);
         return [d.textContent.trim(), cs.fontSize, cs.color, R(d.getBoundingClientRect().height)];
       });
+      const formEl = it.closest("form, .ps-form, .ant-form");
       return {
         label: lab ? lab.textContent.trim().slice(0, 30) : "",
+        // the item's top in its form (its place, with the items and gaps above it)
+        top: formEl ? R(ib.top - formEl.getBoundingClientRect().top) : null,
         box: [R(ib.width), R(ib.height)],
         mb: ics.marginBottom,
         lab: lab ? [R(lb.left - ib.left), R(lb.top - ib.top), R(lb.height), lcs.fontSize, lcs.fontWeight, lcs.color, lcs.lineHeight] : null,
@@ -429,7 +432,8 @@ async function runScreen(browser, side, screen, runDir) {
     });
     const body = document.querySelector(".ps-drawer__body, .ant-drawer-body");
     const rows = [...document.querySelectorAll(".ant-table-tbody > tr")].slice(0, 3).map((tr) => R(tr.getBoundingClientRect().height));
-    return { items: forms, body: body ? R(body.scrollHeight) : null, rows, inTd: !!document.querySelector("td form") };
+    const firstForm = document.querySelector("form.ps-form, form.ant-form");
+    return { items: forms, formH: firstForm ? R(firstForm.getBoundingClientRect().height) : null, body: body ? R(body.scrollHeight) : null, rows, inTd: !!document.querySelector("td form") };
   });
 
   // with --shots, the screen as the selects are read (the act steps below change it)
@@ -1220,7 +1224,7 @@ async function runScreen(browser, side, screen, runDir) {
     for (const [k, [a, b]] of Object.entries(parts)) {
       if (J(a) === J(b)) continue;
       if (k === "form" && a && b) {
-        if (J(a.body) !== J(b.body) || J(a.rows) !== J(b.rows) || a.inTd !== b.inTd) console.log("   form", J({ body: a.body, rows: a.rows, inTd: a.inTd }), "\n     ->", J({ body: b.body, rows: b.rows, inTd: b.inTd }));
+        if (J(a.body) !== J(b.body) || J(a.rows) !== J(b.rows) || a.inTd !== b.inTd || a.formH !== b.formH) console.log("   form", J({ formH: a.formH, body: a.body, rows: a.rows, inTd: a.inTd }), "\n     ->", J({ formH: b.formH, body: b.body, rows: b.rows, inTd: b.inTd }));
         for (let i = 0; i < Math.max(a.items.length, b.items.length); i++) if (J(a.items[i]) !== J(b.items[i])) console.log(`   form[${i}] ${(A.form.items[i] || B.form.items[i] || {}).label}`, J(a.items[i]), "\n     ->", J(b.items[i]));
         continue;
       }

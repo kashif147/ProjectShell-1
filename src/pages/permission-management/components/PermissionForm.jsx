@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import {
-  Form,
   Button,
   Space,
 } from "antd";
+import { Form } from "../../../ui/form";
 import { Select } from "../../../ui/select";
 import { InputNumber } from "../../../ui/input-number";
 import { Input } from "../../../ui/input";
