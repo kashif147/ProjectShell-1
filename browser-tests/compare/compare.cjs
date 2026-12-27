@@ -252,7 +252,7 @@ async function runScreen(browser, side, screen, runDir) {
       (/\/profile\/search$/.test(url.pathname) ? url.search : "") +
       // an upload's destination host (3g; the API base URLs are unset offline, so a host here is
       // one the call site names itself)
-      (phase === "upload" && !u.startsWith("file:") ? ` @${url.host}` : "");
+      (phase.startsWith("upload") && !u.startsWith("file:") ? ` @${url.host}` : "");
     // a multipart body (an upload, 3g) has a random boundary: keep its parts' names, file names,
     // types and values (a file's content is left out), plus the X-Requested-With header
     const body = () => {
@@ -1056,6 +1056,64 @@ async function runScreen(browser, side, screen, runDir) {
       }
     } catch (e) {
       st.push(["err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
+    }
+    // an image upload (3g-2): a real 320x180 PNG drawn in the page, from fresh loads. A crop dialog
+    // (antd-img-crop) is recorded, then OK by a real click (what is uploaded goes to `reqs`), and
+    // from another fresh load Cancel (nothing may be sent)
+    try {
+      const accept = await p.evaluate((i) => document.querySelector(`[data-ucmp="${i}"] input[type="file"]`)?.getAttribute("accept") || "", i);
+      const enabled = await p.evaluate((i) => !document.querySelector(`[data-ucmp="${i}"] input[type="file"]`)?.disabled, i);
+      if (/image/.test(accept) && enabled) {
+        const png = Buffer.from(
+          await p.evaluate(() => {
+            const c = document.createElement("canvas");
+            c.width = 320;
+            c.height = 180;
+            const x = c.getContext("2d");
+            x.fillStyle = "#1b5bb8";
+            x.fillRect(0, 0, 320, 180);
+            x.fillStyle = "#fdf2df";
+            x.fillRect(40, 30, 120, 90);
+            return c.toDataURL("image/png").split(",")[1];
+          }),
+          "base64",
+        );
+        const crop = () => p.evaluate(() => {
+          const m = [...document.querySelectorAll(".img-crop-modal .ant-modal-content")].find((e) => e.getClientRects().length);
+          if (!m) return null;
+          const r = m.getBoundingClientRect();
+          const ok = [...m.querySelectorAll("button")].find((b) => /^OK$/i.test(b.innerText.trim()));
+          const okr = ok && ok.getBoundingClientRect();
+          // the element at the OK button's centre is the button (the dialog is on top and clickable)
+          const hit = okr && document.elementFromPoint(okr.x + okr.width / 2, okr.y + okr.height / 2);
+          return { title: m.querySelector(".ant-modal-title")?.innerText, w: Math.round(r.width), okOnTop: !!(ok && ok.contains(hit)), buttons: [...m.querySelectorAll("button")].map((b) => b.innerText.trim()).filter(Boolean), img: !!m.querySelector("img") };
+        });
+        const clickIn = async (label) => {
+          const b = p.locator(".img-crop-modal .ant-modal-content button", { hasText: new RegExp(`^${label}$`, "i") }).first();
+          const bb = await b.boundingBox();
+          await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+        };
+        for (const action of ["OK", "Cancel"]) {
+          phase = "upload";
+          await loadPage();
+          await runPre(false);
+          await markUp();
+          await p.evaluate((i) => document.querySelector(`[data-ucmp="${i}"]`).scrollIntoView({ block: "center" }), i);
+          await p.locator(`[data-ucmp="${i}"] input[type="file"]`).setInputFiles([{ name: "example-image.png", mimeType: "image/png", buffer: png }]);
+          await p.waitForTimeout(1200);
+          const dlg = await crop();
+          if (!dlg) {
+            st.push([`png:${action}`, { crop: null, after: await upState(i) }]);
+            break;
+          }
+          phase = `upload:${action}`;
+          await clickIn(action);
+          await p.waitForTimeout(1500);
+          st.push([`png:${action}`, { crop: dlg, open: await crop(), after: await upState(i) }]);
+        }
+      }
+    } catch (e) {
+      st.push(["png-err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
     }
     out.up.push([i, st]);
   }

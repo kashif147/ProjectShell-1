@@ -47,7 +47,10 @@ Per screen it prints `SAME` or `DIFF` for:
   and the listed files (names, row heights); then fictional files set on the input (a PDF, and for
   a multiple input also an `.exe` the call site may refuse) and the same again after 800 ms. The
   `tenantbrand` screen is a saved fictional tenant on the Branding tab, so its uploads are enabled;
-  its asset upload is answered from the fixtures;
+  its asset upload is answered from the fixtures. For an enabled image upload (3g-2), from fresh
+  loads: a real 320x180 PNG drawn in the page is set on the input; a crop dialog (antd-img-crop) is
+  recorded (title, width, buttons, whether OK is on top), then OK, and from another load Cancel, by
+  real clicks (the event image upload is answered from the fixtures);
 - **reqs**: requests made after load (method, path, and the body of anything but GET; a multipart
   body by its parts' names, file names, types and values, without the random boundary or file
   content; during the upload part, a request's host too; a relative URL, from an API base URL that is unset offline, is shown from the side's
