@@ -1,0 +1,237 @@
+/*
+ * Pagination (Phase 4a): Refined Enterprise look at the Compact Productivity table density -
+ * 30px items and controls, 13px text, 6px radius, borderless items, the active page filled with
+ * the tenant brand (as the CRM's antd overrides in App.css did), muted total text.
+ * Plain classes (not Tailwind) so they work outside `.ps-ui`; every colour is a --ps-* token
+ * (tokens.css). Component: src/ui/pagination.jsx.
+ *
+ * Layout kept from the antd overrides it replaces:
+ * - `.unified-pagination-container` (UnifiedPagination, ApiPagination): the list centred, 8px above
+ *   and below;
+ * - `.common-table .tbl-footer`: the total pushed to the start, the pager and size changer at the
+ *   end.
+ */
+.ps-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--ps-font);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ps-text);
+}
+.ps-pagination--start { justify-content: flex-start; }
+.ps-pagination--center { justify-content: center; }
+.ps-pagination--end { justify-content: flex-end; }
+
+.ps-pagination__total {
+  margin-inline-end: 8px;
+  color: var(--ps-text-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ps-pagination__item,
+.ps-pagination__jump,
+.ps-pagination__prev,
+.ps-pagination__next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 30px;
+  height: 30px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ps-radius-control);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.ps-pagination__item {
+  padding: 0 6px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ps-pagination__page {
+  color: inherit;
+}
+.ps-pagination__item:hover {
+  background: var(--ps-surface-2);
+}
+.ps-pagination__item.is-active {
+  background: var(--ps-brand);
+  border-color: var(--ps-brand);
+  color: var(--ps-brand-fg);
+  font-weight: 600;
+}
+.ps-pagination__item.is-disabled {
+  color: var(--ps-text-3);
+  cursor: not-allowed;
+}
+.ps-pagination__item:focus-visible,
+.ps-pagination__jump:focus-visible,
+.ps-pagination__prev:focus-visible,
+.ps-pagination__next:focus-visible {
+  box-shadow: 0 0 0 2px var(--ps-ring);
+}
+
+.ps-pagination__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ps-text-2);
+  font: inherit;
+  cursor: inherit;
+}
+.ps-pagination__prev:not(.is-disabled):hover,
+.ps-pagination__next:not(.is-disabled):hover {
+  background: var(--ps-surface-2);
+}
+.ps-pagination__prev:not(.is-disabled):hover .ps-pagination__link,
+.ps-pagination__next:not(.is-disabled):hover .ps-pagination__link {
+  color: var(--ps-brand);
+}
+.ps-pagination__prev.is-disabled,
+.ps-pagination__next.is-disabled {
+  cursor: not-allowed;
+}
+.ps-pagination__prev.is-disabled .ps-pagination__link,
+.ps-pagination__next.is-disabled .ps-pagination__link {
+  color: var(--ps-text-3);
+}
+.ps-pagination__link svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* "previous / next 5 pages": dots, the double chevron on hover or focus (as antd) */
+.ps-pagination__jump .ps-pagination__link {
+  position: relative;
+  color: var(--ps-text-3);
+}
+.ps-pagination__jump-icon {
+  position: absolute;
+  opacity: 0;
+  color: var(--ps-brand);
+}
+.ps-pagination__ellipsis {
+  letter-spacing: 2px;
+  font-size: 11px;
+}
+.ps-pagination__jump:hover .ps-pagination__jump-icon,
+.ps-pagination__jump:focus-visible .ps-pagination__jump-icon {
+  opacity: 1;
+}
+.ps-pagination__jump:hover .ps-pagination__ellipsis,
+.ps-pagination__jump:focus-visible .ps-pagination__ellipsis {
+  opacity: 0;
+}
+
+.ps-pagination__options {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 8px;
+}
+.ps-pagination__size-changer {
+  width: auto;
+  min-width: 104px;
+}
+.ps-pagination__jumper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--ps-text-2);
+}
+.ps-pagination__jumper-input,
+.ps-pagination__simple-input {
+  box-sizing: border-box;
+  width: 52px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ps-line-control);
+  border-radius: var(--ps-radius-control);
+  background: var(--ps-surface);
+  color: var(--ps-text);
+  font: inherit;
+  text-align: center;
+  outline: none;
+}
+.ps-pagination__jumper-input:focus,
+.ps-pagination__simple-input:focus {
+  border-color: var(--ps-brand);
+  box-shadow: 0 0 0 2px var(--ps-ring);
+}
+
+.ps-pagination__simple {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px;
+}
+.ps-pagination__slash {
+  color: var(--ps-text-3);
+}
+
+/* small: 24px items and controls */
+.ps-pagination--small .ps-pagination__item,
+.ps-pagination--small .ps-pagination__jump,
+.ps-pagination--small .ps-pagination__prev,
+.ps-pagination--small .ps-pagination__next {
+  min-width: 24px;
+  height: 24px;
+}
+.ps-pagination--small .ps-pagination__jumper-input,
+.ps-pagination--small .ps-pagination__simple-input {
+  height: 24px;
+}
+
+.ps-pagination.is-disabled .ps-pagination__item,
+.ps-pagination.is-disabled .ps-pagination__jump,
+.ps-pagination.is-disabled .ps-pagination__prev,
+.ps-pagination.is-disabled .ps-pagination__next {
+  cursor: not-allowed;
+}
+.ps-pagination.is-disabled .ps-pagination__item:hover,
+.ps-pagination.is-disabled .ps-pagination__prev:hover,
+.ps-pagination.is-disabled .ps-pagination__next:hover {
+  background: transparent;
+}
+.ps-pagination.is-disabled .ps-pagination__item.is-active {
+  background: var(--ps-surface-3);
+  border-color: var(--ps-line);
+  color: var(--ps-text-3);
+}
+
+/* the CRM's containers */
+.unified-pagination-container .ps-pagination,
+.api-pagination-container .ps-pagination {
+  justify-content: center;
+}
+.common-table .tbl-footer .ps-pagination {
+  width: 100%;
+  margin: 0;
+  gap: 4px;
+}
+.common-table .tbl-footer .ps-pagination__total {
+  margin-inline-end: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ps-pagination__item,
+  .ps-pagination__prev,
+  .ps-pagination__next {
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+}

@@ -443,6 +443,7 @@
   .ant-btn,
   .ant-tabs-nav,
   .ant-pagination,
+  .ps-pagination,
   .export-actions,
   .ant-tabs-content-holder {
     display: none !important;
