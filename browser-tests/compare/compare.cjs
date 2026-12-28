@@ -61,7 +61,12 @@ if (!BEFORE) {
 // select), "pick:<n>:<option>" (pick it in the n-th select, 0-based, then Escape), "date:<n>:<day>"
 // (open the n-th date field, or MyDatePicker1's calendar icon, and click that day of the shown
 // month), "width:<px>" (the screen's container width), "fill:<css>:<text>" (type the text into the
-// last match, replacing its value) or "key:<key>" (press it in the focused element).
+// last match, replacing its value), "key:<key>" (press it in the focused element), "typek:<css>:<text>"
+// (click the last match and type the text key by key, 80ms apart), "scroll:<css>:<px>" (set the last
+// match's scrollTop) or "probe:<css>" (record the last match's input value, whether it has focus,
+// its top and its scrolling ancestors' offsets, in the pre part). No ":" inside <css>.
+const IBAN_CSS = "input.payment-form-drawer__iban-input, .payment-form-drawer__iban-input input";
+const BIC_CSS = "input.payment-form-drawer__bic-input, .payment-form-drawer__bic-input input";
 const PRE = {
   // 3e: pick the 20th in the effective date's calendar, then Add and Submit (the first press only turns the button into Submit; the payload is posted to the sink)
   "creditnote+submit": ["date:0:20", "Add", "Submit"],
@@ -132,11 +137,22 @@ const PRE = {
   "payso+dates": ["date:0:11", "date:1:15", "Save draft"],
   "paysd+dates": ["date:0:11", "date:1:15", "Save draft"],
   "paydd+dates": ["date:0:15", "Save draft"],
+  // 3h-4: IBAN / BIC typed key by key into an emptied field (the recorded focus-loss defect: what
+  // the field holds and whether it still has focus); Save draft with the IBAN emptied and the drawer
+  // scrolled to the bottom (the error state; the IBAN is still in view there, so these two do not
+  // test the scroll: paydd+scrolltop does); validation fails, nothing is sent
+  "payso+typeiban": [`fill:${IBAN_CSS}:`, `typek:${IBAN_CSS}:IE29`, `probe:${IBAN_CSS}`],
+  "payso+typebic": [`fill:${BIC_CSS}:`, `typek:${BIC_CSS}:AIBK`, `probe:${BIC_CSS}`],
+  "paydd+typeiban": [`fill:${IBAN_CSS}:`, `typek:${IBAN_CSS}:IE29`, `probe:${IBAN_CSS}`],
+  "payso+scroll": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:3000", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
+  "paydd+scroll": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:3000", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
+  // the direct debit IBAN sits below the visible area when the drawer is scrolled to the top
+  "paydd+scrolltop": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:0", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
-  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
+  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
   "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err", "yearend+err", "batchpay", "batchded", "manpay"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
@@ -297,6 +313,7 @@ async function runScreen(browser, side, screen, runDir) {
   const runPre = async (record = true) => {
   for (const step of PRE[screen] || PRE[screen.split("+")[0]] || []) {
     phase = record ? "pre" : "re-pre";
+    let extra;
     try {
       if (step.startsWith("sel:")) {
         await p.locator(SEL.roots).first().click();
@@ -336,6 +353,19 @@ async function runScreen(browser, side, screen, runDir) {
         await p.locator(css).last().fill(rest.join(":"));
       } else if (step.startsWith("key:")) {
         await p.keyboard.press(step.slice(4));
+      } else if (step.startsWith("typek:")) {
+        const [, css, ...rest] = step.split(":");
+        await p.locator(css).last().click();
+        await p.keyboard.type(rest.join(":"), { delay: 80 });
+      } else if (step.startsWith("scroll:")) {
+        const [, css, px] = step.split(":");
+        await p.locator(css).last().evaluate((e, px) => { e.scrollTop = px; }, Number(px));
+      } else if (step.startsWith("probe:")) {
+        extra = await p.locator(step.slice(6)).last().evaluate((e) => {
+          const scrolls = [];
+          for (let a = e.parentElement; a; a = a.parentElement) if (a.scrollHeight > a.clientHeight + 1 && getComputedStyle(a).overflowY !== "visible") scrolls.push(Math.round(a.scrollTop));
+          return { value: e.value, focused: document.activeElement === e, top: Math.round(e.getBoundingClientRect().top), scrolls };
+        });
       } else if (step.startsWith("width:")) {
         // width:<px>: narrow the screen's container (the selects re-lay out; nothing is picked)
         await p.evaluate((w) => { document.getElementById("hw").style.width = `${w}px`; }, Number(step.slice(6)));
@@ -351,7 +381,7 @@ async function runScreen(browser, side, screen, runDir) {
         await el.click();
       }
       await p.waitForTimeout(900);
-      if (record) out.pre.push([step, "ok"]);
+      if (record) out.pre.push(extra ? [step, "ok", extra] : [step, "ok"]);
     } catch (e) {
       if (record) out.pre.push([step, e.message.split("\n")[0].slice(0, 80)]);
     }

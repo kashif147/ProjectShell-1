@@ -14,6 +14,9 @@ import * as api from "../../api/paymentFormApi";
 import PaymentFormDetailDrawer from "./PaymentFormDetailDrawer";
 
 jest.mock("antd/es/input/TextArea", () => require("antd/lib/input/TextArea"));
+jest.mock("../../ui/form", () =>
+  process.env.FORM_IMPL === "antd" ? { Form: require("antd").Form } : jest.requireActual("../../ui/form"),
+);
 jest.mock("../../api/paymentFormApi");
 jest.mock("../../ui/feedback", () => ({
   message: { success: jest.fn(), error: jest.fn(), warning: jest.fn(), info: jest.fn() },
@@ -52,7 +55,7 @@ const wait = (ms) => act(() => new Promise((r) => setTimeout(r, ms)));
 const button = (label) => screen.queryAllByRole("button").find((b) => b.textContent.trim() === label);
 // the select inside the form item whose label starts with the text
 const selectFor = (label) => {
-  const item = [...document.querySelectorAll(".ant-form-item")].find((el) =>
+  const item = [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((el) =>
     (el.querySelector("label")?.textContent || "").trim().startsWith(label),
   );
   return item && item.querySelector(SEL.root);
@@ -88,7 +91,7 @@ const type = async (el, text) => {
   await wait(50);
 };
 const amountShown = () => {
-  const item = [...document.querySelectorAll(".ant-form-item")].find(
+  const item = [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find(
     (el) => (el.querySelector("label")?.textContent || "").trim() === "Amount",
   );
   return item.querySelector("input").value;
@@ -242,8 +245,8 @@ describe(`Payment form selects (${SELECT_IMPL})`, () => {
     expect(shownText(bank)).toBe("");
     await save();
     expect(api.updatePaymentForm).not.toHaveBeenCalled();
-    const item = bank.closest(".ant-form-item");
-    expect(item.querySelector(".ant-form-item-explain-error").textContent).toBe("Required");
+    const item = bank.closest(".ant-form-item, .ps-form-item");
+    expect(item.querySelector(".ant-form-item-explain-error, .ps-form-item__explain-item--error").textContent).toBe("Required");
   });
 
   test("salary deduction: a stored work location not in the list is sent unchanged; a search pick sends the lookup id", async () => {

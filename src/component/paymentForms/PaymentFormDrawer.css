@@ -97,6 +97,11 @@
   min-height: 0;
 }
 
+/* the kit Form (3h-4): twins of the drawer's antd Form rules, same specificity and order */
+.payment-form-drawer__auth-item .ps-form-item__control-input {
+  min-height: 0;
+}
+
 .payment-form-drawer__auth-checkbox.ant-checkbox-wrapper {
   align-items: flex-start;
   width: 100%;
@@ -153,6 +158,10 @@
   min-height: 0;
 }
 
+.payment-form-drawer__payment-type-item .ps-form-item__control-input {
+  min-height: 0;
+}
+
 .payment-form-drawer__payment-type-inline {
   display: flex;
   flex-wrap: wrap;
@@ -177,6 +186,13 @@
 .payment-form-drawer .ant-form-item-label > label.ant-form-item-required::before {
   display: none !important;
   margin-inline-end: 0 !important;
+  content: none !important;
+}
+
+/* the kit Form: no required mark from the form either (as the rule above does on antd) */
+.payment-form-drawer .ps-form-item__label-text--required::before {
+  display: none !important;
+  margin-left: 0 !important;
   content: none !important;
 }
 
@@ -254,7 +270,15 @@
   margin-bottom: 8px;
 }
 
+.payment-form-drawer__bank-row--valid .ps-form-item {
+  margin-bottom: 8px;
+}
+
 .payment-form-drawer .ant-form-item {
+  margin-bottom: 12px;
+}
+
+.payment-form-drawer .ps-form-item {
   margin-bottom: 12px;
 }
 
@@ -263,6 +287,12 @@
   font-weight: 500;
   color: #334155;
   height: auto;
+}
+
+.payment-form-drawer .ps-form-item__label-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
 }
 
 .payment-form-drawer .ant-input,
