@@ -1,5 +1,6 @@
 import { useState, useContext, useEffect } from "react";
-import { Form, Row, Col, Typography, Button } from "antd";
+import { Row, Col, Typography, Button } from "antd";
+import { Form } from "../../ui/form";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import axios from "axios";
@@ -191,7 +192,7 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
       }}
     >
       <div className="p-4">
-        <Form layout="vertical" form={form}>
+        <Form layout="vertical" form={form} className="manual-payment-form">
           {/* Member Selection */}
           <div style={{ marginBottom: '24px' }}>
             <MemberSearch

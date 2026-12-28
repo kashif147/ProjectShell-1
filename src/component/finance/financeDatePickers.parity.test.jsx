@@ -38,6 +38,10 @@ jest.mock("../../ui/date-picker", () => {
   return { __esModule: true, DatePicker, RangePicker: DatePicker.RangePicker, default: DatePicker };
 });
 jest.mock("antd/es/input/TextArea", () => require("antd/lib/input/TextArea"));
+// 3h-3: the form container on antd's Form (FORM_IMPL=antd) or the kit Form (default)
+jest.mock("../../ui/form", () =>
+  process.env.FORM_IMPL === "antd" ? { Form: require("antd").Form } : jest.requireActual("../../ui/form"),
+);
 jest.mock("../../api/paymentFormApi");
 jest.mock("../../ui/feedback", () => ({
   message: { success: jest.fn(), error: jest.fn(), warning: jest.fn(), info: jest.fn() },
@@ -127,14 +131,14 @@ const endOfDay = (y, mo, d) => iso(y, mo, d, 23, 59, 59, 999);
 const wait = (ms = 40) => act(() => new Promise((r) => setTimeout(r, ms)));
 const button = (label) => screen.queryAllByRole("button").find((b) => b.textContent.trim() === label);
 const itemFor = (label) =>
-  [...document.querySelectorAll(".ant-form-item")].find((el) => {
-    const l = el.querySelector(".ant-form-item-label label");
+  [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((el) => {
+    const l = el.querySelector(".ant-form-item-label label, .ps-form-item__label label");
     return l && l.textContent.trim().startsWith(label);
   });
 const fieldFor = (label, n = 0) => itemFor(label).querySelectorAll(SEL.root)[n];
 const inputFor = (label, n = 0) => fieldFor(label).querySelectorAll("input")[n];
 const errorFor = (label) => {
-  const e = itemFor(label).querySelector(".ant-form-item-explain-error");
+  const e = itemFor(label).querySelector(".ant-form-item-explain-error, .ps-form-item__explain-item--error");
   return e ? e.textContent : null;
 };
 const isOpen = () => !!document.querySelector(SEL.popup);
@@ -263,8 +267,8 @@ describe(`Payment form dates (${IMPL})`, () => {
     expect(start.closest(ANTD ? ".ps-date" : ".ant-picker")).toBeNull();
     expect(start.value).toBe(shownDay(SO_START));
     expect(inputFor("Signature Date").value).toBe(shownDay(SO_SIG1));
-    const sigs = [...document.querySelectorAll(".ant-form-item")].filter((el) =>
-      (el.querySelector(".ant-form-item-label label")?.textContent || "").trim() === "Signature Date",
+    const sigs = [...document.querySelectorAll(".ant-form-item, .ps-form-item")].filter((el) =>
+      (el.querySelector(".ant-form-item-label label, .ps-form-item__label label")?.textContent || "").trim() === "Signature Date",
     );
     expect(sigs.map((el) => el.querySelector("input").value)).toEqual([shownDay(SO_SIG1), shownDay(SO_SIG2)]);
     await save();
@@ -313,8 +317,8 @@ describe(`Payment form dates (${IMPL})`, () => {
 
   test("standing order: a cleared signature date is left out; a cleared start date blocks Save with its message", async () => {
     await renderForm(SO());
-    const sig2 = [...document.querySelectorAll(".ant-form-item")]
-      .filter((el) => (el.querySelector(".ant-form-item-label label")?.textContent || "").trim() === "Signature Date")[1]
+    const sig2 = [...document.querySelectorAll(".ant-form-item, .ps-form-item")]
+      .filter((el) => (el.querySelector(".ant-form-item-label label, .ps-form-item__label label")?.textContent || "").trim() === "Signature Date")[1]
       .querySelector(SEL.root);
     await clearField(sig2);
     expect(sig2.querySelector("input").value).toBe("");

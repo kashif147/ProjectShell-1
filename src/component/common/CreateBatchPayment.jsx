@@ -9,7 +9,6 @@ import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
 import {
-  Form,
   DatePicker,
   Row,
   Col,
@@ -18,6 +17,7 @@ import {
   Divider,
   Button,
 } from "antd";
+import { Form } from "../../ui/form";
 import { message } from "../../ui/feedback";
 import * as XLSX from "xlsx";
 import dayjs from "dayjs";

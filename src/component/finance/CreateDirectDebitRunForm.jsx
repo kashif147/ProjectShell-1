@@ -6,7 +6,6 @@ import React, {
   useState,
 } from "react";
 import {
-  Form,
   Row,
   Col,
   Card,
@@ -16,6 +15,7 @@ import {
   Spin,
   Alert,
 } from "antd";
+import { Form } from "../../ui/form";
 import { DatePicker } from "../../ui/date-picker";
 import { Select } from "../../ui/select";
 import { message } from "../../ui/feedback";

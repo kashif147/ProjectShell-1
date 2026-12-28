@@ -217,3 +217,9 @@
   background: var(--app-brand-accent);
   border-color: var(--app-brand-accent);
 }
+
+/* the kit Form (3h-3): the manual payment form's own text (the total and the batch totals) keeps
+   the font antd's form gave it (App.js theme fontFamily), where the kit form would set the kit font */
+.manual-payment-form.ps-form {
+  font-family: "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}

@@ -7,7 +7,6 @@ import {
   Col,
   Descriptions,
   Empty,
-  Form,
   List,
   Row,
   Space,
@@ -16,6 +15,7 @@ import {
   Tag,
   Typography,
 } from "antd";
+import { Form } from "../../ui/form";
 import { Select } from "../../ui/select";
 import { Input } from "../../ui/input";
 import { message } from "../../ui/feedback";

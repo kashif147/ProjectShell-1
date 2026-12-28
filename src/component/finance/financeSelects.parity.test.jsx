@@ -14,6 +14,10 @@ import YearEndRenewal from "../../pages/membership/YearEndRenewal";
 import { fetchTenantOrganisationProfile } from "../../services/tenantBrandingService";
 
 jest.mock("axios");
+// 3h-3: the form container on antd's Form (FORM_IMPL=antd) or the kit Form (default)
+jest.mock("../../ui/form", () =>
+  process.env.FORM_IMPL === "antd" ? { Form: require("antd").Form } : jest.requireActual("../../ui/form"),
+);
 jest.mock("../../ui/feedback", () => ({
   message: { success: jest.fn(), error: jest.fn(), warning: jest.fn(), info: jest.fn() },
 }));
@@ -50,7 +54,7 @@ const SEL = {
 const wait = (ms) => act(() => new Promise((r) => setTimeout(r, ms)));
 const button = (label) => screen.queryAllByRole("button").find((b) => b.textContent.trim() === label);
 const selectFor = (label) => {
-  const item = [...document.querySelectorAll(".ant-form-item")].find((el) =>
+  const item = [...document.querySelectorAll(".ant-form-item, .ps-form-item")].find((el) =>
     (el.querySelector("label")?.textContent || "").trim().startsWith(label),
   );
   return item && item.querySelector(SEL.root);
