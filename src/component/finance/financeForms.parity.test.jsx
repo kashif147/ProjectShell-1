@@ -484,9 +484,9 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     ]);
   });
 
-  // Duplicate protection (P0 fix, 2026-12-28): the key is kept while the outcome is uncertain (no
-  // response, 5xx, 408) - also across a remount (refresh / reopening the drawer) in this tab - and
-  // replaced only after a success or a definite refusal (other 4xx).
+  // Duplicate protection (P0 fixes, 2026-12-28): once the outcome is uncertain (no response, 5xx,
+  // 408) the key is kept - also across a remount (refresh / reopening the drawer) in this tab - until
+  // a response establishes that key's outcome; a key never uncertain is replaced after any refusal.
   const sentKeys = () => axios.post.mock.calls.map((c) => c[1].get("idempotencyKey"));
   const submitOnce = async (ref) => {
     let result;
@@ -532,7 +532,7 @@ describe(`Create Batch Payment (${IMPL})`, () => {
   test("409 BATCH_IMPORT_INCOMPLETE: not shown as success; points to the batch list; a new key next time", async () => {
     useDeductionLocations();
     axios.post
-      .mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "BATCH_IMPORT_INCOMPLETE" } } }))
+      .mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "BATCH_IMPORT_INCOMPLETE", keyOutcome: { applied: true, batchId: "batch-0" } } } }))
       .mockImplementationOnce(created);
     const ref = await setup();
     await fillDeduction();
@@ -570,17 +570,42 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
   });
 
-  test("409 IDEMPOTENCY_KEY_REUSED: the user is told to check the batch list; the next submission gets a new key", async () => {
+  // P0 key retention (2026-12-28): once an outcome was uncertain, the key is kept until a response
+  // establishes what that key did (a success, or a 409 with keyOutcome.applied).
+  const afterUncertainBatch = async (second) => {
     useDeductionLocations();
-    axios.post
-      .mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } } }))
-      .mockImplementationOnce(created);
+    axios.post.mockImplementationOnce(networkError).mockImplementationOnce(() => Promise.reject({ response: second })).mockImplementationOnce(created);
     const ref = await setup();
     await fillDeduction();
     await submitOnce(ref);
-    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("Check the batch list"));
     await submitOnce(ref);
-    expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
+    await submitOnce(ref);
+    return sentKeys();
+  };
+
+  test.each([
+    ["400", { status: 400, data: { message: "type is required" } }],
+    ["403", { status: 403, data: {} }],
+    ["409 without keyOutcome (older API)", { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } }],
+  ])("after an uncertain outcome, a %s keeps the original key", async (_, response) => {
+    const k = await afterUncertainBatch(response);
+    expect(k).toHaveLength(3);
+    expect(new Set(k).size).toBe(1);
+  });
+
+  test("409 with keyOutcome.applied: the user is told which batch exists; only then does a new submission get a new key", async () => {
+    const k = await afterUncertainBatch({
+      status: 409,
+      data: { code: "IDEMPOTENCY_KEY_REUSED", keyOutcome: { applied: true, batchId: "batch-0", referenceNumber: "BR-EXAMPLE", type: "deduction", isDeleted: false, fileImportStatus: null } },
+    });
+    expect(message.error).toHaveBeenCalledWith(expect.stringContaining('already created batch "BR-EXAMPLE"'));
+    expect(k[1]).toBe(k[0]);
+    expect(k[2]).not.toBe(k[0]);
+  });
+
+  test("409 without keyOutcome.applied: the user is told to wait; nothing is said to be created", async () => {
+    await afterUncertainBatch({ status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } });
+    expect(message.error).toHaveBeenCalledWith(expect.stringContaining("still being confirmed"));
   });
 
   test("after a success, a second batch with identical details gets a new key", async () => {

@@ -9,7 +9,7 @@ import {
 import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
-import { isUncertainOutcome, pendingOperationKey } from "../../utils/pendingOperationKey";
+import { isUncertainOutcome, keyOutcomeOf, pendingOperationKey } from "../../utils/pendingOperationKey";
 import {
   DatePicker,
   Row,
@@ -59,7 +59,13 @@ function describeBatchCreateFailure(error, label) {
     return "This batch was created, but its file import did not complete. Open the batch from the batch list.";
   }
   if (code === "IDEMPOTENCY_KEY_REUSED") {
-    return "An earlier submission may already have created a batch with different details. Check the batch list before submitting again.";
+    const done = keyOutcomeOf(error);
+    if (done?.applied) {
+      // the earlier, uncertain submission did create a batch: say which; the key is now released
+      const ref = done.referenceNumber ? ` "${done.referenceNumber}"` : "";
+      return `Your earlier submission already created batch${ref}${done.isDeleted ? " (since deleted)" : ""}. Nothing new was created. Check the batch list; to create this as a separate batch, submit again.`;
+    }
+    return "An earlier submission's outcome is still being confirmed. Nothing new was created; wait a few minutes and submit again.";
   }
   if (isUncertainOutcome(error)) {
     return "The outcome of this submission is unknown. Submitting it again will not create the batch twice; check the batch list if in doubt.";
