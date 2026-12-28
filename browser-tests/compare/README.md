@@ -26,7 +26,10 @@ Per screen it prints `SAME` or `DIFF` for:
   opens New Event, then Recursion; a step is a button name, `text:<exact text>`, `css:<selector>`
   for the last match, `#tab2`, `sel:<option>`, `pick:<n>:<option>` (pick it in the n-th select,
   0-based, then Escape), `width:<px>` (the screen's container width), `fill:<css>:<text>` (type the
-  text into the last match, replacing its value) or `key:<key>` (press it in the focused element));
+  text into the last match, replacing its value), `key:<key>` (press it in the focused element),
+  `typek:<css>:<text>` (click the last match and type key by key), `scroll:<css>:<px>` (set its
+  scrollTop) or `probe:<css>` (record its value, focus, top and scrolling ancestors' offsets in the
+  pre part; no `:` inside the selector));
 - **selects**: each select's box, text, border and arrow geometry (for antd, also the root's own
   rect and border when app CSS gives it one, e.g. a wrapper border around the box);
 - **act**: open by mouse (the first 10 options, or with a value the selected option and whether

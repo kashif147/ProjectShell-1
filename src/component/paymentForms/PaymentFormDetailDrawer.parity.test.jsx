@@ -10,6 +10,9 @@ import * as api from "../../api/paymentFormApi";
 import PaymentFormDetailDrawer from "./PaymentFormDetailDrawer";
 
 jest.mock("antd/es/input/TextArea", () => require("antd/lib/input/TextArea"));
+jest.mock("../../ui/form", () =>
+  process.env.FORM_IMPL === "antd" ? { Form: require("antd").Form } : jest.requireActual("../../ui/form"),
+);
 jest.mock("../../ui/drawer", () =>
   process.env.DRAWER_IMPL === "antd" ? { Drawer: require("antd").Drawer } : jest.requireActual("../../ui/drawer"),
 );

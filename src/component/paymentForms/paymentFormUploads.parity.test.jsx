@@ -18,6 +18,9 @@ import { message } from "../../ui/feedback";
 import PaymentFormDetailDrawer from "./PaymentFormDetailDrawer";
 
 jest.mock("antd/es/input/TextArea", () => require("antd/lib/input/TextArea"));
+jest.mock("../../ui/form", () =>
+  process.env.FORM_IMPL === "antd" ? { Form: require("antd").Form } : jest.requireActual("../../ui/form"),
+);
 jest.mock("../../ui/upload", () =>
   process.env.UPLOAD_IMPL === "antd" ? { Upload: require("antd").Upload } : jest.requireActual("../../ui/upload"),
 );

@@ -2,11 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Button,
   Space,
-  Form,
   Row,
   Col,
   Alert,
 } from "antd";
+import { Form } from "../../ui/form";
 import { DatePicker } from "../../ui/date-picker";
 import { Upload } from "../../ui/upload";
 import { Select } from "../../ui/select";
