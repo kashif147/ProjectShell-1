@@ -9,7 +9,7 @@ import {
 import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
-import { isUncertainOutcome, pendingOperationKey } from "../../utils/pendingOperationKey";
+import { isUncertainOutcome, keyOutcomeOf, pendingOperationKey } from "../../utils/pendingOperationKey";
 import {
   DatePicker,
   Row,
@@ -59,7 +59,13 @@ function describeBatchCreateFailure(error, label) {
     return "This batch was created, but its file import did not complete. Open the batch from the batch list.";
   }
   if (code === "IDEMPOTENCY_KEY_REUSED") {
-    return "An earlier submission may already have created a batch with different details. Check the batch list before submitting again.";
+    const done = keyOutcomeOf(error);
+    if (done?.applied) {
+      // the earlier, uncertain submission did create a batch: say which; the key is now released
+      const ref = done.referenceNumber ? ` "${done.referenceNumber}"` : "";
+      return `Your earlier submission already created batch${ref}${done.isDeleted ? " (since deleted)" : ""}. Nothing new was created. Check the batch list; to create this as a separate batch, submit again.`;
+    }
+    return "An earlier submission's outcome is still being confirmed. Nothing new was created; wait a few minutes and submit again.";
   }
   if (isUncertainOutcome(error)) {
     return "The outcome of this submission is unknown. Submitting it again will not create the batch twice; check the batch list if in doubt.";
@@ -410,6 +416,21 @@ const CreateBatchPayment = forwardRef((props, ref) => {
           },
         );
 
+        // the batch was created but its file was not imported (account-service 201 with code
+        // BATCH_IMPORT_FAILED): not a success. The key is kept, so submitting again re-runs the
+        // import and never creates a second batch; the batch cannot be processed until it completes.
+        const importFailed =
+          response?.data?.code === "BATCH_IMPORT_FAILED" ||
+          response?.data?.data?.fileImportStatus === "failed";
+        if (importFailed) {
+          outcome = { importIncomplete: true };
+          message.error(
+            `The ${
+              isStandingOrder ? "Standing Order" : "Deduction"
+            } batch was created, but its file could not be imported. Submit again to retry the import; it will not create a second batch. The batch cannot be processed until its file is imported.`,
+          );
+          return null;
+        }
         if (response.status === 200 || response.status === 201) {
           message.success(
             `${
@@ -435,7 +456,8 @@ const CreateBatchPayment = forwardRef((props, ref) => {
         );
         return null; // Stop navigation if API call fails
       } finally {
-        batchKey.settle(outcome);
+        if (outcome?.importIncomplete) batchKey.keep();
+        else batchKey.settle(outcome);
       }
     }
 
