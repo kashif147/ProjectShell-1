@@ -12,6 +12,7 @@ import MyInput from "../common/MyInput";
 import CustomSelect from "../common/CustomSelect";
 import { paymentTypes } from "../../Data";
 import MemberSearch from "../profile/MemberSearch";
+import { centsToEuroText, eurosTextToCents, MAX_MANUAL_PAYMENT_CENTS } from "../../utils/moneyCents";
 
 const { Text } = Typography;
 
@@ -81,6 +82,16 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
   };
 
   const calculateTotalAmount = (changedField, changedValue) => {
+    // Exact total from whole cents when every amount is valid euro text (P0 fix); otherwise the
+    // previous float total is kept for display only (Submit refuses invalid amounts).
+    const exactCents = ["arrears", "current", "advance"].map((f) =>
+      eurosTextToCents(changedField === f ? changedValue : formData[f]),
+    );
+    if (exactCents.every((c) => c != null)) {
+      const totalCents = exactCents.reduce((a, c) => a + c, 0);
+      setFormData((prev) => ({ ...prev, totalAmount: totalCents > 0 ? centsToEuroText(totalCents) : "" }));
+      return;
+    }
     const arrearsValue = parseFloat(changedField === 'arrears' ? changedValue : formData.arrears) || 0;
     const currentValue = parseFloat(changedField === 'current' ? changedValue : formData.current) || 0;
     const advanceValue = parseFloat(changedField === 'advance' ? changedValue : formData.advance) || 0;
@@ -94,6 +105,23 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
   };
 
   const handleSubmit = async () => {
+    // amountCents: exact whole cents from the typed euro text; no request unless every amount
+    // converts exactly and the total is above zero and at most EUR 1,000.00 (the API refuses
+    // anything else too).
+    const fieldCents = ["arrears", "current", "advance"].map((f) => eurosTextToCents(formData[f]));
+    if (fieldCents.some((c) => c == null)) {
+      message.error("Enter each amount in euros with at most two decimal places, for example 15.15.");
+      return;
+    }
+    const amountCents = fieldCents.reduce((a, c) => a + c, 0);
+    if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
+      message.error("Enter an amount greater than zero.");
+      return;
+    }
+    if (amountCents > MAX_MANUAL_PAYMENT_CENTS) {
+      message.error(`The total cannot exceed €${centsToEuroText(MAX_MANUAL_PAYMENT_CENTS)}.`);
+      return;
+    }
     try {
       setLoading(true);
 
@@ -101,7 +129,7 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
         membershipNumber: formData.membershipNumber,
         memberName: formData.memberName,
         badgeReferenceNumber: batchSummryData?.batchRef || "",
-        amount: parseFloat(formData.totalAmount) * 100, // Convert to cents as per requirement
+        amountCents,
       };
 
       console.log("Form Submitted Payload:", payload);

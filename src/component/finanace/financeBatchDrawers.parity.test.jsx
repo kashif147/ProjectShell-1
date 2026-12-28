@@ -134,10 +134,17 @@ describe("Manual Payment Entry drawer", () => {
     await wait(50);
     expect(screen.getByText("Manual Payment Entry")).toBeTruthy();
     expect(footerLabels()).toEqual(["Cancel", "Submit"]);
+    // P0 fix (2026-12-28): no request without an amount above zero (before, Submit posted even
+    // when empty); with one, the body carries amountCents
+    await act(async () => fireEvent.click(button("Submit")));
+    expect(axios.post).not.toHaveBeenCalled();
+    const current = [...document.querySelectorAll("label")].find((l) => l.textContent.trim().startsWith("Current"));
+    fireEvent.change(current.closest(".ps-field, .my-input-wrapper").querySelector("input"), { target: { value: "15.15" } });
+    await wait(20);
     await act(async () => fireEvent.click(button("Submit")));
     expect(axios.post).toHaveBeenCalledWith(
       expect.stringContaining("/batch-details/add-profile/b1"),
-      expect.objectContaining({ badgeReferenceNumber: "R1" }),
+      expect.objectContaining({ badgeReferenceNumber: "R1", amountCents: 1515 }),
       expect.any(Object),
     );
     expect(button("Submit").className).toMatch(/ant-btn-loading/);

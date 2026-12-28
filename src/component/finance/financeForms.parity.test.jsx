@@ -319,7 +319,7 @@ describe(`Manual Payment Entry (${IMPL})`, () => {
     return lab.closest(".ps-field, .my-input-wrapper").querySelector("input");
   };
 
-  test("the member fields are disabled; the payload is the member, the batch ref and the euro total times 100 (as is)", async () => {
+  test("the member fields are disabled; the payload is the member, the batch ref and amountCents (exact whole cents, P0 fix)", async () => {
     axios.post.mockImplementation(() => new Promise(() => {}));
     await setup();
     for (const l of ["Member Name", "Member No", "Payroll No", "Batch Ref No"]) expect(amountInput(l).disabled).toBe(true);
@@ -334,15 +334,14 @@ describe(`Manual Payment Entry (${IMPL})`, () => {
     await act(async () => fireEvent.click(button("Submit")));
     expect(axios.post).toHaveBeenCalledTimes(1);
     expect(axios.post.mock.calls[0][0]).toBe("https://account.test/api/batch-details/add-profile/b1");
-    // DEFECT (recorded separately, kept as is): 10.10 + 5.05 in floating point, times 100, is not
-    // a whole number of cents
+    // P0 fix (2026-12-28): 10.10 + 5.05 is summed in whole cents (1010 + 505), sent as amountCents;
+    // before, the float total times 100 was sent as `amount` (1514.9999999999998) and posted 100x
     expect(axios.post.mock.calls[0][1]).toEqual({
       membershipNumber: "B00099",
       memberName: "Alex Example",
       badgeReferenceNumber: "BR-7",
-      amount: parseFloat(String(10.1 + 5.05)) * 100,
+      amountCents: 1515,
     });
-    expect(axios.post.mock.calls[0][1].amount).toBe(1514.9999999999998);
   });
 
   test("two Submit clicks in the same moment (as is: the handler has no guard before its loading state)", async () => {
