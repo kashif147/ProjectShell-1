@@ -15,11 +15,11 @@ import {
   Row,
   Col,
   Space,
-  Pagination,
   Divider,
   Button,
   Spin,
 } from "antd";
+import { Pagination } from "../ui/pagination";
 import { Input } from "../ui/input";
 import { Checkbox } from "../ui/checkbox";
 import { dialog } from "../ui/dialogs";

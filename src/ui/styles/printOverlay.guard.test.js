@@ -12,6 +12,8 @@ const SRC = path.join(__dirname, "..", "..");
 const PAIRS = [
   { antd: /\.ant-drawer(?![\w-])/, kit: "[data-ps-drawer]" },
   { antd: /\.ant-dropdown(?![\w-])/, kit: "[data-ps-menu]" },
+  // Phase 4a: the standalone pagers moved to the kit Pagination
+  { antd: /\.ant-pagination(?![\w-])/, kit: ".ps-pagination" },
 ];
 
 function cssFiles(dir, out = []) {
@@ -54,7 +56,7 @@ function hidingRules(block) {
   return rules;
 }
 
-test("print rules hiding antd drawers or menus also hide the kit equivalents", () => {
+test("print rules hiding antd drawers, menus or pagination also hide the kit equivalents", () => {
   const problems = [];
   for (const file of cssFiles(SRC)) {
     const css = fs.readFileSync(file, "utf8");

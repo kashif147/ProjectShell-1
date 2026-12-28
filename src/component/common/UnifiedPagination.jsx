@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pagination } from 'antd';
+import { Pagination } from '../../ui/pagination';
 
 /**
  * Get default page size based on total records
