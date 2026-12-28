@@ -10,7 +10,9 @@
  *   what that key itself did (P0 key retention, 2026-12-28):
  *     - a success (the operation sent with this key was applied, or replayed), or
  *     - a 409 whose `keyOutcome.applied` is true (an earlier submission with this key was applied;
- *       the API says what it was, see `keyOutcome`).
+ *       the API says what it was, see `keyOutcome`), or
+ *     - a 409 whose `keyOutcome.released` is true (the earlier submission was never applied and the
+ *       API has retired the key for good; Manual Payment Entry only).
  *   Any other answer (a 400 / 403 / 404 for changed details, a 409 without `keyOutcome.applied`) says
  *   nothing about the earlier submission, so the key is kept and sent again with whatever is
  *   submitted next: the API applies at most one operation per key, and releases a claimed key whose
@@ -73,7 +75,8 @@ export function pendingOperationKey(storageKey) {
     /** After the request: forget the key only once its own outcome is known. */
     settle(error) {
       const entry = read(storageKey);
-      if (!error || keyOutcomeOf(error)?.applied === true) return write(storageKey, null);
+      const known = keyOutcomeOf(error);
+      if (!error || known?.applied === true || known?.released === true) return write(storageKey, null);
       if (isUncertainOutcome(error)) return write(storageKey, { key: entry?.key, uncertain: true });
       if (!entry?.uncertain) write(storageKey, null);
     },
