@@ -8,7 +8,7 @@
  * Offline: axios, the member search and the store are mocked; nothing is posted. Fictional member.
  */
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axios from "axios";
 import { ExcelContext } from "../../context/ExcelContext";
 import ManualPaymentEntry from "./ManualPaymentEntryDrawer";
@@ -126,12 +126,16 @@ test.each([
   expect(message.error).toHaveBeenCalledWith(expect.stringContaining(text));
 });
 
-// Duplicate-submission protection (P0 fix, 2026-12-28): one idempotency key per payment entry,
-// reused only to retry that same entry; account-service refuses a second payment for one key.
-describe("idempotency key per payment entry", () => {
+// Duplicate-submission protection (P0 fix, 2026-12-28): the idempotency key is kept while the last
+// submission's outcome is uncertain (no response, 5xx, 408) - whatever is typed next, and across a
+// remount (refresh / reopening the drawer) in the same tab - and replaced only after a success or a
+// definite refusal (other 4xx). account-service adds at most one payment per key.
+describe("idempotency key", () => {
   const keys = () => axios.post.mock.calls.map((c) => c[1].idempotencyKey);
   const submit = async () => act(async () => fireEvent.click(button("Submit")));
   const settle = () => wait(20);
+  const networkError = () => Promise.reject(Object.assign(new Error("Network Error"), { request: {} }));
+  beforeEach(() => window.sessionStorage.clear());
 
   test("two clicks in the same moment send one request", async () => {
     renderDrawer();
@@ -145,33 +149,25 @@ describe("idempotency key per payment entry", () => {
   });
 
   test.each([
-    ["a network failure", () => Promise.reject(Object.assign(new Error("Network Error"), { request: {} }))],
+    ["a network failure", networkError],
     ["a 502", () => Promise.reject({ response: { status: 502, data: {} } })],
-  ])("after %s, retrying the same entry reuses its key", async (_, fail) => {
-    axios.post.mockImplementationOnce(fail).mockImplementationOnce(fail);
+    ["a 503", () => Promise.reject({ response: { status: 503, data: { code: "IDEMPOTENCY_STORE_UNAVAILABLE" } } })],
+    ["a 408", () => Promise.reject({ response: { status: 408, data: {} } })],
+  ])("after %s (uncertain), the retry reuses the key and the user is told it will not add twice", async (_, fail) => {
+    axios.post.mockImplementationOnce(fail);
     renderDrawer();
     await enter({ current: "15.15" });
     await submit();
     await settle();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("will not add the payment twice"));
     await submit();
     await settle();
     expect(keys()).toHaveLength(2);
     expect(keys()[1]).toBe(keys()[0]);
   });
 
-  test("after a refusal (400 / 409), the next submission gets a new key", async () => {
-    axios.post.mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } } }));
-    renderDrawer();
-    await enter({ current: "15.15" });
-    await submit();
-    await settle();
-    await submit();
-    expect(keys()).toHaveLength(2);
-    expect(keys()[1]).not.toBe(keys()[0]);
-  });
-
-  test("a changed amount after a failure is a new entry with a new key", async () => {
-    axios.post.mockImplementationOnce(() => Promise.reject(Object.assign(new Error("Network Error"), { request: {} })));
+  test("after an uncertain outcome, changed details still reuse the key (the API refuses a second payment)", async () => {
+    axios.post.mockImplementationOnce(networkError);
     renderDrawer();
     await enter({ current: "15.15" });
     await submit();
@@ -180,19 +176,81 @@ describe("idempotency key per payment entry", () => {
     await settle();
     await submit();
     expect(axios.post.mock.calls.map((c) => c[1].amountCents)).toEqual([1515, 1516]);
-    expect(keys()[1]).not.toBe(keys()[0]);
+    expect(keys()[1]).toBe(keys()[0]);
   });
 
-  test("after a success, a second payment with identical details gets a new key", async () => {
-    axios.post.mockImplementation(() => Promise.resolve({ data: {} }));
+  test("after an uncertain outcome, reopening the drawer (remount) reuses the key; another batch does not", async () => {
+    axios.post.mockImplementationOnce(networkError);
+    const first = render(
+      <ExcelContext.Provider value={{ batchTotals: {}, excelData: [] }}>
+        <ManualPaymentEntry open onClose={jest.fn()} onSuccess={jest.fn()} batchId="b1" batchSummryData={{ batchRef: "BR-7" }} />
+      </ExcelContext.Provider>,
+    );
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    first.unmount();
     renderDrawer();
     await enter({ current: "15.15" });
     await submit();
     await settle();
+    expect(keys()[1]).toBe(keys()[0]);
+    cleanup();
+    render(
+      <ExcelContext.Provider value={{ batchTotals: {}, excelData: [] }}>
+        <ManualPaymentEntry open onClose={jest.fn()} onSuccess={jest.fn()} batchId="b2" batchSummryData={{ batchRef: "BR-8" }} />
+      </ExcelContext.Provider>,
+    );
+    await enter({ current: "15.15" });
+    await submit();
+    expect(keys()[2]).not.toBe(keys()[0]);
+  });
+
+  test.each([
+    ["400", { status: 400, data: { code: "INVALID_AMOUNT_CENTS" } }],
+    ["403", { status: 403, data: {} }],
+    ["404", { status: 404, data: {} }],
+  ])("after a definite refusal (%s), the next submission gets a new key", async (_, response) => {
+    axios.post.mockImplementationOnce(() => Promise.reject({ response }));
+    renderDrawer();
     await enter({ current: "15.15" });
     await submit();
     await settle();
-    expect(axios.post.mock.calls.map((c) => c[1].amountCents)).toEqual([1515, 1515]);
+    await submit();
+    expect(keys()).toHaveLength(2);
     expect(keys()[1]).not.toBe(keys()[0]);
+  });
+
+  test("409 IDEMPOTENCY_KEY_REUSED: the user is told to check the batch; the next submission gets a new key", async () => {
+    axios.post.mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } } }));
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("Check the batch's payments"));
+    await submit();
+    expect(keys()[1]).not.toBe(keys()[0]);
+  });
+
+  test("after a success, a second payment with identical details gets a new key, also after a remount", async () => {
+    axios.post.mockImplementation(() => Promise.resolve({ data: {} }));
+    const first = render(
+      <ExcelContext.Provider value={{ batchTotals: {}, excelData: [] }}>
+        <ManualPaymentEntry open onClose={jest.fn()} onSuccess={jest.fn()} batchId="b1" batchSummryData={{ batchRef: "BR-7" }} />
+      </ExcelContext.Provider>,
+    );
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    expect(window.sessionStorage.length).toBe(0);
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    first.unmount();
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    expect(axios.post.mock.calls.map((c) => c[1].amountCents)).toEqual([1515, 1515, 1515]);
+    expect(new Set(keys()).size).toBe(3);
   });
 });

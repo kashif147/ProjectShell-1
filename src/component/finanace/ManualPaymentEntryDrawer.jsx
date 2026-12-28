@@ -13,7 +13,7 @@ import CustomSelect from "../common/CustomSelect";
 import { paymentTypes } from "../../Data";
 import MemberSearch from "../profile/MemberSearch";
 import { centsToEuroText, eurosTextToCents, MAX_MANUAL_PAYMENT_CENTS } from "../../utils/moneyCents";
-import { createOperationKeyStore } from "../../utils/applicationDecisionRequest";
+import { pendingEntryKey } from "../../utils/manualPaymentKey";
 
 const { Text } = Typography;
 
@@ -57,11 +57,10 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
 
   const [loading, setLoading] = useState(false);
   // Duplicate-submission protection (P0 fix, 2026-12-28): `submitting` blocks a second click before
-  // the loading state renders; the idempotency key is one per payment entry (batch, member, amount),
-  // kept when the same entry may be retried (network failure, 5xx) and cleared after success or a
-  // refusal, so the next payment - even with identical details - gets a new key.
+  // the loading state renders; the idempotency key (utils/manualPaymentKey) is kept while the last
+  // submission's outcome is uncertain - also across a refresh or reopening the drawer - and replaced
+  // only after a success or a definite refusal.
   const submitting = useRef(false);
-  const entryKeys = useRef(createOperationKeyStore());
 
   console.log('select', selectedMember);
 
@@ -131,7 +130,7 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
     }
     if (submitting.current) return;
     submitting.current = true;
-    const entry = `${batchId}|${formData.membershipNumber}|${amountCents}`;
+    const entryKey = pendingEntryKey(batchId);
     let outcome = null;
     try {
       setLoading(true);
@@ -141,7 +140,7 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
         memberName: formData.memberName,
         badgeReferenceNumber: batchSummryData?.batchRef || "",
         amountCents,
-        idempotencyKey: entryKeys.current.keyFor(entry),
+        idempotencyKey: entryKey.take(),
       };
 
       console.log("Form Submitted Payload:", payload);
@@ -182,11 +181,9 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
     } catch (error) {
       outcome = error;
       console.error("Submission error:", error);
-      message.error(
-        error.response?.data?.message || "Failed to add payment entry"
-      );
+      message.error(entryKey.describeFailure(error));
     } finally {
-      entryKeys.current.settle(entry, outcome);
+      entryKey.settle(outcome);
       submitting.current = false;
       setLoading(false);
     }
