@@ -1,11 +1,9 @@
 /**
- * Manual Payment Entry: the request the drawer sends for an amount (P0 release blocker,
- * 2026-12-28). Pinned AS IS, not as intended: the drawer sends `amount` in CENTS
- * (`parseFloat(total) * 100`, a float), while account-service's addPaymentToBatch reads `amount`
- * as EUROS and stores Math.round(amount * 100) cents, so each entry is stored and posted 100 times
- * too large. The other half (stored batch payment and GL journal for these same bodies, and the
- * file import's correct cents) is account-service's src/tests/manualPaymentAmountPath.test.mjs.
- * The monetary-unit contract fix changes these expectations deliberately, in its own PR.
+ * Manual Payment Entry: the request the drawer sends for an amount. Monetary-unit contract with
+ * account-service (P0 fix, 2026-12-28): `amountCents`, a positive whole number of cents converted
+ * exactly from the typed euro text (no floats); no `amount` field. No request unless every amount
+ * converts exactly and the total is above zero. The API side (stored batch payment, GL journal,
+ * member balance, refusal of `amount`) is account-service's src/tests/manualPaymentAmountPath.test.mjs.
  *
  * Offline: axios, the member search and the store are mocked; nothing is posted. Fictional member.
  */
@@ -14,6 +12,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import axios from "axios";
 import { ExcelContext } from "../../context/ExcelContext";
 import ManualPaymentEntry from "./ManualPaymentEntryDrawer";
+import { message } from "../../ui/feedback";
 
 jest.mock("axios");
 jest.mock("../../ui/feedback", () => ({
@@ -55,29 +54,42 @@ const amountInput = (label) => {
   return lab.closest(".ps-field, .my-input-wrapper").querySelector("input");
 };
 
-// [arrears, current, the total shown, the body `amount` sent today]
-const CASES = [
-  [null, "0.01", "0.01", 1],
-  [null, "1.00", "1.00", 100],
-  [null, "10.10", "10.10", 1010],
-  [null, "15.15", "15.15", 1515],
-  [null, "100.00", "100.00", 10000],
-  ["5.05", "10.10", "15.15", 1514.9999999999998],
-];
-
-test.each(CASES)("arrears %s + current %s: total %s, request amount %s (cents, as is)", async (arrears, current, shown, sent) => {
-  axios.post.mockImplementation(() => new Promise(() => {}));
+function renderDrawer() {
   render(
     <ExcelContext.Provider value={{ batchTotals: {}, excelData: [] }}>
       <ManualPaymentEntry open onClose={jest.fn()} onSuccess={jest.fn()} batchId="b1" batchSummryData={{ batchRef: "BR-7" }} />
     </ExcelContext.Provider>,
   );
+}
+async function enter({ arrears, current, advance }) {
   await wait(50);
   await act(async () => fireEvent.click(button("Pick member")));
-  fireEvent.change(amountInput("Current"), { target: { value: current } });
-  if (arrears) fireEvent.change(amountInput("Arrears"), { target: { value: arrears } });
+  if (current != null) fireEvent.change(amountInput("Current"), { target: { value: current } });
+  if (arrears != null) fireEvent.change(amountInput("Arrears"), { target: { value: arrears } });
+  if (advance != null) fireEvent.change(amountInput("Advance"), { target: { value: advance } });
   await wait(20);
-  expect(document.querySelector("div[style*='36px']").textContent).toContain(shown);
+}
+const totalShown = () => document.querySelector("div[style*='36px']").textContent;
+
+// [arrears, current, advance, the total shown, amountCents sent]
+const CASES = [
+  [null, "0.01", null, "0.01", 1],
+  [null, "1.00", null, "1.00", 100],
+  [null, "10.10", null, "10.10", 1010],
+  [null, "15.15", null, "15.15", 1515],
+  [null, "100.00", null, "100.00", 10000],
+  ["5.05", "10.10", null, "15.15", 1515],
+  ["0.10", "0.20", "0.03", "0.33", 33],
+];
+
+beforeEach(() => {
+  axios.post.mockImplementation(() => new Promise(() => {}));
+});
+
+test.each(CASES)("arrears %s + current %s + advance %s: total %s, amountCents %s", async (arrears, current, advance, shown, cents) => {
+  renderDrawer();
+  await enter({ arrears, current, advance });
+  expect(totalShown()).toContain(shown);
   await act(async () => fireEvent.click(button("Submit")));
   expect(axios.post).toHaveBeenCalledTimes(1);
   expect(axios.post.mock.calls[0][0]).toBe("https://account.example.test/api/batch-details/add-profile/b1");
@@ -85,6 +97,25 @@ test.each(CASES)("arrears %s + current %s: total %s, request amount %s (cents, a
     membershipNumber: "B00099",
     memberName: "Alex Example",
     badgeReferenceNumber: "BR-7",
-    amount: sent,
+    amountCents: cents,
   });
+  expect(Number.isSafeInteger(axios.post.mock.calls[0][1].amountCents)).toBe(true);
+  expect(axios.post.mock.calls[0][1]).not.toHaveProperty("amount");
+});
+
+test.each([
+  [{ current: "10.105" }, "at most two decimal places"],
+  [{ current: "-5" }, "at most two decimal places"],
+  [{ current: "1,50" }, "at most two decimal places"],
+  [{ current: "abc" }, "at most two decimal places"],
+  [{ current: "10.10", arrears: "0.001" }, "at most two decimal places"],
+  [{}, "greater than zero"],
+  [{ current: "0" }, "greater than zero"],
+  [{ current: "0.00", arrears: "0" }, "greater than zero"],
+])("amounts %p: no request, the message says %p", async (fields, text) => {
+  renderDrawer();
+  await enter(fields);
+  await act(async () => fireEvent.click(button("Submit")));
+  expect(axios.post).not.toHaveBeenCalled();
+  expect(message.error).toHaveBeenCalledWith(expect.stringContaining(text));
 });
