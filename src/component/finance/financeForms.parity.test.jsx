@@ -515,6 +515,33 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     expect(sentKeys()[1]).toBe(sentKeys()[0]);
   });
 
+  test.each([
+    ["503 BATCH_IMPORT_IN_PROGRESS", 503, "BATCH_IMPORT_IN_PROGRESS", "still being imported"],
+    ["502 BATCH_IMPORT_FAILED", 502, "BATCH_IMPORT_FAILED", "retry the import"],
+  ])("%s (batch exists, import not complete): not shown as success, the retry keeps the key", async (_, status, code, text) => {
+    useDeductionLocations();
+    axios.post.mockImplementationOnce(() => Promise.reject({ response: { status, data: { code } } })).mockImplementationOnce(created);
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining(text));
+    await submitOnce(ref);
+    expect(sentKeys()[1]).toBe(sentKeys()[0]);
+  });
+
+  test("409 BATCH_IMPORT_INCOMPLETE: not shown as success; points to the batch list; a new key next time", async () => {
+    useDeductionLocations();
+    axios.post
+      .mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "BATCH_IMPORT_INCOMPLETE" } } }))
+      .mockImplementationOnce(created);
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("Open the batch from the batch list"));
+    await submitOnce(ref);
+    expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
+  });
+
   test("after an uncertain outcome, reopening the drawer (remount) reuses the key", async () => {
     useDeductionLocations();
     axios.post.mockImplementationOnce(networkError).mockImplementationOnce(created);

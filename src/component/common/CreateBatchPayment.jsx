@@ -46,7 +46,19 @@ const requiredBatchColumns = ["Membership No", "Value for Periods Selected"];
 const CREATE_BATCH_KEY = "ps.createBatchPayment.pendingKey";
 
 function describeBatchCreateFailure(error, label) {
-  if (error?.response?.data?.code === "IDEMPOTENCY_KEY_REUSED") {
+  const code = error?.response?.data?.code;
+  // the batch exists but its file import has not completed: the key is kept (5xx), so submitting
+  // again finishes the import and never creates a second batch
+  if (code === "BATCH_IMPORT_IN_PROGRESS") {
+    return "This batch was created and its file is still being imported. Wait a moment, then submit again; it will not be created twice.";
+  }
+  if (code === "BATCH_IMPORT_FAILED") {
+    return "This batch was created, but its file could not be imported yet. Submit again to retry the import; it will not create a second batch.";
+  }
+  if (code === "BATCH_IMPORT_INCOMPLETE") {
+    return "This batch was created, but its file import did not complete. Open the batch from the batch list.";
+  }
+  if (code === "IDEMPOTENCY_KEY_REUSED") {
     return "An earlier submission may already have created a batch with different details. Check the batch list before submitting again.";
   }
   if (isUncertainOutcome(error)) {
