@@ -416,6 +416,21 @@ const CreateBatchPayment = forwardRef((props, ref) => {
           },
         );
 
+        // the batch was created but its file was not imported (account-service 201 with code
+        // BATCH_IMPORT_FAILED): not a success. The key is kept, so submitting again re-runs the
+        // import and never creates a second batch; the batch cannot be processed until it completes.
+        const importFailed =
+          response?.data?.code === "BATCH_IMPORT_FAILED" ||
+          response?.data?.data?.fileImportStatus === "failed";
+        if (importFailed) {
+          outcome = { importIncomplete: true };
+          message.error(
+            `The ${
+              isStandingOrder ? "Standing Order" : "Deduction"
+            } batch was created, but its file could not be imported. Submit again to retry the import; it will not create a second batch. The batch cannot be processed until its file is imported.`,
+          );
+          return null;
+        }
         if (response.status === 200 || response.status === 201) {
           message.success(
             `${
@@ -441,7 +456,8 @@ const CreateBatchPayment = forwardRef((props, ref) => {
         );
         return null; // Stop navigation if API call fails
       } finally {
-        batchKey.settle(outcome);
+        if (outcome?.importIncomplete) batchKey.keep();
+        else batchKey.settle(outcome);
       }
     }
 

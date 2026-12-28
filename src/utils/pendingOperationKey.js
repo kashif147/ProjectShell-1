@@ -70,6 +70,14 @@ export function pendingOperationKey(storageKey) {
     isUncertain() {
       return read(storageKey)?.uncertain === true;
     },
+    /**
+     * Keep the key for the next submission although the request answered: the operation is not
+     * complete (e.g. a batch created whose file import failed: submitting again finishes it).
+     */
+    keep() {
+      const entry = read(storageKey);
+      if (entry) write(storageKey, { key: entry.key, uncertain: true });
+    },
     /** After the request: forget the key only once its own outcome is known. */
     settle(error) {
       const entry = read(storageKey);
