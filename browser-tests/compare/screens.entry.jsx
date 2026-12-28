@@ -194,6 +194,8 @@ function App() {
     case "tenant": return <TenantForm onClose={noop} />;
     // a saved (fictional) tenant on the Branding tab: the three asset uploads are enabled (3g)
     case "tenantbrand": return <TenantForm tenant={{ _id: "T1", name: "Example Tenant", code: "EXT" }} initialTab="branding" onClose={noop} />;
+    // 3h-5: a view-only tenant (tenant:read without tenant:write): the read-only scope
+    case "tenantro": return <TenantForm tenant={{ _id: "T1", name: "Example Tenant", code: "EXT" }} readOnly onClose={noop} />;
     case "office": return <TenantOfficeForm onCancel={noop} onSave={noop} />;
     // 3e-3: the office opening hours (time pickers; Save schedule is never clicked)
     case "officehours": return <TenantOfficeScheduleDrawer open onClose={noop} tenantId="T1" office={OFFICE} onSaved={noop} />;
@@ -239,6 +241,10 @@ function App() {
     case "paysd": return <PaymentFormDetailDrawer open formId="HPF-SD" onClose={noop} onUpdated={noop} />;
     case "paysdf": return <PaymentFormDetailDrawer open formId="HPF-SDF" onClose={noop} onUpdated={noop} />;
     case "paydd": return <PaymentFormDetailDrawer open formId="HPF-DD" onClose={noop} onUpdated={noop} />;
+    // 3h-5: the same forms approved (status active): read-only, no Save
+    case "paysoa": return <PaymentFormDetailDrawer open formId="HPF-SOA" onClose={noop} onUpdated={noop} />;
+    case "paysda": return <PaymentFormDetailDrawer open formId="HPF-SDA" onClose={noop} onUpdated={noop} />;
+    case "paydda": return <PaymentFormDetailDrawer open formId="HPF-DDA" onClose={noop} onUpdated={noop} />;
     case "ddrun": return <CreateDirectDebitRunForm />;
     // 3e: MyDatePicker1 in a finance drawer; the submitted payload is recorded as a request
     case "creditnote": return <CreditNoteDrawer open onClose={noop} memberId="M-1001" invoiceDocNo="INV-2001" prefillAmountEuro={12.5} onSubmitCreate={postPayload} />;

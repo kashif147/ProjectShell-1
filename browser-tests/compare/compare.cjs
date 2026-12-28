@@ -67,6 +67,11 @@ if (!BEFORE) {
 // its top and its scrolling ancestors' offsets, in the pre part). No ":" inside <css>.
 const IBAN_CSS = "input.payment-form-drawer__iban-input, .payment-form-drawer__iban-input input";
 const FB_CSS = ".ant-form-item-feedback-icon, .ps-form-item__feedback-icon";
+// 3h-5: the controls of a read-only payment form / tenant tab (file and colour inputs left out: a
+// click would open a native chooser)
+const RO_CTL = "input:not([type=file]):not([type=color]), textarea, select, button, [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=spinbutton], .my-input-container, .ps-select, .ant-select, .my-date-control";
+const RO_FORM = RO_CTL.split(", ").map((c) => `.payment-form-drawer__panel form ${c}`).join(", ");
+const RO_TENANT = RO_CTL.split(", ").map((c) => `.tenant-readonly-scope ${c}`).join(", ");
 const BIC_CSS = "input.payment-form-drawer__bic-input, .payment-form-drawer__bic-input input";
 const PRE = {
   // 3e: pick the 20th in the effective date's calendar, then Add and Submit (the first press only turns the button into Submit; the payload is posted to the sink)
@@ -159,13 +164,23 @@ const PRE = {
   // "Authorisation on file" ticked without a scan, the drawer scrolled to the bottom, Save draft:
   // the guard's scrollToField on the authorisation item (nothing is sent)
   "payso+onfile": ["text:Standing order authorisation on file (signed scan attached).", "scroll:.ps-drawer__body:3000", "probe:.payment-form-drawer__auth-item", "Save draft", "probe:.payment-form-drawer__auth-item"],
+  // 3h-5: read-only forms. usable: records every control a user can still reach (not disabled);
+  // clickall: clicks each control in the form by mouse and presses a key in it, recording whether a
+  // list or calendar opened, what has focus and whether any value or check changed (none may)
+  "paysoa": ["usable:", `clickall:${RO_FORM}`, "usable:"],
+  "paysda": ["usable:", `clickall:${RO_FORM}`, "usable:"],
+  "paydda": ["usable:", `clickall:${RO_FORM}`, "usable:"],
+  "tenantro": ["usable:", `clickall:${RO_TENANT}`, "usable:"],
+  "tenantro+life": ["text:Lifecycle Automation", "usable:", `clickall:${RO_TENANT}`, "usable:"],
+  "tenantro+org": ["text:Organisation Profile", "usable:", `clickall:${RO_TENANT}`, "usable:"],
+  "tenantro+brand": ["text:Branding", "usable:", `clickall:${RO_TENANT}`, "usable:"],
   // the direct debit IBAN sits below the visible area when the drawer is scrolled to the top
   "paydd+scrolltop": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:0", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
-  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "payso+fonts", "paysd+fonts", "paydd+fonts", "paydd+icons", "paydd+errfont", "payso+onfile", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
+  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "payso+fonts", "paysd+fonts", "paydd+fonts", "paydd+icons", "paydd+errfont", "payso+onfile", "paysoa", "paysda", "paydda", "tenantro", "tenantro+life", "tenantro+org", "tenantro+brand", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
   "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err", "yearend+err", "batchpay", "batchded", "manpay"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
@@ -402,6 +417,40 @@ async function runScreen(browser, side, screen, runDir) {
           for (let a = e.parentElement; a; a = a.parentElement) if (a.scrollHeight > a.clientHeight + 1 && getComputedStyle(a).overflowY !== "visible") scrolls.push(Math.round(a.scrollTop));
           return { value: e.value, focused: document.activeElement === e, top: Math.round(e.getBoundingClientRect().top), scrolls };
         });
+      } else if (step === "usable:") {
+        extra = await p.evaluate(() => {
+          const sel = "input, textarea, select, button, a[href], [role='button'], [role='switch'], [role='checkbox'], [role='radio'], [role='combobox'], [role='spinbutton'], [tabindex]:not([tabindex='-1'])";
+          return [...document.querySelectorAll(sel)]
+            .filter((c) => { const b = c.getBoundingClientRect(); return b.width > 0 && b.height > 0; })
+            .filter((c) => !(c.matches(":disabled") || c.getAttribute("aria-disabled") === "true" || c.closest("[class*='--disabled'], [class*='-disabled'], .disabled")))
+            .filter((c) => c.getAttribute("role") !== "dialog" && c.getAttribute("role") !== "tabpanel")
+            .map((c) => `${c.tagName.toLowerCase()}${c.getAttribute("role") ? `[${c.getAttribute("role")}]` : ""} ${(c.getAttribute("aria-label") || c.textContent || c.getAttribute("placeholder") || "").trim().slice(0, 32)}`);
+        });
+      } else if (step.startsWith("clickall:")) {
+        const css = step.slice(9);
+        const snap = () => p.evaluate((css) => [...document.querySelectorAll(css)].map((c) => `${c.value ?? ""}|${c.checked ?? ""}|${c.getAttribute("aria-checked") ?? ""}`).join(";"), css);
+        const popups = () => p.evaluate(() => [...document.querySelectorAll("[role='listbox'], .ps-select__popup, .ps-date__popup, .ps-time__popup, .ant-select-dropdown, .ant-picker-dropdown, .react-datepicker-popper, .react-datepicker")]
+          .filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden" && getComputedStyle(e).opacity !== "0"; }).length);
+        const before = await snap();
+        const n = await p.evaluate((css) => { const all = [...document.querySelectorAll(css)]; all.forEach((e, i) => e.setAttribute("data-ca", String(i))); return all.length; }, css);
+        const res = [];
+        for (let i = 0; i < n; i++) {
+          const el = p.locator(`[data-ca="${i}"]`);
+          const box = await el.boundingBox().catch(() => null);
+          if (!box || box.width === 0) continue;
+          await el.scrollIntoViewIfNeeded().catch(() => {});
+          const b2 = await el.boundingBox();
+          await p.mouse.click(b2.x + Math.min(8, b2.width / 2), b2.y + b2.height / 2);
+          await p.waitForTimeout(250);
+          await p.keyboard.press("a");
+          await p.waitForTimeout(150);
+          const open = await popups();
+          const focus = await p.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? `${a.tagName.toLowerCase()}${a.disabled ? " (disabled)" : ""}` : "body"; });
+          if (open || focus !== "body") res.push([i, open ? `opened ${open}` : "", focus]);
+          await p.mouse.click(2, 2);
+          await p.waitForTimeout(150);
+        }
+        extra = { controls: n, changed: (await snap()) !== before, reached: res };
       } else if (step.startsWith("width:")) {
         // width:<px>: narrow the screen's container (the selects re-lay out; nothing is picked)
         await p.evaluate((w) => { document.getElementById("hw").style.width = `${w}px`; }, Number(step.slice(6)));
