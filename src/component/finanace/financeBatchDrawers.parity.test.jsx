@@ -29,7 +29,20 @@ jest.mock("../../ui/form", () =>
 jest.mock("../common/MyAlert", () => jest.fn());
 jest.mock("../../ui/feedback", () => ({ message: { success: jest.fn(), error: jest.fn(), warning: jest.fn() } }));
 jest.mock("../../context/TableColumnsContext ", () => ({ useTableColumns: () => ({ ProfileDetails: [] }) }));
-jest.mock("../profile/MemberSearch", () => () => <input aria-label="Member search" />);
+// "Pick member" selects a fictional member (Manual Payment Entry requires one since the P1 fix)
+jest.mock("../profile/MemberSearch", () => ({ onSelectCallback }) => (
+  <>
+    <input aria-label="Member search" />
+    {onSelectCallback && (
+      <button
+        type="button"
+        onClick={() => onSelectCallback({ _id: "p1", membershipNumber: "B00099", personalInfo: { forename: "Alex", surname: "Example" } })}
+      >
+        Pick member
+      </button>
+    )}
+  </>
+));
 const mockState = { countries: { countriesData: [], loadingC: false } };
 const mockDispatch = () => {};
 jest.mock("react-redux", () => ({ useDispatch: () => mockDispatch, useSelector: (fn) => fn(mockState) }));
@@ -141,10 +154,14 @@ describe("Manual Payment Entry drawer", () => {
     const current = [...document.querySelectorAll("label")].find((l) => l.textContent.trim().startsWith("Current"));
     fireEvent.change(current.closest(".ps-field, .my-input-wrapper").querySelector("input"), { target: { value: "15.15" } });
     await wait(20);
+    // P1 fix (2026-12-28): an amount without a picked member sends nothing either
+    await act(async () => fireEvent.click(button("Submit")));
+    expect(axios.post).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(button("Pick member")));
     await act(async () => fireEvent.click(button("Submit")));
     expect(axios.post).toHaveBeenCalledWith(
       expect.stringContaining("/batch-details/add-profile/b1"),
-      expect.objectContaining({ badgeReferenceNumber: "R1", amountCents: 1515 }),
+      expect.objectContaining({ membershipNumber: "B00099", badgeReferenceNumber: "R1", amountCents: 1515 }),
       expect.any(Object),
     );
     expect(button("Submit").className).toMatch(/ant-btn-loading/);
