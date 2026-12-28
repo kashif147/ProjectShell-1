@@ -246,6 +246,8 @@ describe("idempotency key", () => {
     ["404", { status: 404, data: {} }],
     ["409 without keyOutcome (older API)", { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } }],
     ["409, earlier payment not added yet", { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED", keyOutcome: { applied: false, batchDetailId: "b1", membershipNumber: "B00099", amountCents: 1515 } } }],
+    ["503 (service restarting)", { status: 503, data: { code: "IDEMPOTENCY_STORE_UNAVAILABLE" } }],
+    ["408 (timeout)", { status: 408, data: {} }],
   ])("after an uncertain outcome, a %s on changed details keeps the original key", async (_, response) => {
     const k = await afterUncertain(reject(response));
     expect(k).toHaveLength(3);
@@ -260,6 +262,13 @@ describe("idempotency key", () => {
   test("409 with keyOutcome.applied: the user is told what was added; only then does a new submission get a new key", async () => {
     const k = await afterUncertain(reject({ status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED", keyOutcome: { applied: true, batchDetailId: "b1", membershipNumber: "B00099", amountCents: 1515 } } }));
     expect(message.error).toHaveBeenCalledWith(expect.stringContaining("already added: a payment of €15.15 for member B00099"));
+    expect(k[1]).toBe(k[0]);
+    expect(k[2]).not.toBe(k[0]);
+  });
+
+  test("409 released (the earlier submission was never added; the key is retired): the user is told; the next submission gets a new key", async () => {
+    const k = await afterUncertain(reject({ status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED", keyOutcome: { applied: false, released: true, batchDetailId: "b1", membershipNumber: "B00099", amountCents: 1515 } } }));
+    expect(message.error).toHaveBeenCalledWith(expect.stringContaining("Your earlier submission was not added"));
     expect(k[1]).toBe(k[0]);
     expect(k[2]).not.toBe(k[0]);
   });

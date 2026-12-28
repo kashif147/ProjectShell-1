@@ -22,6 +22,10 @@ export function pendingEntryKey(batchId) {
           const member = done.membershipNumber ? ` for member ${done.membershipNumber}` : "";
           return `Your earlier submission was already added: a payment${amount}${member}. Nothing new was added. Check the batch's payments; to add this as a separate payment, submit again.`;
         }
+        if (done?.released) {
+          // the earlier, uncertain submission was never added and its key is retired
+          return "Your earlier submission was not added. Nothing was added now either; submit again to add this payment.";
+        }
         return "An earlier submission's outcome is still being confirmed. Nothing was added; wait a few minutes and submit again.";
       }
       if (isUncertainOutcome(error)) {
