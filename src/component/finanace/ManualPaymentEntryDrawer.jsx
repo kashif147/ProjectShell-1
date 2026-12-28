@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect } from "react";
+import { useState, useContext, useEffect, useRef } from "react";
 import { Row, Col, Typography, Button } from "antd";
 import { Form } from "../../ui/form";
 import { Drawer } from "../../ui/drawer";
@@ -13,6 +13,7 @@ import CustomSelect from "../common/CustomSelect";
 import { paymentTypes } from "../../Data";
 import MemberSearch from "../profile/MemberSearch";
 import { centsToEuroText, eurosTextToCents, MAX_MANUAL_PAYMENT_CENTS } from "../../utils/moneyCents";
+import { pendingEntryKey } from "../../utils/manualPaymentKey";
 
 const { Text } = Typography;
 
@@ -55,6 +56,11 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
   });
 
   const [loading, setLoading] = useState(false);
+  // Duplicate-submission protection (P0 fix, 2026-12-28): `submitting` blocks a second click before
+  // the loading state renders; the idempotency key (utils/manualPaymentKey) is kept while the last
+  // submission's outcome is uncertain - also across a refresh or reopening the drawer - and replaced
+  // only after a success or a definite refusal.
+  const submitting = useRef(false);
 
   console.log('select', selectedMember);
 
@@ -122,6 +128,10 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
       message.error(`The total cannot exceed €${centsToEuroText(MAX_MANUAL_PAYMENT_CENTS)}.`);
       return;
     }
+    if (submitting.current) return;
+    submitting.current = true;
+    const entryKey = pendingEntryKey(batchId);
+    let outcome = null;
     try {
       setLoading(true);
 
@@ -130,6 +140,7 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
         memberName: formData.memberName,
         badgeReferenceNumber: batchSummryData?.batchRef || "",
         amountCents,
+        idempotencyKey: entryKey.take(),
       };
 
       console.log("Form Submitted Payload:", payload);
@@ -168,11 +179,12 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
       // Close drawer
       onClose();
     } catch (error) {
+      outcome = error;
       console.error("Submission error:", error);
-      message.error(
-        error.response?.data?.message || "Failed to add payment entry"
-      );
+      message.error(entryKey.describeFailure(error));
     } finally {
+      entryKey.settle(outcome);
+      submitting.current = false;
       setLoading(false);
     }
   };
