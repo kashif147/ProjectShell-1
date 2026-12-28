@@ -100,6 +100,7 @@ test.each(CASES)("arrears %s + current %s + advance %s: total %s, amountCents %s
     memberName: "Alex Example",
     badgeReferenceNumber: "BR-7",
     amountCents: cents,
+    idempotencyKey: expect.stringMatching(/^[A-Za-z0-9._:-]{8,128}$/),
   });
   expect(Number.isSafeInteger(axios.post.mock.calls[0][1].amountCents)).toBe(true);
   expect(axios.post.mock.calls[0][1]).not.toHaveProperty("amount");
@@ -123,4 +124,75 @@ test.each([
   await act(async () => fireEvent.click(button("Submit")));
   expect(axios.post).not.toHaveBeenCalled();
   expect(message.error).toHaveBeenCalledWith(expect.stringContaining(text));
+});
+
+// Duplicate-submission protection (P0 fix, 2026-12-28): one idempotency key per payment entry,
+// reused only to retry that same entry; account-service refuses a second payment for one key.
+describe("idempotency key per payment entry", () => {
+  const keys = () => axios.post.mock.calls.map((c) => c[1].idempotencyKey);
+  const submit = async () => act(async () => fireEvent.click(button("Submit")));
+  const settle = () => wait(20);
+
+  test("two clicks in the same moment send one request", async () => {
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await act(async () => {
+      fireEvent.click(button("Submit"));
+      fireEvent.click(button("Submit"));
+      fireEvent.click(button("Submit"));
+    });
+    expect(axios.post).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ["a network failure", () => Promise.reject(Object.assign(new Error("Network Error"), { request: {} }))],
+    ["a 502", () => Promise.reject({ response: { status: 502, data: {} } })],
+  ])("after %s, retrying the same entry reuses its key", async (_, fail) => {
+    axios.post.mockImplementationOnce(fail).mockImplementationOnce(fail);
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    await submit();
+    await settle();
+    expect(keys()).toHaveLength(2);
+    expect(keys()[1]).toBe(keys()[0]);
+  });
+
+  test("after a refusal (400 / 409), the next submission gets a new key", async () => {
+    axios.post.mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } } }));
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    await submit();
+    expect(keys()).toHaveLength(2);
+    expect(keys()[1]).not.toBe(keys()[0]);
+  });
+
+  test("a changed amount after a failure is a new entry with a new key", async () => {
+    axios.post.mockImplementationOnce(() => Promise.reject(Object.assign(new Error("Network Error"), { request: {} })));
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    fireEvent.change(amountInput("Current"), { target: { value: "15.16" } });
+    await settle();
+    await submit();
+    expect(axios.post.mock.calls.map((c) => c[1].amountCents)).toEqual([1515, 1516]);
+    expect(keys()[1]).not.toBe(keys()[0]);
+  });
+
+  test("after a success, a second payment with identical details gets a new key", async () => {
+    axios.post.mockImplementation(() => Promise.resolve({ data: {} }));
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    expect(axios.post.mock.calls.map((c) => c[1].amountCents)).toEqual([1515, 1515]);
+    expect(keys()[1]).not.toBe(keys()[0]);
+  });
 });
