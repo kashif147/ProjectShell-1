@@ -235,6 +235,40 @@ describe(`Role form on ${IMPL}`, () => {
     expect(updateFtn).not.toHaveBeenCalled();
   });
 
+  test("create: the exact insert payload (the typed fields, the tenant as picked, userType CRM) to /roles, once", async () => {
+    const { SAMPLE_TENANTS } = require("../../constants/Roles");
+    render(<RoleForm onClose={jest.fn()} />);
+    await wait();
+    const footer = [...document.querySelectorAll(".ps-drawer__footer button, .ant-drawer-footer button")].map((b) => b.textContent.trim());
+    const save = footer.find((t) => t !== "Cancel");
+    // empty: nothing sent
+    await act(async () => fireEvent.click(button(save)));
+    expect(insertDataFtn).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByPlaceholderText("Enter role name"), { target: { value: "Branch officer" } });
+    fireEvent.change(screen.getByPlaceholderText("Enter Code"), { target: { value: "BRANCH_OFFICER" } });
+    fireEvent.change(screen.getAllByPlaceholderText("1-100")[0], { target: { value: "7" } });
+    fireEvent.change(screen.getByPlaceholderText("Enter role description"), { target: { value: "Officer for one branch" } });
+    // the Tenant field (the shared CustomSelect, the kit select since 3d)
+    const tenant = document.querySelector('label[for="tenantId"]').closest(".ps-field").querySelector(".ps-select");
+    fireEvent.mouseDown(tenant.querySelector(".ps-select__control, .ant-select-selector"));
+    await wait(50);
+    const opt = [...document.querySelectorAll(".ps-select__popup .ps-select__option, .ant-select-item-option")].find((o) => o.textContent === SAMPLE_TENANTS[0].name);
+    await act(async () => fireEvent.click(opt));
+    await act(async () => fireEvent.click(button(save)));
+    expect(insertDataFtn).toHaveBeenCalledTimes(1);
+    expect(insertDataFtn.mock.calls[0][1]).toBe("/roles");
+    expect(insertDataFtn.mock.calls[0][2]).toEqual({
+      name: "Branch officer",
+      code: "BRANCH_OFFICER",
+      level: 7,
+      description: "Officer for one branch",
+      // DEFECT (recorded separately, kept as is): the Tenant CustomSelect has no isIDs, so it sends the
+      // tenant's name, not its id (CustomSelect has done so since before 3d-2)
+      tenantId: SAMPLE_TENANTS[0].name,
+      userType: "CRM",
+    });
+  });
+
   test("edit: an unchanged Update sends nothing; a changed description sends only that field to the role", async () => {
     const role = { _id: "r9", name: "Officer", code: "OFFICER", description: "CRM officer", tenantId: "t1", category: "CRM_OFFICERS", status: "ACTIVE", level: 5 };
     render(<RoleForm isEdit role={role} onClose={jest.fn()} />);

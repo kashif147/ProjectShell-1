@@ -62,6 +62,9 @@ import PermissionForm from "APP/pages/permission-management/components/Permissio
 import PermissionManagement from "APP/pages/permission-management/components/PermissionManagement";
 import RoleManagement from "APP/pages/role-management/components/RoleManagement";
 import UserManagement from "APP/pages/user-management/components/UserManagement";
+// a kit Form fixture with the default item foot (3h-2): no routed kit form can show an error there
+import { Form as KitForm } from "APP/ui/form";
+import KitInput from "APP/ui/input";
 import ProvisioningSettings from "APP/component/tenant/auth/ProvisioningSettings";
 import CampaignDrawer from "APP/component/campaign/CampaignDrawer";
 // the grid's editable cells (3h-1)
@@ -108,6 +111,27 @@ const APPLICATION = {
   subscriptionDetails: { membershipStatus: "graduate", otherIrishTradeUnion: true, otherScheme: false, sendGapLetter: false },
 };
 const EDIT = s === "appedit";
+// two required fields and a third, on the kit Form's default 24px foot; "Check" validates only
+function KitFormFixture() {
+  const [form] = KitForm.useForm();
+  return (
+    <div style={{ width: 420, padding: 24, background: "#fff" }}>
+      <KitForm form={form} layout="vertical">
+        <KitForm.Item label="First name" name="first" rules={[{ required: true, message: "Enter the first name" }]}>
+          <KitInput />
+        </KitForm.Item>
+        <KitForm.Item label="Last name" name="last" rules={[{ required: true, message: "Enter the last name" }]}>
+          <KitInput />
+        </KitForm.Item>
+        <KitForm.Item label="Notes" name="notes">
+          <KitInput />
+        </KitForm.Item>
+      </KitForm>
+      <button type="button" onClick={() => form.validateFields().catch(() => {})}>Check</button>
+    </div>
+  );
+}
+
 const PERMISSION = { name: "Delete roles", code: "ROLE_DELETE", description: "Remove a role", resource: "roles", action: "delete", category: "AUDIT", level: 40, isActive: true };
 const CONNECTION = { _id: "C1", connectionType: "entra", autoProvisionUsers: true, defaultRoleId: "R2" };
 const PROV_TEXT = { automatic: "Users are created at first sign-in.", preauthorised: "Users must be added first." };
@@ -199,6 +223,7 @@ function App() {
     case "dashstat":
     case "dashwp":
     case "hdrfilter": return <CasesEditProvider>{s === "hdrcases" ? <SelectCaseRows /> : null}<ReminderBatchesFilterProvider><CancellationBatchesFilterProvider><HeaderDetails /></CancellationBatchesFilterProvider></ReminderBatchesFilterProvider></CasesEditProvider>;
+    case "kitform": return <KitFormFixture />;
     case "permform": return <PermissionForm permission={null} onClose={noop} onSubmit={noop} />;
     case "permformedit": return <PermissionForm permission={PERMISSION} onClose={noop} onSubmit={noop} />;
     case "permmgmt": return <PermissionManagement onClose={noop} />;

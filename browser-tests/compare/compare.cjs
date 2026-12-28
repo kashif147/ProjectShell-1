@@ -110,6 +110,9 @@ const PRE = {
   // 3h-1: Create campaign with every field empty: the required messages (validation fails before
   // any request)
   "campaign+err": ["Create campaign"],
+  // 3h-2: the kit Form fixture (both trees' own ui/form) validated empty: the required messages on
+  // items with the default 24px foot
+  "kitform+err": ["Check"],
   // 3h-1: the grid's editable cell (TableComponent rows are a Form each): open a cell's editor;
   // then empty it and press Enter (the required message; nothing is saved, the grid is local)
   "ccsumm+edit": ["text:CC-0001"],
@@ -132,7 +135,7 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantb
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
-  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err"];
+  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
