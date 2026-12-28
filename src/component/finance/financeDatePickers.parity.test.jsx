@@ -24,6 +24,7 @@
  * the payload, so the test pins both, per implementation.
  */
 import React from "react";
+import { ConfigProvider } from "antd";
 import dayjs from "dayjs";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import * as api from "../../api/paymentFormApi";
@@ -409,7 +410,12 @@ describe(`Payment form dates (${IMPL})`, () => {
 // ---- direct debit run ---------------------------------------------------------------------------
 const renderRun = async () => {
   const ref = React.createRef();
-  render(<CreateDirectDebitRunForm ref={ref} />);
+  // inside ConfigProvider, as in the app (antd's default messages then name the field by its label)
+  render(
+    <ConfigProvider>
+      <CreateDirectDebitRunForm ref={ref} />
+    </ConfigProvider>,
+  );
   await wait(100);
   return ref;
 };
@@ -540,5 +546,8 @@ describe(`Direct debit run dates (${IMPL})`, () => {
     r = await submit(ref);
     expect(r.body).toBeUndefined();
     expect(r.error.errorFields.map((f) => f.name.join("."))).toEqual(["collectionDate"]);
+    // 3h-3: the rule has no message; the default one names the field by its label
+    for (let t = 0; t < 60 && !errorFor("Collection date"); t++) await wait(50);
+    expect(errorFor("Collection date")).toBe("Please enter Collection date (ReqdColltnDt)");
   });
 });

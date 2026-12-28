@@ -9,7 +9,7 @@
  * validation messages and blocked requests; disabled states; reset to the defaults. Two
  * pre-existing finance defects are pinned as they are (recorded separately, not fixed here): the
  * manual payment amount is a float of the euro total times 100, and two Submit clicks in the same
- * moment post twice.
+ * moment post twice; two same-moment batch form submits post the batch twice.
  *
  * Other finance suites switch the container with FORM_IMPL too: financeDatePickers (direct debit
  * run payloads), financeSelects (run type, fiscal year) and financeBatchDrawers (manual payment).
@@ -180,6 +180,54 @@ describe(`Year-End Renewal (${IMPL})`, () => {
     await act(async () => fireEvent.click(button("Create Preview")));
     await wait(100);
     expect(previewPosts()).toHaveLength(1);
+  });
+});
+
+describe(`Year-End Execute and Refresh (${IMPL})`, () => {
+  const BASE = "https://subscription.test/api/renewalBatches";
+  const READY = { _id: "rb1", status: "READY", fiscalYear: 2026, metrics: {} };
+  const mount = async (yearMeta, batch) => {
+    axios.get.mockImplementation((url) =>
+      Promise.resolve({
+        data: {
+          data: /year-options$/.test(url)
+            ? { defaultFiscalYear: 2026, years: [{ fiscalYear: 2026, status: "PREVIEWED", ...yearMeta }] }
+            : /by-year\/2026$/.test(url) || /\/rb1$/.test(url)
+              ? batch
+              : null,
+        },
+      }),
+    );
+    const r = render(wrap(<YearEndRenewal />));
+    await wait(200);
+    return r;
+  };
+
+  test("Execute is disabled with no batch, and on a read-only year even with a READY batch", async () => {
+    const first = await mount({ canCreatePreview: true, canExecute: true }, null);
+    expect(button("Execute").disabled).toBe(true);
+    first.unmount();
+    await mount({ canCreatePreview: false, canExecute: true, isReadOnly: true }, READY);
+    expect(button("Execute").disabled).toBe(true);
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  test("a READY batch: Execute posts {} once to the batch (a click while executing sends nothing more); Refresh only reads; neither submits the form", async () => {
+    axios.post.mockImplementation(() => new Promise(() => {}));
+    await mount({ canCreatePreview: false, canExecute: true }, READY);
+    expect(button("Execute").disabled).toBe(false);
+    const getsBefore = axios.get.mock.calls.length;
+    await act(async () => fireEvent.click(button("Refresh")));
+    await wait(100);
+    expect(axios.get.mock.calls.length).toBeGreaterThan(getsBefore);
+    expect(axios.post).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(button("Execute")));
+    await wait(50);
+    await act(async () => fireEvent.click(button("Execute")));
+    await wait(50);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post.mock.calls[0][0]).toBe(`${BASE}/rb1/execute`);
+    expect(axios.post.mock.calls[0][1]).toEqual({});
   });
 });
 
@@ -360,8 +408,76 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     expect(select.disabled).toBe(true);
     expect(select.value).toBe("deduction");
   });
+
+  test("Deductions filled: the exact FormData posted to /batch-details; two submits in the same moment (as is)", async () => {
+    mockPath = "/Deductions";
+    mockState.lookups.workLocationOptions = [
+      { label: "North Office", value: "wl1", processSalaryDeduction: true },
+      { label: "No Deductions Office", value: "wl2", processSalaryDeduction: false },
+    ];
+    axios.post.mockImplementation(() => new Promise(() => {}));
+    const ref = await setup();
+    const fieldOf = (label) =>
+      [...document.querySelectorAll("label")].find((l) => l.textContent.trim().startsWith(label)).closest(".ps-field, .my-input-wrapper");
+    const typeDate = async (label, text) => {
+      const input = fieldOf(label).querySelector("input");
+      await act(async () => {
+        fireEvent.mouseDown(input);
+        input.focus();
+        fireEvent.focus(input);
+        fireEvent.click(input);
+      });
+      await act(async () => fireEvent.change(input, { target: { value: text } }));
+      await act(async () => fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13, which: 13 }));
+      await wait(50);
+      await act(async () => fireEvent.mouseDown(document.body));
+      await wait(20);
+    };
+    await typeDate("Batch Month", "03/2026");
+    await typeDate("Payment Date", "15/03/2026");
+    fireEvent.change(fieldOf("Batch Ref No.").querySelector("input"), { target: { value: "DED-0001" } });
+    // only the work locations that process salary deductions are offered
+    const loc = fieldOf("Work Location");
+    const select = loc.querySelector("select");
+    if (select) {
+      expect([...select.options].map((o) => o.textContent)).toEqual(["Select...", "North Office"]);
+      fireEvent.change(select, { target: { value: "North Office" } });
+    } else {
+      fireEvent.mouseDown(loc.querySelector(".ps-select__control"));
+      await wait(50);
+      const opts = [...document.querySelectorAll(".ps-select__popup .ps-select__option")];
+      expect(opts.map((o) => o.textContent)).toEqual(["North Office"]);
+      await act(async () => fireEvent.click(opts[0]));
+    }
+    await wait(20);
+    // Enter sends nothing
+    await act(async () => fireEvent.submit(formEl()));
+    expect(axios.post).not.toHaveBeenCalled();
+    await act(async () => {
+      ref.current.submit();
+      ref.current.submit();
+    });
+    await wait(50);
+    expect(axios.post).toHaveBeenCalledTimes(BATCH_SAME_MOMENT);
+    const [url, body] = axios.post.mock.calls[0];
+    expect(url).toBe("https://account.test/api/batch-details");
+    expect([...body.entries()]).toEqual([
+      ["type", "deduction"],
+      ["date", "2026-03-15"],
+      ["batchDate", "2026-03-01"],
+      ["paymentDate", "2026-03-15"],
+      ["workLocation", "North Office"],
+      ["referenceNumber", "DED-0001"],
+      ["description", ""],
+      ["comments", ""],
+    ]);
+    mockState.lookups.workLocationOptions = [];
+  });
 });
 
 // measured: 2 on antd's Form and on the kit (the handler sets loading only after the first click
 // has started, so a second click in the same moment posts again). DEFECT, recorded separately.
 const DUPLICATE_SAME_MOMENT = 2;
+// measured: 2 on antd's Form and on the kit (handleSubmit has no in-flight guard, and the Batch
+// Details drawer's Submit shows no loading). DEFECT, recorded separately.
+const BATCH_SAME_MOMENT = 2;
