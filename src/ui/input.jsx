@@ -12,8 +12,8 @@
  * - onPressEnter on Enter keydown, once until the key is released; then onKeyDown.
  * - className and style go to the outermost element: the input itself, or the affix wrapper when
  *   there is a prefix / suffix / allowClear, or the group when there is an addon.
- * - disabled: the prop, else antd's disabled context (Form `disabled`, ConfigProvider
- *   `componentDisabled`); status: the prop, else the enclosing Form.Item's (with its feedback icon).
+ * - disabled: the prop, else the kit's disabled context (kit Form `disabled`, DisabledContextProvider);
+ *   status: the prop, else the enclosing kit Form.Item's (with its feedback icon), from ./form-context.
  * - Other props (id, name, placeholder, maxLength, type, readOnly, autoFocus, aria-*, onClick...)
  *   go to the native input; ref exposes focus({ cursor }) / blur / select / setSelectionRange /
  *   input / nativeElement as antd's InputRef.
@@ -24,15 +24,13 @@
  *   resizableTextArea.textArea.
  */
 import React from "react";
-import { ConfigProvider, Form } from "antd";
+import { ConfigProvider } from "antd";
+import { DisabledContext, FormItemStatusContext } from "./form-context";
 import { CircleX, Eye, EyeOff, Loader2, Search as SearchIcon } from "lucide-react";
 import "./styles/input.css";
 
 const cx = (...a) => a.flat().filter(Boolean).join(" ");
 
-// The enclosing antd Form.Item's status (read through the context antd exposes for compatible
-// components, so there is no "useStatus outside Form.Item" warning for inputs outside a form).
-const FormItemStatusContext = Form.Item.useStatus.Context;
 
 function useMergedValue(props) {
   const controlled = props.value !== undefined;
@@ -52,7 +50,8 @@ function useMergedValue(props) {
 }
 
 function useFieldContext({ disabled, status, size }) {
-  const { componentDisabled, componentSize } = ConfigProvider.useConfig();
+  const { componentSize } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   const formItem = React.useContext(FormItemStatusContext) || {};
   return {
     disabled: Boolean(disabled ?? componentDisabled),
@@ -387,7 +386,7 @@ const Password = React.forwardRef(function Password(props, ref) {
     size,
     ...rest
   } = props;
-  const { componentDisabled } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   const disabled = Boolean(props.disabled ?? componentDisabled);
   const controlledVisible =
     typeof visibilityToggle === "object" && visibilityToggle.visible !== undefined;

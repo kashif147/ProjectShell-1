@@ -28,6 +28,8 @@ const PAYMENT_FORMS = {
   "HPF-SDF": PF("HPF-SDF", "SALARY_DEDUCTION", { salaryDeduction: { memberFullName: "ANN EXAMPLE", employedAt: "Example General Hospital", payrollStaffNo: "P0001", commencingDate: "2027-01-04T00:00:00.000Z", authorisationMode: "on_file" } }),
   "HPF-DD": PF("HPF-DD", "DD_MANDATE", { directDebitMandate: { debtorName: "Ann Example", debtorAddress: "1 Example Street", debtorCity: "Exampletown", debtorPostcode: "X00 X000", debtorCountry: "Northern Example", debtorIbanPlain: "IE29AIBK93115212345678", signedDate: "2026-12-01T00:00:00.000Z", authorisationMode: "digital", paymentTypeRecurrent: true } }),
 };
+// 3h-5: the same forms approved (read-only in the drawer)
+for (const id of ["HPF-SO", "HPF-SD", "HPF-DD"]) PAYMENT_FORMS[`${id}A`] = { ...PAYMENT_FORMS[id], _id: `${id}A`, status: "active" };
 
 // Cases (issue-service, profile-service groups, user-service team users): invented values.
 const code = (pairs) => pairs.map(([c, d], i) => ({ id: `${c}-ID${i}`, code: c, displayName: d }));
@@ -67,7 +69,7 @@ const RULES = [
   ["POST", /\/tenants\/T1\/branding\/assets$/, { data: { url: "https://assets.example.test/logo.png" } }],
   // the evidence uploads (3g-3): the same form back
   ["POST", /\/payment-forms\/HPF-(SO|SD|SDF|DD)\/upload-(paper|signed)$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").slice(-2)[0]] } })],
-  ["GET", /\/payment-forms\/HPF-(SO|SD|SDF|DD)$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").pop()] } })],
+  ["GET", /\/payment-forms\/HPF-(SO|SD|SDF|DD)A?$/, (p) => ({ data: { paymentForm: PAYMENT_FORMS[p.split("/").pop()] } })],
   ["GET", /\/countries$/, { data: [{ _id: "CIE", name: "Ireland" }, { _id: "CFR", name: "France" }, { _id: "CDE", name: "Germany" }] }],
   // year-end renewal (subscription-service): three invented years, no batch yet
   ["GET", /\/renewalBatches\/year-options$/, { data: { defaultFiscalYear: 2026, years: [{ fiscalYear: 2027, status: "NOT_STARTED", canCreatePreview: true }, { fiscalYear: 2026, status: "NOT_STARTED", canCreatePreview: true }, { fiscalYear: 2025, status: "COMPLETED", canCreatePreview: false }] } }],

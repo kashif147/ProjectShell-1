@@ -1,6 +1,8 @@
 /**
  * Phase 3h-1: the kit Form against antd 5.29's Form (FORM_IMPL=antd), with the kit fields inside
- * both (as the call sites have them). Same assertions both ways: initial values, programmatic
+ * both (as the call sites have them) until 3h-5; from 3h-5 (the kit fields read only the kit's form
+ * contexts) each container has its own fields: antd's Input / Checkbox in antd's Form, the kit's in
+ * the kit Form. Same assertions both ways: initial values, programmatic
  * updates, reset, validation messages (antd's defaults and the rules' own), required marks and
  * aria, ids and label targets, valuePropName, dependencies and useWatch, submit (button and Enter,
  * once per submit, nothing when invalid), disabled, scrollToField, component={false}, the item
@@ -9,11 +11,11 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Button, ConfigProvider } from "antd";
-import { Input } from "./input";
-import { Checkbox } from "./checkbox";
 
 const IMPL = process.env.FORM_IMPL === "antd" ? "antd" : "kit";
 const { Form } = IMPL === "antd" ? require("antd") : require("./form");
+const { Input } = IMPL === "antd" ? require("antd") : require("./input");
+const { Checkbox } = IMPL === "antd" ? require("antd") : require("./checkbox");
 const K = IMPL === "antd" ? { item: ".ant-form-item", req: ".ant-form-item-required", explain: ".ant-form-item-explain-error", hide: "ant-form-hide-required-mark", form: ".ant-form" } : { item: ".ps-form-item", req: ".ps-form-item__label-text--required", explain: ".ps-form-item__explain-item--error", hide: "ps-form--hide-required-mark", form: ".ps-form" };
 
 const wait = (ms = 30) => act(() => new Promise((r) => setTimeout(r, ms)));
@@ -171,8 +173,8 @@ describe(`Form on ${IMPL}`, () => {
     expect(screen.getByLabelText("Name").getAttribute("aria-describedby")).toBe("name_help");
     expect(document.getElementById("name_help").textContent).toContain("Please enter Name");
 
-    // fixing a field clears its error on change; the item status reaches the kit input
-    expect(screen.getByLabelText("Name").closest(".ps-input-wrapper, .ps-input, .ps-input-affix-wrapper").className).toMatch(/error/);
+    // fixing a field clears its error on change; the item status reaches the input
+    expect(screen.getByLabelText("Name").closest(".ps-input-wrapper, .ps-input, .ps-input-affix-wrapper, .ant-input-affix-wrapper, .ant-input").className).toMatch(/error/);
     typeIn(screen.getByLabelText("Name"), "Ann");
     // the error is cleared (antd lets its line fade out, which jsdom never finishes; the kit removes
     // it after 10 ms: the line itself is compared in the browser)
@@ -306,7 +308,11 @@ describe(`Form on ${IMPL}`, () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  test("disabled: kit fields and antd Buttons inside are disabled; disabled={false} inside keeps them enabled", () => {
+  // antd's Form disables antd's Button inside it; the kit Form disables its fields only (from 3h-5 it
+  // no longer fills antd's disabled context): an antd Button inside a disabled kit Form stays enabled.
+  // The one kit Form with `disabled` (the payment form drawer) renders no antd Button while disabled
+  // (pinned in paymentFormContainer.parity).
+  test("disabled: the fields inside are disabled (antd's Form also its Button); disabled={false} keeps them enabled", () => {
     const { unmount } = render(
       <Harness formProps={{ disabled: true }}>
         <Form.Item name="a" label="Alpha">
@@ -320,7 +326,7 @@ describe(`Form on ${IMPL}`, () => {
     );
     expect(screen.getByLabelText("Alpha").disabled).toBe(true);
     expect(screen.getByRole("checkbox").disabled).toBe(true);
-    expect(screen.getByText("Save").closest("button").disabled).toBe(true);
+    expect(screen.getByText("Save").closest("button").disabled).toBe(IMPL === "antd");
     unmount();
     render(
       <Harness formProps={{ disabled: false }}>

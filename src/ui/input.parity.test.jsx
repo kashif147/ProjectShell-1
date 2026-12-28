@@ -12,9 +12,11 @@
  */
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { Form } from "antd";
 
 const IMPL = process.env.INPUT_IMPL === "antd" ? "antd" : "kit";
+// Each implementation inside its own form container: antd's fields in antd's Form, the kit's in the
+// kit Form (from 3h-5 the kit fields read only the kit's form contexts).
+const { Form } = IMPL === "antd" ? require("antd") : require("./form");
 const antd = require("antd");
 const Input = IMPL === "antd" ? antd.Input : require("./input").Input;
 

@@ -8,8 +8,8 @@
  * formatter / parser (with info.userTyping), min / max clamping, stepping, keyboard, caret and
  * onChange timing are unchanged; only the class prefix (ps-number), the step icons and the styles
  * are the kit's. Kept from antd's wrapper:
- * - disabled: the prop, else antd's disabled context (Form `disabled`, ConfigProvider
- *   `componentDisabled`); size: the prop, else the context size;
+ * - disabled: the prop, else the kit's disabled context (kit Form `disabled`, DisabledContextProvider,
+ *   ./form-context); size: the prop, else the context size;
  * - status: the prop, else the enclosing Form.Item's (with its feedback icon as the suffix);
  * - controls: boolean, or { upIcon, downIcon };
  * - className / style go to the outermost element (the group when there is an addon, the affix
@@ -18,13 +18,13 @@
  */
 import React from "react";
 import RcInputNumber from "rc-input-number";
-import { ConfigProvider, Form } from "antd";
+import { ConfigProvider } from "antd";
+import { DisabledContext, FormItemStatusContext } from "./form-context";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import "./styles/input-number.css";
 
 const cx = (...a) => a.flat().filter(Boolean).join(" ");
 const P = "ps-number";
-const FormItemStatusContext = Form.Item.useStatus.Context;
 
 const statusCls = (base, status) =>
   status === "error" || status === "warning" ? `${base}--${status}` : null;
@@ -48,7 +48,8 @@ export const InputNumber = React.forwardRef(function InputNumber(props, ref) {
     ...rest
   } = props;
 
-  const { componentDisabled, componentSize } = ConfigProvider.useConfig();
+  const { componentSize } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   const formItem = React.useContext(FormItemStatusContext) || {};
   const status = customStatus || formItem.status || undefined;
   const hasFeedback = Boolean(formItem.hasFeedback);

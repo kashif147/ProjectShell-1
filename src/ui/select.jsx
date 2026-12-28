@@ -1,7 +1,8 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import * as PopperPrimitive from "@radix-ui/react-popper";
-import { ConfigProvider, Form } from "antd";
+import { ConfigProvider } from "antd";
+import { DisabledContext, FormItemStatusContext } from "./form-context";
 import { getPortalContainer } from "./lib/portal";
 import { stackedZIndex } from "./lib/overlay";
 
@@ -28,7 +29,8 @@ import { stackedZIndex } from "./lib/overlay";
  *   Backspace on an empty search removes the last value, Tab leaves.
  * - Mouse: mouse down on the box opens (and closes a non-search single), option click picks; the
  *   input keeps focus throughout.
- * - Form: `disabled` / `size` from antd's Form / ConfigProvider, `status` from the Form.Item; Form.Item
+ * - Form: `disabled` from the kit Form / DisabledContextProvider and `status` from the kit Form.Item
+ *   (./form-context), `size` from antd's ConfigProvider; Form.Item
  *   injects value / onChange / id. id, aria-*, autoFocus, tabIndex go on the input; className, style,
  *   data-*, title, mouse handlers on the root. ref: focus(), blur(), nativeElement.
  * - Long lists: over 100 options only the rows in view are rendered (fixed 36px rows), as antd's
@@ -50,7 +52,6 @@ const VIRTUAL_MIN_OPTIONS = 100;
 const ROW_HEIGHT = 36;
 const LIST_PADDING = 4;
 const OVERSCAN = 6;
-const FormItemStatusContext = Form.Item.useStatus.Context;
 const cx = (...a) => a.flat().filter(Boolean).join(" ");
 const isNil = (v) => v === undefined || v === null;
 const asArray = (v) => (Array.isArray(v) ? v : isNil(v) ? [] : [v]);
@@ -212,7 +213,8 @@ const SelectBase = React.forwardRef(function Select(props, ref) {
   const searchable = multiple || !!showSearchProp;
 
   // ---- form / config context ----------------------------------------------------------------
-  const { componentDisabled, componentSize } = ConfigProvider.useConfig();
+  const { componentSize } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   const formItem = React.useContext(FormItemStatusContext) || {};
   const disabled = Boolean(disabledProp ?? componentDisabled);
   const status = statusProp || formItem.status || undefined;

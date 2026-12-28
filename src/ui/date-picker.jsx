@@ -1,7 +1,8 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import * as PopperPrimitive from "@radix-ui/react-popper";
-import { ConfigProvider, Form } from "antd";
+import { ConfigProvider } from "antd";
+import { DisabledContext, FormItemStatusContext } from "./form-context";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { DayPicker } from "react-day-picker";
@@ -35,7 +36,8 @@ dayjs.extend(customParseFormat);
  * - `allowClear` (default true): the clear icon on hover sets null (onChange(null, "")).
  * - `open` / `onOpenChange` (controlled or not), `disabledDate`, `inputReadOnly`, `placeholder`,
  *   `status`, `size`, `variant` / `bordered`, `suffixIcon`, `popupClassName`, `showToday`.
- * - Form: `disabled` / `size` from antd's Form / ConfigProvider, `status` from the Form.Item.
+ * - Form: `disabled` from the kit Form / DisabledContextProvider and `status` from the kit Form.Item
+ *   (./form-context), `size` from antd's ConfigProvider.
  *   id, name, aria-*, autoFocus, tabIndex, onFocus / onBlur go on the input; className, style on
  *   the root. ref: focus(), blur(), nativeElement.
  * - `getPopupContainer` is accepted and ignored: the calendar portals into the kit container with
@@ -65,7 +67,6 @@ const timeFormatOf = (fmt) => {
 const DEFAULT_PLACEHOLDER = { date: "Select date", month: "Select month", year: "Select year" };
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const FormItemStatusContext = Form.Item.useStatus.Context;
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 const isNil = (v) => v === null || v === undefined;
@@ -169,7 +170,8 @@ export const DatePicker = React.forwardRef(function DatePicker(props, ref) {
   } = props;
   const withTime = !!showTime && picker === "date";
 
-  const { componentDisabled, componentSize } = ConfigProvider.useConfig();
+  const { componentSize } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   const formItem = React.useContext(FormItemStatusContext) || {};
   const disabled = Boolean(disabledProp ?? componentDisabled);
   const status = statusProp || formItem.status || undefined;
@@ -768,7 +770,8 @@ export const RangePicker = React.forwardRef(function RangePicker(props, ref) {
     ...rest
   } = props;
 
-  const { componentDisabled, componentSize } = ConfigProvider.useConfig();
+  const { componentSize } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   const formItem = React.useContext(FormItemStatusContext) || {};
   const disabled = Boolean(Array.isArray(disabledProp) ? disabledProp[0] && disabledProp[1] : disabledProp ?? componentDisabled);
   const status = statusProp || formItem.status || undefined;

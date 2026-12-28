@@ -13,9 +13,13 @@
  */
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { Button, Form } from "antd";
+import { Button } from "antd";
 
 const IMPL = process.env.CHOICE_IMPL === "antd" ? "antd" : "kit";
+// Each implementation inside its own form container: antd's fields in antd's Form, the kit's in the
+// kit Form (from 3h-5 the kit fields read only the kit's form contexts).
+const { Form } = IMPL === "antd" ? require("antd") : require("./form");
+const { DisabledContextProvider } = require("./form-context");
 const antd = require("antd");
 const Checkbox = IMPL === "antd" ? antd.Checkbox : require("./checkbox").Checkbox;
 const Radio = IMPL === "antd" ? antd.Radio : require("./radio").Radio;
@@ -464,9 +468,12 @@ describe(`disabled context: Form disabled / ConfigProvider componentDisabled (${
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  test("ConfigProvider componentDisabled disables them; an explicit disabled={false} wins", () => {
+  // antd's ConfigProvider componentDisabled for antd's controls; the kit's DisabledContextProvider
+  // (its equivalent, used with ConfigProvider by TenantForm's read-only scope) for the kit's
+  test("ConfigProvider componentDisabled / DisabledContextProvider disables them; an explicit disabled={false} wins", () => {
+    const Scope = IMPL === "antd" ? ({ children }) => <antd.ConfigProvider componentDisabled>{children}</antd.ConfigProvider> : ({ children }) => <DisabledContextProvider disabled>{children}</DisabledContextProvider>;
     render(
-      <antd.ConfigProvider componentDisabled>
+      <Scope>
         <Checkbox checked={false} onChange={() => {}}>
           Ctx box
         </Checkbox>
@@ -481,7 +488,7 @@ describe(`disabled context: Form disabled / ConfigProvider componentDisabled (${
         </Radio>
         <Switch checked={false} aria-label="Ctx switch" />
         <Switch checked={false} disabled={false} aria-label="Own switch" />
-      </antd.ConfigProvider>,
+      </Scope>,
     );
     expect(box("Ctx box")).toBeDisabled();
     expect(box("Own box")).not.toBeDisabled();
