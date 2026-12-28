@@ -29,3 +29,9 @@ export function centsToEuroText(cents) {
   const abs = Math.abs(cents);
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
 }
+
+/**
+ * Largest Manual Payment Entry total (owner, 2026-12-28): EUR 1,000.00, the same limit
+ * account-service applies to `amountCents` (MAX_MANUAL_PAYMENT_CENTS there).
+ */
+export const MAX_MANUAL_PAYMENT_CENTS = 100000;

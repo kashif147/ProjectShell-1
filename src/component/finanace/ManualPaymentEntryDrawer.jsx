@@ -12,7 +12,7 @@ import MyInput from "../common/MyInput";
 import CustomSelect from "../common/CustomSelect";
 import { paymentTypes } from "../../Data";
 import MemberSearch from "../profile/MemberSearch";
-import { centsToEuroText, eurosTextToCents } from "../../utils/moneyCents";
+import { centsToEuroText, eurosTextToCents, MAX_MANUAL_PAYMENT_CENTS } from "../../utils/moneyCents";
 
 const { Text } = Typography;
 
@@ -106,7 +106,8 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
 
   const handleSubmit = async () => {
     // amountCents: exact whole cents from the typed euro text; no request unless every amount
-    // converts exactly and the total is above zero (the API refuses anything else too).
+    // converts exactly and the total is above zero and at most EUR 1,000.00 (the API refuses
+    // anything else too).
     const fieldCents = ["arrears", "current", "advance"].map((f) => eurosTextToCents(formData[f]));
     if (fieldCents.some((c) => c == null)) {
       message.error("Enter each amount in euros with at most two decimal places, for example 15.15.");
@@ -115,6 +116,10 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
     const amountCents = fieldCents.reduce((a, c) => a + c, 0);
     if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
       message.error("Enter an amount greater than zero.");
+      return;
+    }
+    if (amountCents > MAX_MANUAL_PAYMENT_CENTS) {
+      message.error(`The total cannot exceed €${centsToEuroText(MAX_MANUAL_PAYMENT_CENTS)}.`);
       return;
     }
     try {

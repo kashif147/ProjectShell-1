@@ -2,7 +2,7 @@
  * Manual Payment Entry: the request the drawer sends for an amount. Monetary-unit contract with
  * account-service (P0 fix, 2026-12-28): `amountCents`, a positive whole number of cents converted
  * exactly from the typed euro text (no floats); no `amount` field. No request unless every amount
- * converts exactly and the total is above zero. The API side (stored batch payment, GL journal,
+ * converts exactly and the total is above zero and at most EUR 1,000.00 (the API's limit too). The API side (stored batch payment, GL journal,
  * member balance, refusal of `amount`) is account-service's src/tests/manualPaymentAmountPath.test.mjs.
  *
  * Offline: axios, the member search and the store are mocked; nothing is posted. Fictional member.
@@ -80,6 +80,8 @@ const CASES = [
   [null, "100.00", null, "100.00", 10000],
   ["5.05", "10.10", null, "15.15", 1515],
   ["0.10", "0.20", "0.03", "0.33", 33],
+  [null, "1000.00", null, "1000.00", 100000],
+  ["600.00", "300.00", "100.00", "1000.00", 100000],
 ];
 
 beforeEach(() => {
@@ -112,6 +114,9 @@ test.each([
   [{}, "greater than zero"],
   [{ current: "0" }, "greater than zero"],
   [{ current: "0.00", arrears: "0" }, "greater than zero"],
+  [{ current: "1000.01" }, "cannot exceed €1000.00"],
+  [{ arrears: "600.00", current: "400.01" }, "cannot exceed €1000.00"],
+  [{ arrears: "326.00", current: "326.00", advance: "350.00" }, "cannot exceed €1000.00"],
 ])("amounts %p: no request, the message says %p", async (fields, text) => {
   renderDrawer();
   await enter(fields);
