@@ -1,7 +1,8 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import * as PopperPrimitive from "@radix-ui/react-popper";
-import { ConfigProvider, Form } from "antd";
+import { ConfigProvider } from "antd";
+import { DisabledContext, FormItemStatusContext } from "./form-context";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { getPortalContainer } from "./lib/portal";
@@ -41,12 +42,12 @@ dayjs.extend(customParseFormat);
  *   (onChange([start, end], [startString, endString])). Leaving after one end (by mouse, Tab or
  *   Escape) sends the range when the other end has a value, and drops the end otherwise. Clear
  *   sends (null, ["", ""]). Only OK in the footer (as antd).
- * - Form: `disabled` / `size` from antd's Form / ConfigProvider, `status` from the Form.Item.
+ * - Form: `disabled` from the kit Form / DisabledContextProvider and `status` from the kit Form.Item
+ *   (./form-context), `size` from antd's ConfigProvider.
  *   `getPopupContainer` and antd styling props are accepted and ignored (kit portal).
  */
 
 const BASE_Z_INDEX = 1050;
-const FormItemStatusContext = Form.Item.useStatus.Context;
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 const isNil = (v) => v === null || v === undefined;
@@ -81,7 +82,8 @@ const SwapIcon = () => (
 
 
 function useFieldEnv(props) {
-  const { componentDisabled, componentSize } = ConfigProvider.useConfig();
+  const { componentSize } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   const formItem = React.useContext(FormItemStatusContext) || {};
   return {
     disabled: Boolean(props.disabled ?? componentDisabled),

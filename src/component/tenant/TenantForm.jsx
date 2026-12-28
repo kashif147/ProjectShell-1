@@ -9,6 +9,7 @@ import {
   Divider,
 } from "antd";
 import { Switch } from "../../ui/switch";
+import { DisabledContextProvider } from "../../ui/form-context";
 import { Drawer } from "../../ui/drawer";
 import { message } from "../../ui/feedback";
 import {
@@ -84,15 +85,17 @@ const ColorField = ({ label, value, onChange, recommendation, onApply }) => (
 
 /**
  * View-only tenant tabs (tenant:read without tenant:write): every native control is disabled by the
- * fieldset and every antd control by ConfigProvider. The Authentication tab is not wrapped - its own
- * controls are gated on tenant:admin.
+ * fieldset, every antd control by ConfigProvider and every kit control by the kit's disabled context.
+ * The Authentication tab is not wrapped - its own controls are gated on tenant:admin.
  */
 const TenantReadOnlyScope = ({ readOnly, children }) =>
   readOnly ? (
     <ConfigProvider componentDisabled>
-      <fieldset disabled className="tenant-readonly-scope" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        {children}
-      </fieldset>
+      <DisabledContextProvider disabled>
+        <fieldset disabled className="tenant-readonly-scope" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          {children}
+        </fieldset>
+      </DisabledContextProvider>
     </ConfigProvider>
   ) : (
     children

@@ -16,12 +16,12 @@
  * - className / style on the wrapper; other props (id, onClick, aria-*, title...) on the input.
  */
 import React from "react";
-import { ConfigProvider } from "antd";
+import { DisabledContext } from "./form-context";
 import "./styles/choice.css";
 import useBubbleLock from "./useBubbleLock";
 
-// antd's disabled context (Form `disabled`, ConfigProvider `componentDisabled`) still disables these,
-// as it did antd's own controls; read through the public hook so the app and Jest see the same copy.
+// the kit's disabled context (an enclosing kit Form `disabled` or DisabledContextProvider) disables
+// these, as antd's disabled context did antd's own controls (read from antd's context until 3h-5).
 
 const cx = (...a) => a.filter(Boolean).join(" ");
 
@@ -61,7 +61,7 @@ const InternalRadio = React.forwardRef(function Radio(props, ref) {
   const isControlled = Object.prototype.hasOwnProperty.call(props, "checked");
   const [inner, setInner] = React.useState(Boolean(defaultChecked));
 
-  const { componentDisabled } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   // antd: own disabled ?? group disabled ?? context.
   const disabled = Boolean(disabledProp ?? (group ? group.disabled : undefined) ?? componentDisabled);
   const checked = Boolean(

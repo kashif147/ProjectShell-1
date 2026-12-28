@@ -14,11 +14,11 @@
  * - className / style / id / title / tabIndex / aria-* / autoFocus on the button.
  */
 import React from "react";
-import { ConfigProvider } from "antd";
+import { DisabledContext } from "./form-context";
 import "./styles/choice.css";
 
-// antd's disabled context (Form `disabled`, ConfigProvider `componentDisabled`) still disables these,
-// as it did antd's own controls; read through the public hook so the app and Jest see the same copy.
+// the kit's disabled context (an enclosing kit Form `disabled` or DisabledContextProvider) disables
+// these, as antd's disabled context did antd's own controls (read from antd's context until 3h-5).
 
 const cx = (...a) => a.filter(Boolean).join(" ");
 
@@ -46,7 +46,7 @@ export const Switch = React.forwardRef(function Switch(props, ref) {
     defaultChecked !== undefined ? defaultChecked : defaultValue !== undefined ? defaultValue : false,
   );
   const checked = controlledValue !== undefined ? controlledValue : inner;
-  const { componentDisabled } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   // antd: (own disabled ?? context) || loading.
   const disabled = Boolean((disabledProp ?? componentDisabled) || loading);
   const buttonRef = React.useRef(null);

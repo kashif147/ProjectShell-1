@@ -24,20 +24,17 @@
  *   (debounced as antd: shown at once, cleared after 10 ms), `help`, `extra`, `validateStatus`,
  *   `hasFeedback` (an icon by status), `hidden`, `noStyle` (status and errors handed to the
  *   enclosing item), `label` (a <label htmlFor={id}> with the text as its title).
- * - The enclosing item's status reaches the fields through antd's own Form.Item status context
- *   (`Form.Item.useStatus.Context`), which the kit fields read until 3h-5 removes those reads.
+ * - The enclosing item's status reaches the fields through the kit's FormItemStatusContext, and the
+ *   Form's `disabled` through the kit's DisabledContext (`./form-context`; antd's own contexts were
+ *   used until 3h-5).
  * Not implemented (no call site): Form.List, Form.Provider, Form.ErrorList, labelCol / wrapperCol
  * grids, label tooltips, size / variant contexts.
  */
 import React from "react";
 import FieldForm, { Field, FieldContext, useForm as useRcForm, useWatch } from "rc-field-form";
-import { ConfigProvider, Form as AntForm } from "antd";
 import { CircleAlert, CircleCheck, CircleX, LoaderCircle } from "lucide-react";
+import { DisabledContextProvider, FormItemStatusContext } from "./form-context";
 import "./styles/form.css";
-
-// antd's Form.Item status context: the kit fields (and antd's) read their status and feedback icon
-// from it, so the kit item fills it in the same shape antd's does
-const AntItemStatusContext = AntForm.Item.useStatus.Context;
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 
@@ -274,7 +271,7 @@ const InternalForm = React.forwardRef(function Form(props, ref) {
   const formNode = (
     <KitFormContext.Provider value={contextValue}>
       {/* a field inside the form but outside any item has no item status (as antd's NoFormStyle) */}
-      <AntItemStatusContext.Provider value={{}}>
+      <FormItemStatusContext.Provider value={{}}>
         <FieldForm
           id={name}
           {...rest}
@@ -294,12 +291,11 @@ const InternalForm = React.forwardRef(function Form(props, ref) {
         >
           {children}
         </FieldForm>
-      </AntItemStatusContext.Provider>
+      </FormItemStatusContext.Provider>
     </KitFormContext.Provider>
   );
-  // antd's Form `disabled` reaches its fields through the disabled context; the kit fields (and the
-  // antd Buttons still in forms) read the same context until 3h-5
-  return disabled === undefined ? formNode : <ConfigProvider componentDisabled={disabled}>{formNode}</ConfigProvider>;
+  // the Form's `disabled` reaches its fields through the kit's disabled context (as antd's Form)
+  return disabled === undefined ? formNode : <DisabledContextProvider disabled={disabled}>{formNode}</DisabledContextProvider>;
 });
 
 /* ------------------------------------------------------------------ Form.Item */
@@ -307,7 +303,7 @@ const FEEDBACK_ICONS = { success: CircleCheck, warning: CircleAlert, error: Circ
 
 function StatusProvider({ children, errors, warnings, hasFeedback, validateStatus, meta, noStyle, name }) {
   const status = getStatus(errors, warnings, meta, null, !!hasFeedback, validateStatus);
-  const parent = React.useContext(AntItemStatusContext);
+  const parent = React.useContext(FormItemStatusContext);
   const value = React.useMemo(() => {
     let feedbackIcon;
     if (hasFeedback && status && FEEDBACK_ICONS[status]) {
@@ -329,7 +325,7 @@ function StatusProvider({ children, errors, warnings, hasFeedback, validateStatu
     return ctx;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, hasFeedback, noStyle, parent.isFormItemInput, parent.status]);
-  return <AntItemStatusContext.Provider value={value}>{children}</AntItemStatusContext.Provider>;
+  return <FormItemStatusContext.Provider value={value}>{children}</FormItemStatusContext.Provider>;
 }
 
 function ErrorList({ fieldId, help, helpStatus, errors, warnings, minHeight }) {

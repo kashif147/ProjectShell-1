@@ -67,6 +67,11 @@ jest.mock("../../services/tenantBrandingService", () => ({
 }));
 
 const IMPL = process.env.DATEPICKER_IMPL === "antd" ? "antd" : "kit";
+// From 3h-5 the kit fields read only the kit's form contexts and antd's only antd's, so a test of the
+// form's disabled state reaching the date fields runs with the form and the pickers on the same
+// implementation (both kit, as the app, or both antd); the mixed runs (no longer a combination the
+// app has) passed up to 3h-4 with these same literal expectations.
+const kitFormTest = (process.env.FORM_IMPL === "antd") === (IMPL === "antd") ? test : test.skip;
 const ANTD = IMPL === "antd";
 const VISIBLE = ".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)";
 const SEL = ANTD
@@ -353,7 +358,7 @@ describe(`Payment form dates (${IMPL})`, () => {
     expect(inputFor("Start Date").value).toBe("18/01/2027");
   });
 
-  test("an active (read-only) standing order: every date is disabled and there is no Save", async () => {
+  kitFormTest("an active (read-only) standing order: every date is disabled and there is no Save", async () => {
     await renderForm(SO({ status: "active" }));
     const dateInputs = ["Start Date", "Signature Date"].map((l) => inputFor(l));
     const all = [...document.querySelectorAll(`.payment-form-drawer ${SEL.root} input, ${SEL.root} input`)];

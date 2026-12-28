@@ -19,9 +19,11 @@
  */
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { Form } from "antd";
 
 const IMPL = process.env.INPUT_IMPL === "antd" ? "antd" : "kit";
+// Each implementation inside its own form container: antd's fields in antd's Form, the kit's in the
+// kit Form (from 3h-5 the kit fields read only the kit's form contexts).
+const { Form } = IMPL === "antd" ? require("antd") : require("./form");
 const antd = require("antd");
 const InputNumber = IMPL === "antd" ? antd.InputNumber : require("./input-number").InputNumber;
 
@@ -282,6 +284,10 @@ describe(`InputNumber (${IMPL})`, () => {
       await form.validateFields().catch(() => {});
     });
     expect(form.getFieldValue("level")).toBe(55);
+    // the kit Form removes the cleared error line after 10 ms (antd's error classes do not match isError)
+    await act(async () => {
+      await new Promise((res) => setTimeout(res, 50));
+    });
     expect([...r.container.querySelectorAll("*")].some((n) => isError(n))).toBe(false);
     act(() => form.setFieldsValue({ level: 7 }));
     expect(input.value).toBe("7");

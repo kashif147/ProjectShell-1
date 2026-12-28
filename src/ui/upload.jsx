@@ -7,7 +7,7 @@
  * Kept from antd 5.29 (components/upload) and rc-upload 4.11, pinned by upload.parity.test.jsx:
  * - The child (usually a Button) opens the hidden file input on click, and on Enter; the input is
  *   replaced after each choice so the same file can be chosen again. A click on a button child
- *   blurs it (as rc-upload). Disabled (the prop, else antd's disabled context): no click, key or
+ *   blurs it (as rc-upload). Disabled (the prop, else the kit's disabled context): no click, key or
  *   drop handling, the input is disabled, the child is left as it is, the list has no remove button.
  * - Each chosen or dropped file gets a uid, then `beforeUpload(file, batch)`: false or a rejected
  *   Promise queues it without a request (onChange gets a File copy with the uid, the list item keeps
@@ -36,7 +36,7 @@
  */
 import React from "react";
 import { flushSync } from "react-dom";
-import { ConfigProvider } from "antd";
+import { DisabledContext } from "./form-context";
 import { LoaderCircle, Paperclip, Trash2 } from "lucide-react";
 import "./styles/upload.css";
 
@@ -242,7 +242,7 @@ const InternalUpload = React.forwardRef(function Upload(props, ref) {
   // onChange, onRemove, beforeUpload, customRequest, action, data, headers, withCredentials and
   // method are read from `latest` when they are used, so a request started earlier gets the
   // current props (as rc-upload reads this.props)
-  const { componentDisabled } = ConfigProvider.useConfig();
+  const componentDisabled = React.useContext(DisabledContext);
   const disabled = Boolean(customDisabled ?? componentDisabled);
 
   // fileList: controlled when the prop is given (null counts as []), else from defaultFileList

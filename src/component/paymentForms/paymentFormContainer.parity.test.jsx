@@ -49,6 +49,11 @@ jest.mock("../profile/MemberSearch", () => (props) => (
 ));
 
 const IMPL = process.env.FORM_IMPL === "antd" ? "antd" : "kit";
+// From 3h-5 the kit fields read only the kit's form contexts, so a test of the form's status or
+// disabled state reaching the fields runs on the kit Form only (the app's container); its antd Form
+// run (antd's Form with the kit fields, no longer a combination the app has) passed up to 3h-4 with
+// these same literal expectations.
+const kitFormTest = process.env.FORM_IMPL === "antd" ? test.skip : test;
 const ITEM = IMPL === "antd" ? ".ant-form-item" : ".ps-form-item";
 const ERR = IMPL === "antd" ? ".ant-form-item-explain-error" : ".ps-form-item__explain-item--error";
 const HAS = (status) => (IMPL === "antd" ? `ant-form-item-has-${status}` : `ps-form-item--has-${status}`);
@@ -228,7 +233,7 @@ describe("payment form container", () => {
     });
   });
 
-  test("typed IBAN / BIC: normalize, display formatting, status and feedback icon, the stored values", async () => {
+  kitFormTest("typed IBAN / BIC: normalize, display formatting, status and feedback icon, the stored values", async () => {
     await renderForm(DD);
     const ibanLabel = "Debtor account number – IBAN";
     const bicLabel = "Debtor bank identifier code – BIC";
@@ -318,13 +323,23 @@ describe("payment form container", () => {
     expect(api.createPaymentForm).not.toHaveBeenCalled();
   });
 
-  test("an active form is read-only: every field in it is disabled", async () => {
-    for (const record of [SO, SD, DD]) {
+  // 3h-5: the whole drawer, every focusable or role control (buttons, fields, number handlers, the
+  // on-file variant too): only Close, Download PDF copy and Cancel stay usable; the same list as on
+  // develop's kit code (antd's form contexts) before 3h-5
+  kitFormTest("an active form is read-only: every field and button in it is disabled; only Close, Download PDF copy and Cancel are usable", async () => {
+    const onFile = (r, key) => ({ ...r, [key]: { ...r[key], authorisationMode: "on_file" } });
+    const records = [SO, SD, DD, onFile(SO, "standingOrder"), onFile(SD, "salaryDeduction"), onFile(DD, "directDebitMandate")];
+    for (const record of records) {
       await renderForm({ ...record, status: "active" });
       const form = document.querySelector(".payment-form-drawer__panel form");
-      const controls = [...form.querySelectorAll("input, textarea, select, button")];
-      expect(controls.length).toBeGreaterThan(5);
-      expect(controls.filter((c) => !c.disabled).map((c) => c.outerHTML.slice(0, 80))).toEqual([]);
+      const fields = [...form.querySelectorAll("input, textarea, select, button")];
+      expect(fields.length).toBeGreaterThan(5);
+      expect(fields.filter((c) => !c.disabled).map((c) => c.outerHTML.slice(0, 80))).toEqual([]);
+      const usable = [...document.body.querySelectorAll("input, textarea, select, button, a[href], [role='button'], [role='switch'], [role='checkbox'], [role='radio'], [role='combobox'], [role='spinbutton'], [tabindex]:not([tabindex='-1'])")].filter(
+        (c) => !(c.matches(":disabled") || c.getAttribute("aria-disabled") === "true" || c.closest("[class*='--disabled'], [class*='-disabled']")) && c.getAttribute("role") !== "dialog",
+      );
+      expect(usable.map((c) => (c.getAttribute("aria-label") || c.textContent).trim())).toEqual(["Close", "Download PDF copy", "Cancel"]);
+      expect(screen.queryByRole("button", { name: /save|submit|approve/i })).toBeNull();
       document.body.innerHTML = "";
     }
   });

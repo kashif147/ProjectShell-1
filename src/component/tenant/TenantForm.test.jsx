@@ -97,6 +97,30 @@ test("read-only (tenant:read without tenant:write): View Tenant, no Update, fiel
   expect(screen.getByRole("tab", { name: "Authentication" })).not.toHaveAttribute("aria-disabled", "true");
 });
 
+// 3h-5: the read-only scope disables the kit controls through the kit's disabled context (with
+// ConfigProvider componentDisabled for antd's and the fieldset for native ones). Every control in
+// the scope is disabled, by its own state or by the fieldset; the ones left to the fieldset are the
+// native fields (MyInput, CustomSelect's search input, which passes disabled={false}, the phone
+// country select, the colour pickers), as before 3h-5 (the same list on develop's kit code).
+const FIELDSET_ONLY = /^(my-input-field|ps-select__input|country-code-select|mobile-number-input|color-picker-input)/;
+test.each(["details", "lifecycle", "organisation", "branding"])(
+  "read-only %s tab: every control in the scope is disabled",
+  async (tab) => {
+    render(<TenantForm tenant={tenantWith(preauthorised)} onClose={jest.fn()} readOnly initialTab={tab} />);
+    await new Promise((r) => setTimeout(r, 0));
+    const scope = document.querySelector(".tenant-readonly-scope");
+    expect(scope).toBeTruthy();
+    const controls = [...scope.querySelectorAll("input, textarea, button, select, [role='switch'], [role='combobox']")];
+    expect(controls.length).toBeGreaterThan(0);
+    expect(controls.filter((c) => !c.matches(":disabled") && c.getAttribute("aria-disabled") !== "true").map((c) => c.outerHTML.slice(0, 90))).toEqual([]);
+    const ownState = (c) =>
+      c.disabled === true ||
+      c.getAttribute("aria-disabled") === "true" ||
+      c.closest(".ps-select--disabled, .ps-date--disabled, .ps-input--disabled, .ps-number--disabled");
+    expect(controls.filter((c) => !ownState(c) && !FIELDSET_ONLY.test(c.className)).map((c) => c.outerHTML.slice(0, 90))).toEqual([]);
+  },
+);
+
 test("Tenant Details no longer renders the raw connection editor", () => {
   render(<TenantForm tenant={tenantWith(preauthorised)} onClose={jest.fn()} />);
   expect(screen.queryByText("Authentication Connections")).toBeNull();
