@@ -608,6 +608,34 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     expect(message.error).toHaveBeenCalledWith(expect.stringContaining("still being confirmed"));
   });
 
+  // An incomplete file import is never reported as a successful import (P0, owner 2026-12-28).
+  test("201 with code BATCH_IMPORT_FAILED: not shown as success, no batch returned; the retry keeps the key and then succeeds", async () => {
+    useDeductionLocations();
+    axios.post
+      .mockImplementationOnce(() =>
+        Promise.resolve({ status: 201, data: { code: "BATCH_IMPORT_FAILED", message: "Batch is created. File processing failed.", data: { _id: "batch-1", fileImportStatus: "failed" } } }),
+      )
+      .mockImplementationOnce(() => Promise.resolve({ status: 200, data: { replayed: true, fileImportResumed: true, data: { _id: "batch-1", fileImportStatus: "completed" } } }));
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    expect(message.success).not.toHaveBeenCalledWith(expect.stringContaining("created successfully"));
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("its file could not be imported"));
+    expect(await submitOnce(ref)).toEqual(expect.objectContaining({ _id: "batch-1" }));
+    expect(sentKeys()[1]).toBe(sentKeys()[0]);
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  test("an older API (201 without the code, data.fileImportStatus failed) is treated the same", async () => {
+    useDeductionLocations();
+    axios.post.mockImplementationOnce(() => Promise.resolve({ status: 201, data: { message: "Batch is created. File processing failed.", data: { _id: "batch-1", fileImportStatus: "failed" } } }));
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("its file could not be imported"));
+    expect(window.sessionStorage.length).toBe(1);
+  });
+
   test("after a success, a second batch with identical details gets a new key", async () => {
     useDeductionLocations();
     axios.post.mockImplementation(created);
