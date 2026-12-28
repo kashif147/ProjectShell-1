@@ -15,7 +15,7 @@
  * run payloads), financeSelects (run type, fiscal year) and financeBatchDrawers (manual payment).
  */
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -408,47 +408,58 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     expect(select.value).toBe("deduction");
   });
 
-  test("Deductions filled: the exact FormData posted to /batch-details; two submits in the same moment (as is)", async () => {
+  const useDeductionLocations = () => {
     mockPath = "/Deductions";
     mockState.lookups.workLocationOptions = [
       { label: "North Office", value: "wl1", processSalaryDeduction: true },
       { label: "No Deductions Office", value: "wl2", processSalaryDeduction: false },
     ];
+  };
+  const fillDeduction = async () => {
+  const fieldOf = (label) =>
+    [...document.querySelectorAll("label")].find((l) => l.textContent.trim().startsWith(label)).closest(".ps-field, .my-input-wrapper");
+  const typeDate = async (label, text) => {
+    const input = fieldOf(label).querySelector("input");
+    await act(async () => {
+      fireEvent.mouseDown(input);
+      input.focus();
+      fireEvent.focus(input);
+      fireEvent.click(input);
+    });
+    await act(async () => fireEvent.change(input, { target: { value: text } }));
+    await act(async () => fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13, which: 13 }));
+    await wait(50);
+    await act(async () => fireEvent.mouseDown(document.body));
+    await wait(20);
+  };
+  await typeDate("Batch Month", "03/2026");
+  await typeDate("Payment Date", "15/03/2026");
+  fireEvent.change(fieldOf("Batch Ref No.").querySelector("input"), { target: { value: "DED-0001" } });
+  // only the work locations that process salary deductions are offered
+  const loc = fieldOf("Work Location");
+  const select = loc.querySelector("select");
+  if (select) {
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Select...", "North Office"]);
+    fireEvent.change(select, { target: { value: "North Office" } });
+  } else {
+    fireEvent.mouseDown(loc.querySelector(".ps-select__control"));
+    await wait(50);
+    const opts = [...document.querySelectorAll(".ps-select__popup .ps-select__option")];
+    expect(opts.map((o) => o.textContent)).toEqual(["North Office"]);
+    await act(async () => fireEvent.click(opts[0]));
+  }
+  await wait(20);
+  };
+  afterEach(() => {
+    mockState.lookups.workLocationOptions = [];
+    window.sessionStorage.clear();
+  });
+
+  test("Deductions filled: the exact FormData posted to /batch-details; two submits in the same moment send one (P0 fix)", async () => {
+    useDeductionLocations();
     axios.post.mockImplementation(() => new Promise(() => {}));
     const ref = await setup();
-    const fieldOf = (label) =>
-      [...document.querySelectorAll("label")].find((l) => l.textContent.trim().startsWith(label)).closest(".ps-field, .my-input-wrapper");
-    const typeDate = async (label, text) => {
-      const input = fieldOf(label).querySelector("input");
-      await act(async () => {
-        fireEvent.mouseDown(input);
-        input.focus();
-        fireEvent.focus(input);
-        fireEvent.click(input);
-      });
-      await act(async () => fireEvent.change(input, { target: { value: text } }));
-      await act(async () => fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13, which: 13 }));
-      await wait(50);
-      await act(async () => fireEvent.mouseDown(document.body));
-      await wait(20);
-    };
-    await typeDate("Batch Month", "03/2026");
-    await typeDate("Payment Date", "15/03/2026");
-    fireEvent.change(fieldOf("Batch Ref No.").querySelector("input"), { target: { value: "DED-0001" } });
-    // only the work locations that process salary deductions are offered
-    const loc = fieldOf("Work Location");
-    const select = loc.querySelector("select");
-    if (select) {
-      expect([...select.options].map((o) => o.textContent)).toEqual(["Select...", "North Office"]);
-      fireEvent.change(select, { target: { value: "North Office" } });
-    } else {
-      fireEvent.mouseDown(loc.querySelector(".ps-select__control"));
-      await wait(50);
-      const opts = [...document.querySelectorAll(".ps-select__popup .ps-select__option")];
-      expect(opts.map((o) => o.textContent)).toEqual(["North Office"]);
-      await act(async () => fireEvent.click(opts[0]));
-    }
-    await wait(20);
+    await fillDeduction();
     // Enter sends nothing
     await act(async () => fireEvent.submit(formEl()));
     expect(axios.post).not.toHaveBeenCalled();
@@ -457,7 +468,7 @@ describe(`Create Batch Payment (${IMPL})`, () => {
       ref.current.submit();
     });
     await wait(50);
-    expect(axios.post).toHaveBeenCalledTimes(BATCH_SAME_MOMENT);
+    expect(axios.post).toHaveBeenCalledTimes(1);
     const [url, body] = axios.post.mock.calls[0];
     expect(url).toBe("https://account.test/api/batch-details");
     expect([...body.entries()]).toEqual([
@@ -469,11 +480,92 @@ describe(`Create Batch Payment (${IMPL})`, () => {
       ["referenceNumber", "DED-0001"],
       ["description", ""],
       ["comments", ""],
+      ["idempotencyKey", expect.stringMatching(/^[A-Za-z0-9._:-]{8,128}$/)],
     ]);
-    mockState.lookups.workLocationOptions = [];
+  });
+
+  // Duplicate protection (P0 fix, 2026-12-28): the key is kept while the outcome is uncertain (no
+  // response, 5xx, 408) - also across a remount (refresh / reopening the drawer) in this tab - and
+  // replaced only after a success or a definite refusal (other 4xx).
+  const sentKeys = () => axios.post.mock.calls.map((c) => c[1].get("idempotencyKey"));
+  const submitOnce = async (ref) => {
+    let result;
+    await act(async () => {
+      result = await ref.current.submit();
+    });
+    await wait(20);
+    return result;
+  };
+  const networkError = () => Promise.reject(Object.assign(new Error("Network Error"), { request: {} }));
+  const created = () => Promise.resolve({ status: 201, data: { data: { _id: "batch-1" } } });
+
+  test.each([
+    ["a network failure", networkError],
+    ["a 502", () => Promise.reject({ response: { status: 502, data: {} } })],
+    ["a 503", () => Promise.reject({ response: { status: 503, data: { code: "IDEMPOTENCY_STORE_UNAVAILABLE" } } })],
+  ])("after %s (uncertain), the retry sends the same key and says it will not create the batch twice", async (_, fail) => {
+    useDeductionLocations();
+    axios.post.mockImplementationOnce(fail).mockImplementationOnce(created);
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("will not create the batch twice"));
+    expect(await submitOnce(ref)).toEqual(expect.objectContaining({ _id: "batch-1" }));
+    expect(sentKeys()).toHaveLength(2);
+    expect(sentKeys()[1]).toBe(sentKeys()[0]);
+  });
+
+  test("after an uncertain outcome, reopening the drawer (remount) reuses the key", async () => {
+    useDeductionLocations();
+    axios.post.mockImplementationOnce(networkError).mockImplementationOnce(created);
+    const ref1 = await setup();
+    await fillDeduction();
+    await submitOnce(ref1);
+    cleanup();
+    const ref2 = await setup();
+    await fillDeduction();
+    await submitOnce(ref2);
+    expect(sentKeys()[0]).toMatch(/^[A-Za-z0-9._:-]{8,128}$/);
+    expect(sentKeys()[1]).toBe(sentKeys()[0]);
+  });
+
+  test.each([
+    ["400", { status: 400, data: { message: "type is required" } }],
+    ["403", { status: 403, data: {} }],
+  ])("after a definite refusal (%s), the next submission gets a new key", async (_, response) => {
+    useDeductionLocations();
+    axios.post.mockImplementationOnce(() => Promise.reject({ response })).mockImplementationOnce(created);
+    const ref = await setup();
+    await fillDeduction();
+    await submitOnce(ref);
+    expect(message.error).toHaveBeenLastCalledWith("Failed to create Deduction batch");
+    await submitOnce(ref);
+    expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
+  });
+
+  test("409 IDEMPOTENCY_KEY_REUSED: the user is told to check the batch list; the next submission gets a new key", async () => {
+    useDeductionLocations();
+    axios.post
+      .mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } } }))
+      .mockImplementationOnce(created);
+    const ref = await setup();
+    await fillDeduction();
+    await submitOnce(ref);
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("Check the batch list"));
+    await submitOnce(ref);
+    expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
+  });
+
+  test("after a success, a second batch with identical details gets a new key", async () => {
+    useDeductionLocations();
+    axios.post.mockImplementation(created);
+    const ref = await setup();
+    await fillDeduction();
+    await submitOnce(ref);
+    expect(window.sessionStorage.length).toBe(0);
+    await submitOnce(ref);
+    expect(sentKeys()).toHaveLength(2);
+    expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
   });
 });
 
-// measured: 2 on antd's Form and on the kit (handleSubmit has no in-flight guard, and the Batch
-// Details drawer's Submit shows no loading). DEFECT, recorded separately.
-const BATCH_SAME_MOMENT = 2;

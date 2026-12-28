@@ -4,10 +4,12 @@ import {
   forwardRef,
   useImperativeHandle,
   useEffect,
+  useRef,
 } from "react";
 import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
+import { isUncertainOutcome, pendingOperationKey } from "../../utils/pendingOperationKey";
 import {
   DatePicker,
   Row,
@@ -37,6 +39,21 @@ import moment from "moment";
 const { Title, Text } = Typography;
 
 const requiredBatchColumns = ["Membership No", "Value for Periods Selected"];
+
+// Duplicate protection for batch creation (P0 fix, 2026-12-28): one pending idempotency key per tab
+// (rules and limitations in utils/pendingOperationKey); account-service creates at most one batch
+// per key.
+const CREATE_BATCH_KEY = "ps.createBatchPayment.pendingKey";
+
+function describeBatchCreateFailure(error, label) {
+  if (error?.response?.data?.code === "IDEMPOTENCY_KEY_REUSED") {
+    return "An earlier submission may already have created a batch with different details. Check the batch list before submitting again.";
+  }
+  if (isUncertainOutcome(error)) {
+    return "The outcome of this submission is unknown. Submitting it again will not create the batch twice; check the batch list if in doubt.";
+  }
+  return `Failed to create ${label} batch`;
+}
 
 const CreateBatchPayment = forwardRef((props, ref) => {
   const { editBatchId = null, editSource = null } = props;
@@ -277,7 +294,19 @@ const CreateBatchPayment = forwardRef((props, ref) => {
     return formData;
   };
 
+  // Blocks a second submit before the first has finished (the drawer's Submit shows no loading).
+  const submitting = useRef(false);
   const handleSubmit = async () => {
+    if (submitting.current) return null;
+    submitting.current = true;
+    try {
+      return await submitBatch();
+    } finally {
+      submitting.current = false;
+    }
+  };
+
+  const submitBatch = async () => {
     const required = [
       "batchType",
       "batchDate",
@@ -349,8 +378,11 @@ const CreateBatchPayment = forwardRef((props, ref) => {
       formValues.batchType?.toLowerCase() === "deduction" ||
       formValues.batchType?.toLowerCase() === "standing order"
     ) {
+      const batchKey = pendingOperationKey(CREATE_BATCH_KEY);
+      let outcome = null;
       try {
         const formData = buildBatchDetailsFormData();
+        formData.append("idempotencyKey", batchKey.take());
         const isStandingOrder =
           formValues.batchType?.toLowerCase() === "standing order";
 
@@ -379,15 +411,19 @@ const CreateBatchPayment = forwardRef((props, ref) => {
           return finalBatchObject;
         }
       } catch (error) {
+        outcome = error;
         console.error("Error creating batch:", error);
         message.error(
-          `Failed to create ${
+          describeBatchCreateFailure(
+            error,
             formValues.batchType?.toLowerCase() === "standing order"
               ? "Standing Order"
-              : "Deduction"
-          } batch`,
+              : "Deduction",
+          ),
         );
         return null; // Stop navigation if API call fails
+      } finally {
+        batchKey.settle(outcome);
       }
     }
 
