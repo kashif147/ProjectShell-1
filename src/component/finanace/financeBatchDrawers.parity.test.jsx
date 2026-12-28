@@ -22,6 +22,10 @@ jest.mock("../../ui/drawer", () =>
   process.env.DRAWER_IMPL === "antd" ? { Drawer: require("antd").Drawer } : jest.requireActual("../../ui/drawer"),
 );
 jest.mock("axios");
+// 3h-3: the form container on antd's Form (FORM_IMPL=antd) or the kit Form (default)
+jest.mock("../../ui/form", () =>
+  process.env.FORM_IMPL === "antd" ? { Form: require("antd").Form } : jest.requireActual("../../ui/form"),
+);
 jest.mock("../common/MyAlert", () => jest.fn());
 jest.mock("../../ui/feedback", () => ({ message: { success: jest.fn(), error: jest.fn(), warning: jest.fn() } }));
 jest.mock("../../context/TableColumnsContext ", () => ({ useTableColumns: () => ({ ProfileDetails: [] }) }));

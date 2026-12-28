@@ -78,6 +78,9 @@ import { CancellationBatchesFilterProvider } from "APP/context/CancellationBatch
 import PaymentFormDetailDrawer from "APP/component/paymentForms/PaymentFormDetailDrawer";
 import CreateDirectDebitRunForm from "APP/component/finance/CreateDirectDebitRunForm";
 import YearEndRenewal from "APP/pages/membership/YearEndRenewal";
+// 3h-3: the batch payment form and the manual payment drawer
+import CreateBatchPayment from "APP/component/common/CreateBatchPayment";
+import ManualPaymentEntry from "APP/component/finanace/ManualPaymentEntryDrawer";
 import BatchMemberSummary from "APP/pages/finance/BatchMemberSummary";
 import CreditNoteDrawer from "APP/component/finanace/CreditNoteDrawer";
 // report date ranges (3e-2)
@@ -240,6 +243,9 @@ function App() {
     // 3e: MyDatePicker1 in a finance drawer; the submitted payload is recorded as a request
     case "creditnote": return <CreditNoteDrawer open onClose={noop} memberId="M-1001" invoiceDocNo="INV-2001" prefillAmountEuro={12.5} onSubmitCreate={postPayload} />;
     case "yearend": return <YearEndRenewal />;
+    case "batchpay":
+    case "batchded": return <CreateBatchPayment />;
+    case "manpay": return <ManualPaymentEntry open onClose={noop} onSuccess={noop} batchId="HB1" batchSummryData={{ PaymentType: "Deduction", batchRef: "BR-HARNESS" }} />;
     // 3e-2: the report date ranges (the report request is recorded with its filters, never answered)
     case "rjoin": return <JoinersReport />;
     case "rleave": return <LeaversReport />;
@@ -258,7 +264,7 @@ window.__store = store;
 if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
-    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s === "hdrroster" ? "/RosterSummary" : s === "hdrremind" ? "/RemindersSummary" : s === "hdrcancb" ? "/Cancallation" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
+    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s === "hdrroster" ? "/RosterSummary" : s === "hdrremind" ? "/RemindersSummary" : s === "hdrcancb" ? "/Cancallation" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "batchded" ? "/Deductions" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
       <AuthorizationContext.Provider value={AUTH}>
         <NotificationProvider>
           <UnsavedFormProvider>
