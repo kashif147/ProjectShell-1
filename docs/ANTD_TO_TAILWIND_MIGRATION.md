@@ -499,6 +499,24 @@ Live checks that could not be done during the migration and stay open for final 
 
 ## Next increment
 
+**Phase 4: tables, search and filters** (owner, 2026-12-28). Approved Compact Productivity table
+density and Refined Enterprise design; shared components first. Pagination, sorting, filtering,
+row selection, bulk actions, exports, permissions and API requests stay as they are, pinned by
+parity tests against antd before each switch. Inventory (2026-12-28): antd `Table` in 54 files
+(shared: `MyTable` 32 importers, `MyDrawer` 28, `TableComponent` 26; 51 screen or drawer files),
+antd `Pagination` in 5 (`UnifiedPagination` 9 importers, `ApiPagination`, `TableComponent`,
+`MyDrawer`, `Configuration`). Proposed order, one PR each:
+
+| # | Scope | Notes |
+|---|---|---|
+| 4a | Kit `Pagination` (antd API: `current` / `pageSize` / `total`, size changer on the kit Select, quick jumper, `showTotal`, `onChange` / `onShowSizeChange`, `disabled`, `simple`, `size`) and the standalone uses: `UnifiedPagination`, `ApiPagination`, `Configuration` | Page-size tiers of `ApiPagination` (1k / 10k / 50k) and the `pageSize === total` "All" case kept; Table-internal pagination moves with 4b |
+| 4b | Kit `Table` core (columns and `render`, `rowKey`, sorting incl. `sorter.compare` and controlled `sortOrder`, `onChange(pagination, filters, sorter)`, `rowSelection` with the bulk-action bar, `loading`, `locale.emptyText`, `scroll` / `sticky`, `onRow`, `expandable`, `summary`) and `MyTable` (32 importers) | Compact Productivity density; header and selection checkbox from the kit |
+| 4c | `TableComponent` (26 grid pages): column drag reorder (dnd-kit header), resize, selection, Save View columns | Grid templates and their payloads unchanged |
+| 4d | `MyDrawer`'s tables and the drawer tables (non-finance) | |
+| 4e | Finance tables (batch, direct debit, reminders, cancellations, claims) | Separate PR (finance); look-only DEV checks |
+| 4f | Remaining screen tables (reports, configuration, tenant panels, correspondence, events) | May split by size |
+| 4g | Search and filter toolbar: filter chips, `DateRang` (with the two Phase 4 filter defects as separate fix PRs), admin `.filter-card` consolidation | Defect fixes stay out of migration PRs |
+
 **Phase 3: form controls and form containers** (owner, 2026-12-14). Refined Enterprise form standard
 (Gate 3): labels on top (13px medium), red asterisk for required, 36px controls with 6px radius, a
 focus ring, inline error under the field with an icon (text and timing unchanged: the parent still
