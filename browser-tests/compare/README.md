@@ -5,6 +5,13 @@ and the "after" tree, and drives every select on them in Google Chrome. Each sid
 its **own minified production build CSS** (`npm run build`), not the dev stylesheets, so CSS
 order and minification are what DEV will serve.
 
+Caveat (found in 3h-2): every lazy CSS chunk is loaded at once, after `main.css`, in an order keyed
+by each chunk's content. A rule that several stylesheets define with different values (e.g.
+`.filter-card` in PermissionManagement.css, RoleManagement.css and UserManagement.css) is won by
+whichever chunk sorts last, so editing one of those stylesheets can move its chunk and read as DIFF
+on a screen the change does not touch. The app loads chunks by route, not in this order: check the
+competing chunks' order before calling such a DIFF a regression.
+
 ```bash
 # this working tree against develop, two screens, with screenshots
 node browser-tests/compare/compare.cjs --before origin/develop --screens mydet,roster+rec --shots
@@ -52,11 +59,12 @@ Per screen it prints `SAME` or `DIFF` for:
   loads: a real 320x180 PNG drawn in the page is set on the input; a crop dialog (antd-img-crop) is
   recorded (title, width, buttons, whether OK is on top), then OK, and from another load Cancel, by
   real clicks (the event image upload is answered from the fixtures);
-- **form** (3h): every form item (antd `Form.Item` or the kit's) as the steps left it: its size and
-  bottom margin, the label (place, height, font, weight, colour, line height, where its text starts,
+- **form** (3h): every form item (antd `Form.Item` or the kit's) as the steps left it: its top in
+  its form, size and bottom margin, the label (place, height, font, weight, colour, line height, where its text starts,
   and the required mark and colon as drawn: content, colour, size, margins), the control row's box,
   the field's border colour and height (an item's status reaches it), the error / help lines (text,
-  font size, colour, height); plus the drawer body's scroll height and the first grid rows' heights.
+  font size, colour, height); plus the first form's height, the drawer body's scroll height and the
+  first grid rows' heights.
   The label text is shown, not compared;
 - **reqs**: requests made after load (method, path, and the body of anything but GET; a multipart
   body by its parts' names, file names, types and values, without the random boundary or file

@@ -332,7 +332,7 @@ function StatusProvider({ children, errors, warnings, hasFeedback, validateStatu
   return <AntItemStatusContext.Provider value={value}>{children}</AntItemStatusContext.Provider>;
 }
 
-function ErrorList({ fieldId, help, helpStatus, errors, warnings }) {
+function ErrorList({ fieldId, help, helpStatus, errors, warnings, minHeight }) {
   const debErrors = useDebounce(errors);
   const debWarnings = useDebounce(warnings);
   const entries =
@@ -344,7 +344,7 @@ function ErrorList({ fieldId, help, helpStatus, errors, warnings }) {
         ];
   if (!entries.length) return null;
   return (
-    <div className="ps-form-item__explain" id={fieldId ? `${fieldId}_help` : undefined}>
+    <div className="ps-form-item__explain" id={fieldId ? `${fieldId}_help` : undefined} style={minHeight ? { minHeight } : undefined}>
       {entries.map((e) => (
         <div key={e.key} className={cx("ps-form-item__explain-item", e.status && `ps-form-item__explain-item--${e.status}`)}>
           {(e.status === "error" || e.status === "warning") && (
@@ -402,8 +402,22 @@ function ItemHolder(props) {
   const debWarnings = useDebounce(warnings);
   const hasHelp = help !== undefined && help !== null;
   const status = getStatus(meta.errors, meta.warnings, meta, "", !!hasFeedback, validateStatus);
+  // antd 5's margin offset: with an error the item's own bottom margin (a screen may override it)
+  // is measured; the error area is given that height (the extra line follows it) and a last child
+  // with the negative margin cancels it, so the error line takes the margin's place
+  const itemRef = React.useRef(null);
+  const hasError = !!(hasHelp || errors.length || warnings.length);
+  const showing = !!(hasHelp || debErrors.length || debWarnings.length);
+  const [marginBottom, setMarginBottom] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (hasError && itemRef.current) setMarginBottom(Number.parseInt(getComputedStyle(itemRef.current).marginBottom, 10) || 0);
+  }, [hasError]);
+  React.useEffect(() => {
+    if (!showing) setMarginBottom(null);
+  }, [showing]);
   return (
     <div
+      ref={itemRef}
       className={cx(
         "ps-form-item",
         `ps-form-item--${layout}`,
@@ -418,25 +432,28 @@ function ItemHolder(props) {
       )}
       style={style}
     >
-      <ItemLabel label={label} htmlFor={fieldId} required={required ?? isRequired} colon={colon} layout={layout} />
-      <div className="ps-form-item__control">
-        <div className="ps-form-item__control-input">
-          <NoStyleItemContext.Provider value={onSubItemMetaChange}>
-            <StatusProvider meta={meta} errors={meta.errors} warnings={meta.warnings} hasFeedback={hasFeedback} validateStatus={status} name={name}>
-              {children}
-            </StatusProvider>
-          </NoStyleItemContext.Provider>
-        </div>
-        {/* mounted only while there is something to show (as antd), so it starts with the errors */}
-        {hasHelp || debErrors.length || debWarnings.length ? (
-          <ErrorList fieldId={fieldId} help={help} helpStatus={status} errors={debErrors} warnings={debWarnings} />
-        ) : null}
-        {extra ? (
-          <div className="ps-form-item__extra" id={fieldId ? `${fieldId}_extra` : undefined}>
-            {extra}
+      <div className="ps-form-item__row">
+        <ItemLabel label={label} htmlFor={fieldId} required={required ?? isRequired} colon={colon} layout={layout} />
+        <div className="ps-form-item__control">
+          <div className="ps-form-item__control-input">
+            <NoStyleItemContext.Provider value={onSubItemMetaChange}>
+              <StatusProvider meta={meta} errors={meta.errors} warnings={meta.warnings} hasFeedback={hasFeedback} validateStatus={status} name={name}>
+                {children}
+              </StatusProvider>
+            </NoStyleItemContext.Provider>
           </div>
-        ) : null}
+          {/* mounted only while there is something to show (as antd), so it starts with the errors */}
+          {hasHelp || debErrors.length || debWarnings.length ? (
+            <ErrorList fieldId={fieldId} help={help} helpStatus={status} errors={debErrors} warnings={debWarnings} minHeight={marginBottom || null} />
+          ) : null}
+          {extra ? (
+            <div className="ps-form-item__extra" id={fieldId ? `${fieldId}_extra` : undefined}>
+              {extra}
+            </div>
+          ) : null}
+        </div>
       </div>
+      {marginBottom && showing ? <div className="ps-form-item__margin-offset" style={{ marginBottom: -marginBottom }} /> : null}
     </div>
   );
 }

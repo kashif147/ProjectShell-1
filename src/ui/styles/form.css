@@ -23,8 +23,10 @@
   vertical-align: top;
 }
 
-.ps-form-item--with-help {
-  margin-bottom: 0;
+/* with an error the item keeps its bottom margin (as antd 5): the error area is at least that high
+   and ps-form-item__margin-offset cancels the margin, so the error line takes the margin's place */
+.ps-form-item__margin-offset {
+  height: 0;
 }
 
 .ps-form-item--hidden {
@@ -99,9 +101,9 @@
 }
 
 /* ---------- error / help / extra (in the item's 24px foot) ---------- */
-/* Gate 3's inline error: 6px under the control; the line keeps antd's 24px foot (no jump) */
+/* Gate 3's inline error: 6px under the control (its min-height, the item's margin, is set inline) */
 .ps-form-item__explain {
-  min-height: 24px;
+  box-sizing: border-box;
   padding-top: 6px;
 }
 
@@ -174,11 +176,16 @@
 }
 
 .ps-form--inline .ps-form-item {
-  display: flex;
   flex: none;
+  margin: 0 16px 0 0;
+}
+
+/* the label and control row (antd's Row inside the item; the item itself stays a block, so the
+   error margin offset after the row works in every layout) */
+.ps-form--inline .ps-form-item__row {
+  display: flex;
   flex-wrap: nowrap;
   align-items: flex-start;
-  margin: 0 16px 0 0;
 }
 
 .ps-form--inline .ps-form-item__label,
@@ -191,7 +198,7 @@
 }
 
 /* ---------- horizontal layout (antd's default; no labelCol grid here) ---------- */
-.ps-form--horizontal .ps-form-item {
+.ps-form--horizontal .ps-form-item__row {
   display: flex;
   align-items: flex-start;
 }
@@ -201,12 +208,13 @@
 }
 
 /* an item that sets layout="vertical" inside an inline / horizontal form */
-.ps-form .ps-form-item--vertical {
+.ps-form .ps-form-item--vertical > .ps-form-item__row {
   display: block;
 }
 
-.ps-form .ps-form-item--vertical > .ps-form-item__label {
-  display: block;
-  min-height: 0;
+.ps-form .ps-form-item--vertical > .ps-form-item__row > .ps-form-item__label {
+  display: flex;
+  align-items: normal;
+  min-height: 18px;
   margin: 0 0 6px;
 }

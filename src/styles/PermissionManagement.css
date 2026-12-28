@@ -265,6 +265,22 @@
   margin-bottom: 12px;
 }
 
+/* the kit Form (3h-2): the same label colour and weight and the same 12px foot */
+.permission-form .ps-form-item__label-text {
+  color: var(--primary-color);
+  font-weight: 500;
+}
+
+.permission-form .ps-form-item {
+  margin-bottom: 12px;
+}
+
+/* the guidance box under the fields is not kit content: it keeps the font antd's form gave it
+   (App.js theme fontFamily), where the kit form would set the kit font */
+.permission-form .form-help {
+  font-family: "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
 .permission-form .ant-input,
 .permission-form .ant-select-selector,
 .permission-form .ant-input-number {

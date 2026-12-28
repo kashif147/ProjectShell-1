@@ -181,6 +181,32 @@ describe(`Form on ${IMPL}`, () => {
     expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBeNull();
   });
 
+  test("an error keeps the item's own bottom margin and cancels it with an offset: the error line takes its place (antd 5)", async () => {
+    render(
+      <Harness>
+        <Form.Item name="code" label="Code" style={{ marginBottom: 12 }} rules={[{ required: true, message: "Code is required" }]}>
+          <Input />
+        </Form.Item>
+      </Harness>,
+    );
+    const offsets = () => [...document.querySelectorAll("div")].filter((d) => d.style.marginBottom === "-12px");
+    expect(offsets()).toHaveLength(0);
+    await act(async () => {
+      await api.validateFields().catch(() => {});
+    });
+    await wait(50);
+    const it = screen.getByText("Code", { selector: "label" }).closest(K.item);
+    expect(it.style.marginBottom).toBe("12px");
+    // one offset, the item's last child, of minus the margin; the error area is at least the margin high
+    expect(offsets()).toHaveLength(1);
+    expect(it.lastElementChild).toBe(offsets()[0]);
+    expect([...it.querySelectorAll("div")].some((d) => d.style.minHeight === "12px")).toBe(true);
+    // fixed: the offset goes once the line has gone (antd after its motion)
+    typeIn(screen.getByLabelText("Code"), "ABC");
+    for (let t = 0; t < 30 && offsets().length; t++) await wait(100);
+    expect(offsets()).toHaveLength(0);
+  });
+
   test("valuePropName checked, and the child's own onChange still runs after the form's", async () => {
     const own = jest.fn();
     render(

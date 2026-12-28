@@ -110,6 +110,9 @@ const PRE = {
   // 3h-1: Create campaign with every field empty: the required messages (validation fails before
   // any request)
   "campaign+err": ["Create campaign"],
+  // 3h-2: the kit Form fixture (both trees' own ui/form) validated empty: the required messages on
+  // items with the default 24px foot
+  "kitform+err": ["Check"],
   // 3h-1: the grid's editable cell (TableComponent rows are a Form each): open a cell's editor;
   // then empty it and press Enter (the required message; nothing is saved, the grid is local)
   "ccsumm+edit": ["text:CC-0001"],
@@ -132,7 +135,7 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantb
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
-  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err"];
+  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -415,8 +418,11 @@ async function runScreen(browser, side, screen, runDir) {
         const cs = getComputedStyle(d);
         return [d.textContent.trim(), cs.fontSize, cs.color, R(d.getBoundingClientRect().height)];
       });
+      const formEl = it.closest("form, .ps-form, .ant-form");
       return {
         label: lab ? lab.textContent.trim().slice(0, 30) : "",
+        // the item's top in its form (its place, with the items and gaps above it)
+        top: formEl ? R(ib.top - formEl.getBoundingClientRect().top) : null,
         box: [R(ib.width), R(ib.height)],
         mb: ics.marginBottom,
         lab: lab ? [R(lb.left - ib.left), R(lb.top - ib.top), R(lb.height), lcs.fontSize, lcs.fontWeight, lcs.color, lcs.lineHeight] : null,
@@ -429,7 +435,8 @@ async function runScreen(browser, side, screen, runDir) {
     });
     const body = document.querySelector(".ps-drawer__body, .ant-drawer-body");
     const rows = [...document.querySelectorAll(".ant-table-tbody > tr")].slice(0, 3).map((tr) => R(tr.getBoundingClientRect().height));
-    return { items: forms, body: body ? R(body.scrollHeight) : null, rows, inTd: !!document.querySelector("td form") };
+    const firstForm = document.querySelector("form.ps-form, form.ant-form");
+    return { items: forms, formH: firstForm ? R(firstForm.getBoundingClientRect().height) : null, body: body ? R(body.scrollHeight) : null, rows, inTd: !!document.querySelector("td form") };
   });
 
   // with --shots, the screen as the selects are read (the act steps below change it)
@@ -1220,7 +1227,7 @@ async function runScreen(browser, side, screen, runDir) {
     for (const [k, [a, b]] of Object.entries(parts)) {
       if (J(a) === J(b)) continue;
       if (k === "form" && a && b) {
-        if (J(a.body) !== J(b.body) || J(a.rows) !== J(b.rows) || a.inTd !== b.inTd) console.log("   form", J({ body: a.body, rows: a.rows, inTd: a.inTd }), "\n     ->", J({ body: b.body, rows: b.rows, inTd: b.inTd }));
+        if (J(a.body) !== J(b.body) || J(a.rows) !== J(b.rows) || a.inTd !== b.inTd || a.formH !== b.formH) console.log("   form", J({ formH: a.formH, body: a.body, rows: a.rows, inTd: a.inTd }), "\n     ->", J({ formH: b.formH, body: b.body, rows: b.rows, inTd: b.inTd }));
         for (let i = 0; i < Math.max(a.items.length, b.items.length); i++) if (J(a.items[i]) !== J(b.items[i])) console.log(`   form[${i}] ${(A.form.items[i] || B.form.items[i] || {}).label}`, J(a.items[i]), "\n     ->", J(b.items[i]));
         continue;
       }

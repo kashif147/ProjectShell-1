@@ -13,7 +13,8 @@
   margin-bottom: 14px;
 }
 
-/* the kit Form (3h-1): the same 14px foot, kept under an error line too (as this rule does on antd's) */
+/* the kit Form (3h-1): the same 14px foot; under an error line the kit's margin offset cancels it, so
+   the line takes its place (as antd's offset does) (3h-2) */
 .campaign-drawer .ps-form-item {
   margin-bottom: 14px;
 }
