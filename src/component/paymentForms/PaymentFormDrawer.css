@@ -295,6 +295,17 @@
   color: #334155;
 }
 
+/* the kit Form: the form's own text (intros, titles, hints, the creditor table, the payment type
+   label) keeps the font antd's form gave it (App.js theme fontFamily), where the kit form would set
+   the kit font; the kit's inline error lines keep the kit font (the Gate 3 field standard) */
+.payment-form-drawer .ps-form {
+  font-family: "Roboto", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.payment-form-drawer .ps-form-item__explain {
+  font-family: var(--ps-font);
+}
+
 .payment-form-drawer .ant-input,
 .payment-form-drawer .ant-input-affix-wrapper,
 .payment-form-drawer .ant-select-selector,

@@ -66,6 +66,7 @@ if (!BEFORE) {
 // match's scrollTop) or "probe:<css>" (record the last match's input value, whether it has focus,
 // its top and its scrolling ancestors' offsets, in the pre part). No ":" inside <css>.
 const IBAN_CSS = "input.payment-form-drawer__iban-input, .payment-form-drawer__iban-input input";
+const FB_CSS = ".ant-form-item-feedback-icon, .ps-form-item__feedback-icon";
 const BIC_CSS = "input.payment-form-drawer__bic-input, .payment-form-drawer__bic-input input";
 const PRE = {
   // 3e: pick the 20th in the effective date's calendar, then Add and Submit (the first press only turns the button into Submit; the payload is posted to the sink)
@@ -146,13 +147,25 @@ const PRE = {
   "paydd+typeiban": [`fill:${IBAN_CSS}:`, `typek:${IBAN_CSS}:IE29`, `probe:${IBAN_CSS}`],
   "payso+scroll": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:3000", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
   "paydd+scroll": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:3000", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
+  // the font of the non-field text in each form (intro, titles, hints, the creditor table, the
+  // payment type label, the authorisation choices)
+  "payso+fonts": ["fonts:.payment-form-drawer__panel form"],
+  "paysd+fonts": ["fonts:.payment-form-drawer__panel form"],
+  "paydd+fonts": ["fonts:.payment-form-drawer__panel form"],
+  // the IBAN feedback icon: success (stored IBAN), then error (a short IBAN filled at once)
+  "paydd+icons": [`style:${FB_CSS}`, `fill:${IBAN_CSS}:IE29 AIBK`, `style:${FB_CSS}`],
+  // the font of the IBAN's required message
+  "paydd+errfont": [`fill:${IBAN_CSS}:`, "key:Tab", "style:.ant-form-item-explain-error, .ps-form-item__explain-item"],
+  // "Authorisation on file" ticked without a scan, the drawer scrolled to the bottom, Save draft:
+  // the guard's scrollToField on the authorisation item (nothing is sent)
+  "payso+onfile": ["text:Standing order authorisation on file (signed scan attached).", "scroll:.ps-drawer__body:3000", "probe:.payment-form-drawer__auth-item", "Save draft", "probe:.payment-form-drawer__auth-item"],
   // the direct debit IBAN sits below the visible area when the drawer is scrolled to the top
   "paydd+scrolltop": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:0", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
 };
 const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
-  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
+  "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "payso+fonts", "paysd+fonts", "paydd+fonts", "paydd+icons", "paydd+errfont", "payso+onfile", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
   "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err", "yearend+err", "batchpay", "batchded", "manpay"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
@@ -360,6 +373,29 @@ async function runScreen(browser, side, screen, runDir) {
       } else if (step.startsWith("scroll:")) {
         const [, css, px] = step.split(":");
         await p.locator(css).last().evaluate((e, px) => { e.scrollTop = px; }, Number(px));
+      } else if (step.startsWith("fonts:")) {
+        // the font of the text inside the last match that is not a field's own (labels, values,
+        // errors excluded): one entry per element with its own text
+        extra = await p.locator(step.slice(6)).last().evaluate((root) => {
+          const skip = "input, textarea, .ps-select, .ant-select, .ps-date, .ant-picker, .ps-form-item__label, .ant-form-item-label, .ps-form-item__explain, .ant-form-item-explain, .ps-input, .ant-input-affix-wrapper";
+          const rows = [];
+          for (const el of root.querySelectorAll("*")) {
+            if (el.closest(skip)) continue;
+            const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(" ").trim();
+            if (!own) continue;
+            const cs = getComputedStyle(el);
+            rows.push([own.slice(0, 28), cs.fontFamily.split(",")[0].replace(/"/g, ""), cs.fontSize, cs.fontWeight, cs.color, cs.lineHeight]);
+          }
+          return rows;
+        });
+      } else if (step.startsWith("style:")) {
+        // each match's size and colour, and its svg's
+        extra = await p.evaluate((css) => [...document.querySelectorAll(css)].map((e) => {
+          const r = e.getBoundingClientRect();
+          const svg = e.querySelector("svg");
+          const sr = svg && svg.getBoundingClientRect();
+          return { cls: e.className.baseVal ?? e.className, box: [Math.round(r.width), Math.round(r.height)], color: getComputedStyle(e).color, font: getComputedStyle(e).fontFamily.split(",")[0].replace(/"/g, ""), svg: svg && [Math.round(sr.width), Math.round(sr.height), getComputedStyle(svg).color, getComputedStyle(svg).fill] };
+        }), step.slice(6));
       } else if (step.startsWith("probe:")) {
         extra = await p.locator(step.slice(6)).last().evaluate((e) => {
           const scrolls = [];

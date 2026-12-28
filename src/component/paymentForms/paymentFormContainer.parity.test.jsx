@@ -9,7 +9,8 @@
  * validation messages, item status and feedback icon; the organisation-IBAN guard; the validation
  * summary message and that a failed validation sends nothing; the "Authorisation on file" guard;
  * that Enter in a field sends nothing; that an active (read-only) form disables every field;
- * what two Save draft clicks in the same moment send (existing form and new form). The IBAN / BIC
+ * what two Save draft clicks in the same moment send (existing form and new form) and show (a
+ * spurious "Save failed" beside "Saved": a recorded defect, pinned as it is). The IBAN / BIC
  * focus loss while typing key by key (a recorded defect) is checked in the real browser (harness),
  * not here: jsdom does not move focus when a node is rebuilt the way a browser does.
  * Scroll to the first error (form.scrollToField) needs layout, so it is checked in the harness too.
@@ -339,6 +340,26 @@ describe("payment form container", () => {
     expect(api.updatePaymentForm).toHaveBeenCalledTimes(1);
   });
 
+  // A recorded defect, pinned as it is on antd's Form (not fixed here): the first click's validation
+  // is superseded by the second's and rejects with no field errors, so that click shows the
+  // generic "Save failed" while the second click saves.
+  test("existing form: two same-moment Save draft clicks with the save succeeding: one request, Saved and a spurious Save failed", async () => {
+    api.updatePaymentForm.mockImplementation((id, body) => Promise.resolve({ ...SO, standingOrder: { ...SO.standingOrder } }));
+    const onUpdated = jest.fn();
+    api.getPaymentForm.mockResolvedValue(SO);
+    render(<PaymentFormDetailDrawer open formId="f1" onClose={jest.fn()} onUpdated={onUpdated} />);
+    await wait(100);
+    await act(async () => {
+      fireEvent.click(button("Save draft"));
+      fireEvent.click(button("Save draft"));
+    });
+    await wait(150);
+    expect(api.updatePaymentForm).toHaveBeenCalledTimes(1);
+    expect(message.success.mock.calls).toEqual([["Saved"]]);
+    expect(message.error.mock.calls).toEqual([["Save failed"]]);
+    expect(onUpdated).toHaveBeenCalledTimes(1);
+  });
+
   test("new form: two Save clicks in the same moment", async () => {
     api.prefillPaymentForm.mockResolvedValue({ ...SO, _id: undefined, profileId: "P-1", allowedFormType: "STANDING_ORDER" });
     render(<PaymentFormDetailDrawer open createMode createFormType="STANDING_ORDER" onClose={jest.fn()} onUpdated={jest.fn()} />);
@@ -354,6 +375,23 @@ describe("payment form container", () => {
     await wait(150);
     expect(saveLabel).toBe("Save");
     expect(api.createPaymentForm).toHaveBeenCalledTimes(1);
-    expect(api.createPaymentForm.mock.calls[0][0]).toMatchObject({ profileId: "P-1", formType: "STANDING_ORDER" });
+    expect(api.createPaymentForm.mock.calls[0]).toEqual([
+      {
+        profileId: "P-1",
+        formType: "STANDING_ORDER",
+        standingOrder: {
+          debtorBankName: "Example Savings Bank",
+          debtorBankAddress: "1 Example Road",
+          debtorAccountName: "Ann Example",
+          debtorIban: IBAN,
+          debtorBic: "AIBKIE2D",
+          startDate: "2027-01-04T00:00:00.000Z",
+          paymentFrequency: "Quarterly",
+          installmentAmountEur: 74.75,
+          signatureDates: ["2026-12-01T00:00:00.000Z"],
+          authorisationMode: "digital",
+        },
+      },
+    ]);
   });
 });
