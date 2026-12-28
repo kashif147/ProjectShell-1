@@ -341,10 +341,11 @@ describe(`Manual Payment Entry (${IMPL})`, () => {
       memberName: "Alex Example",
       badgeReferenceNumber: "BR-7",
       amountCents: 1515,
+      idempotencyKey: expect.stringMatching(/^[A-Za-z0-9._:-]{8,128}$/),
     });
   });
 
-  test("two Submit clicks in the same moment (as is: the handler has no guard before its loading state)", async () => {
+  test("two Submit clicks in the same moment send one request (P0 fix: guarded before the loading state)", async () => {
     axios.post.mockImplementation(() => new Promise(() => {}));
     await setup();
     await act(async () => fireEvent.click(button("Pick member")));
@@ -354,11 +355,10 @@ describe(`Manual Payment Entry (${IMPL})`, () => {
       fireEvent.click(button("Submit"));
       fireEvent.click(button("Submit"));
     });
-    const sameMoment = axios.post.mock.calls.length;
-    expect(sameMoment).toBe(DUPLICATE_SAME_MOMENT);
+    expect(axios.post).toHaveBeenCalledTimes(1);
     // once loading shows, a click sends nothing more
     await act(async () => fireEvent.click(button("Submit")));
-    expect(axios.post).toHaveBeenCalledTimes(sameMoment);
+    expect(axios.post).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -474,9 +474,6 @@ describe(`Create Batch Payment (${IMPL})`, () => {
   });
 });
 
-// measured: 2 on antd's Form and on the kit (the handler sets loading only after the first click
-// has started, so a second click in the same moment posts again). DEFECT, recorded separately.
-const DUPLICATE_SAME_MOMENT = 2;
 // measured: 2 on antd's Form and on the kit (handleSubmit has no in-flight guard, and the Batch
 // Details drawer's Submit shows no loading). DEFECT, recorded separately.
 const BATCH_SAME_MOMENT = 2;
