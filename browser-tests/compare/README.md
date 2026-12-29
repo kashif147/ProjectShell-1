@@ -109,6 +109,12 @@ Before the parts, each screen prints `tables n/n [rows ... | rows ...]`, or `NO 
 a part that reads SAME because nothing rendered is no evidence. `--only tables` skips the select,
 time, date, member search, upload and form parts (about a minute a screen instead of several).
 
+Rows are counted by row class (`ps-table__row` / `ant-table-row`), not `data-row-key`: antd leaves
+that attribute out when a row has no key. The row click takes the second data row by index, since
+antd's hidden measure row is the first child of `tbody`. A row click on the centre of the last cell
+can land on a button on one side only when column widths differ: check the matching `ROWACT`
+step (it clicks that button directly) before reading a request difference as a behaviour change.
+
 The 32 `MyTable` importers have a screen each (`dupapp`, `apptabs` (Applications tab), `commhist`,
 `docs`, `ccrhist` (the inline Category Changes table), `pevents`, `finance` (the ledger, infinite
 mode, in a bounded flex column), `dupmem`, `pdup`, `remind` (and `remind0`, the empty state),

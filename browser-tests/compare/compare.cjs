@@ -1381,7 +1381,8 @@ async function runScreen(browser, side, screen, runDir) {
       const w = document.querySelector(`[data-tcmp4="${i}"]`);
       if (!w) return null;
       const own = (el) => el.closest(".ant-table-wrapper, .ps-table-wrapper") === w;
-      const rows = [...w.querySelectorAll("tbody tr[data-row-key]")].filter(own);
+      // rows by class: antd leaves out data-row-key when a row has no key
+      const rows = [...w.querySelectorAll("tbody tr.ps-table__row, tbody tr.ant-table-row")].filter(own);
       const data = (tr) => [...tr.children].filter((td) => !td.querySelector("input[type=checkbox], input[type=radio]") && !td.querySelector("button[aria-label='Expand row'], button[aria-label='Collapse row']"));
       const ths = [...w.querySelectorAll("thead th")].filter(own);
       const text = (el) => (el.innerText || "").replace(/\s+/g, " ").trim();
@@ -1398,7 +1399,7 @@ async function runScreen(browser, side, screen, runDir) {
       };
     }, i);
     const clickEl = async (css) => {
-      const loc = p.locator(css).first();
+      const loc = typeof css === "string" ? p.locator(css).first() : css;
       await loc.scrollIntoViewIfNeeded();
       const b = await loc.boundingBox();
       if (!b) return false;
@@ -1412,7 +1413,7 @@ async function runScreen(browser, side, screen, runDir) {
       out.tableLook.push([i, await p.evaluate((i) => {
         const w = document.querySelector(`[data-tcmp4="${i}"]`);
         const R = Math.round;
-        const tr = w.querySelector("tbody tr[data-row-key]");
+        const tr = w.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row");
         const th = [...w.querySelectorAll("thead th")].find((x) => (x.innerText || "").trim());
         const td = tr && [...tr.children].find((x) => (x.innerText || "").trim());
         const cs = (el) => el && getComputedStyle(el);
@@ -1436,17 +1437,18 @@ async function runScreen(browser, side, screen, runDir) {
           }
         }
         // select: the first row's checkbox
-        const box = `${T} tbody tr[data-row-key] input[type=checkbox], ${T} tbody tr[data-row-key] input[type=radio]`;
+        const box = `${T} tbody tr.ps-table__row input[type=checkbox], ${T} tbody tr.ant-table-row input[type=checkbox], ${T} tbody tr.ps-table__row input[type=radio], ${T} tbody tr.ant-table-row input[type=radio]`;
         if (await p.locator(box).count()) {
           phase = "table:select";
           await clickEl(box);
           st.push(["select", await state(i)]);
         }
         // a cell of the second row (a row click may open a drawer or navigate: shown in reqs)
-        const cell = `${T} tbody tr[data-row-key]:nth-child(2) td:last-child`;
-        if (await p.locator(`${T} tbody tr[data-row-key]`).count() > 1) {
+        // the second data row by index, not :nth-child (antd's hidden measure row is tbody's first child)
+        const dataRows = p.locator(`${T} tbody tr.ps-table__row, ${T} tbody tr.ant-table-row`);
+        if (await dataRows.count() > 1) {
           phase = "table:rowclick";
-          await clickEl(cell);
+          await clickEl(dataRows.nth(1).locator("td:last-child"));
           st.push(["rowclick", { url: await p.evaluate(() => window.location.search), loc: await p.evaluate(() => window.__loc || null), drawers: await p.locator(".ps-drawer, .ant-drawer-open").count() }]);
           await p.keyboard.press("Escape");
           await p.waitForTimeout(300);
