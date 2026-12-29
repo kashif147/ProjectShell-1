@@ -28,6 +28,12 @@ When the tree has the kit Upload (`src/ui/upload.jsx`, Phase 3g), it also bundle
 false). It checks that a real click opens the browser's file chooser through the drawer root, the
 files `beforeUpload` gets, `LIST_IGNORE`, the remove button, a real drag-over and drop (filtered by
 `accept`), `maxCount` 1, and that a disabled upload opens no chooser.
+When the tree has the possible-duplicate confirmation (`src/utils/possibleDuplicate.js`, Option C),
+it also bundles `possible-duplicate.entry.jsx`: the real confirmation opened from inside a kit Drawer
+(as Manual Payment Entry and Create Batch Payment open it). It checks that the dialog opens above the
+drawer with the warning text, that Cancel has the focus (Enter declines), that real clicks on both
+buttons resolve, and that Escape closes the dialog only, never the drawer. The test pages declare
+UTF-8, as `public/index.html` does.
 `PS_BROWSER_DEBUG=1` prints progress and that page's errors as it runs.
 
 It guards the #98 regression fixed in #130: antd popups mounted in the kit drawer's root
