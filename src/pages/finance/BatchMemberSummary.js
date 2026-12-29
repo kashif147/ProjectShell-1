@@ -65,6 +65,7 @@ import {
 } from "@ant-design/icons";
 import { BsThreeDots } from "react-icons/bs";
 import { AlertCircle } from "lucide-react";
+import { batchTriggerState } from "../../utils/batchTriggerState";
 
 const cardStyle = {
   borderRadius: "12px",
@@ -1394,11 +1395,9 @@ export default function BatchMemberSummary() {
     }
     return "default";
   })();
-  const isBatchAlreadyQueuedOrProcessing =
-    batchInfo?.batchStatus != null &&
-    ["queued", "processing", "processing_in_progress", "processed"].includes(
-      String(batchInfo.batchStatus).trim().toLowerCase(),
-    );
+  // P0 containment (2026-12-29): a failed batch is never processed again (also refused by the API)
+  const triggerState = batchTriggerState(batchInfo);
+  const isBatchAlreadyQueuedOrProcessing = triggerState.disabled;
 
   const handleTriggerBatch = async () => {
     if (!batchId || triggerBatchLoading || isBatchAlreadyQueuedOrProcessing) {
@@ -1421,6 +1420,8 @@ export default function BatchMemberSummary() {
         error?.response?.data?.message ||
           "Failed to queue batch for processing",
       );
+      // the batch's processing failed (e.g. in another tab): show its current state
+      if (error?.response?.data?.code === "BATCH_PROCESSING_FAILED") refreshData();
     } finally {
       setTriggerBatchLoading(false);
     }
@@ -1607,13 +1608,31 @@ export default function BatchMemberSummary() {
             loading={triggerBatchLoading}
             disabled={triggerBatchLoading || isBatchAlreadyQueuedOrProcessing}
             onClick={handleTriggerBatch}
+            {...(triggerState.explanation
+              ? { "aria-describedby": "batch-trigger-explanation" }
+              : {})}
           >
-            {isBatchAlreadyQueuedOrProcessing
-              ? "Batch Queued"
-              : "Trigger Batch"}
+            {triggerState.label}
           </Button>
         </div>
       </div>
+      {triggerState.explanation && (
+        <div
+          id="batch-trigger-explanation"
+          role="note"
+          style={{
+            marginBottom: "12px",
+            padding: "8px 12px",
+            borderRadius: "8px",
+            border: "1px solid #ffccc7",
+            backgroundColor: "#fff2f0",
+            color: "rgba(0, 0, 0, 0.88)",
+            fontSize: "13px",
+          }}
+        >
+          {triggerState.explanation}
+        </div>
+      )}
 
       {/* Batch info strip - all batch fields */}
       <div
