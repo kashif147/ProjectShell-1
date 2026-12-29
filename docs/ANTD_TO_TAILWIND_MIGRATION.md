@@ -487,6 +487,29 @@ Recorded separately from the defect, as the owner asked. Facts only; no exposure
 
 ## Financial release blockers (owner, 2026-12-28)
 
+**Status, 2026-12-29.** Three separate columns (owner): *containment* limits the damage without fixing
+the cause; *permanent remediation* removes the cause; *verification* says what has actually been checked.
+Offline means tests on throwaway databases with fictional data; *live* means the DEV screens with
+someone signed in, still pending for every row (no sign-in yet). **The DEV account-service and CRM pair
+is NOT eligible for UAT promotion until every blocker below is resolved** (owner, 2026-12-29). No UAT
+or production change is authorised.
+
+| Blocker | Containment | Permanent remediation | Verification | State |
+|---|---|---|---|---|
+| P0 Manual Payment amount converted to cents twice | none needed | account-service #49 + CRM #167, on DEV | offline (exact integer cents, EUR 1,000 limit); live drawer check pending | Fixed on DEV; live check pending |
+| P0 Manual Payment duplicate submission | none | persistent tenant-scoped key + unique index (#50 / #168), key kept until the outcome is definite (#52 / #171), on DEV | offline matrix (retries, concurrency, released and completed keys, restarts); live drawer check pending | Fixed on DEV in one tab; across tabs and devices see Options A-C below |
+| P0 Create Batch Payment duplicate submission | none | key + fingerprint on the batch with a partial unique index (#51 / #169), key retention (#52 / #171), on DEV | offline matrix; live check pending | Fixed on DEV in one tab; across tabs and devices see Options A-C |
+| P0 Incomplete file import processed | none | import status, re-run keeps Manual Payments, process refuses importing/failed (#53 / #172), on DEV | offline; the #53 concurrent-processing condition was NOT met at merge (see the next row) | Fixed on DEV |
+| P0 Batch posted twice: concurrent queueing | none | queue update is a compare-and-set (#55), on DEV | offline: concurrent requests, a request overtaken by the job, duplicate delivery to the job, queued request across a restart | Fixed on DEV |
+| **P0 Batch posted twice: re-processing a part-failed batch** (separate blocker, owner 2026-12-29) | **IN REVIEW**: account-service #58 (refuse re-queue of a failed batch, permanent marker, job claim excluded) + CRM #178 (Trigger Batch disabled with an explanation) | **NOT STARTED**: durable per-payment posting keys with database-level protection over the GL entry and the member balance update | containment offline (partial failure, repeated and concurrent attempts, duplicate delivery); permanent fix: none yet | **OPEN** (not closed until the permanent fix is implemented and verified) |
+| New: a restart during processing stalls the batch queue | none | not started; needs a decision (automatic resume would re-post) | found while checking #55 | OPEN, severity to be set by the owner |
+| P1 Manual Payment validation | none | CRM #173 + account-service #54 (pending batch only, at the database update), on DEV | offline: invalid requests straight to the API create nothing; Manual Payment vs processing race; live check pending | Fixed on DEV; live check pending |
+| P1 Fractional cents | — | #49 / #167 | offline | **CLOSED** (owner, 2026-12-29) |
+| Zero-to-0.01 amount | — | not started | — | OPEN |
+| P1 Payment form spurious "Save failed" | — | not started | — | OPEN |
+| Cross-tab and cross-device recovery (Options A, B, C) | — | A: CRM #174 (approved, not merged). B: account-service #56 on DEV (develop 570a150), CRM #175 approved, not merged. C: CRM #176 + account-service #57 approved, not merged or deployed. Order: #56 -> #175 -> #176 -> #57. D deferred | offline for each; live checks pending | IN PROGRESS (merges paused 2026-12-29 pending the owner's confirmation) |
+
+
 **Key recovery across tabs, sessions and devices (assessment for the owner, 2026-12-28).** The idempotency key protects a retry only where the key is known. Today it is kept in the tab's `sessionStorage`: a refresh or reopening the drawer in that tab reuses it; another tab, a new browser session or another device starts with a new key, and the server cannot tell that retry from a new payment. Matching on content cannot decide either, because two payments with identical details are legitimate. Options:
 
 | Option | Covers | Legitimate separate payments | Effort and risk |
@@ -500,7 +523,7 @@ Recommendation: A and C together (C is the cross-device safeguard and needs a de
 
 **Owner decision (2026-12-29):** implement A, B and C as separate, reviewable increments; defer D. A: shared browser storage scoped to tenant, user, operation and batch, without member or payment details. B: recent payments in the Manual Payment Entry drawer, and equivalent visibility of recently created batches. C: a backend-supported possible-duplicate warning with explicit confirmation, never preventing legitimate separate transactions. The remaining limitations of A, B and C are documented here before release acceptance. Until then the limitation stands and blocks UAT promotion of these workflows.
 
-**A, B and C implemented 2026-12-29, all IN REVIEW, nothing merged or deployed:**
+**A, B and C implemented 2026-12-29 (status 2026-12-29 in the table at the top of this section: #56 deployed and merged on DEV; the rest approved, not merged):**
 
 | Increment | PRs | What it does |
 |---|---|---|
@@ -516,7 +539,7 @@ Recommendation: A and C together (C is the cross-device safeguard and needs a de
 
 **Defect found 2026-12-29 (checking the #53 concurrency condition), recorded separately:** batch GL posting has no per-payment duplicate guard (each receipt gets a random `docNo`). (1) Two concurrent process requests, or one overtaken by the job, could queue a batch twice and a second job would post every payment again: FIX IN REVIEW, account-service #55 (queueing is a compare-and-set on the status read). (2) Re-processing a batch whose processing failed part-way posts its already-posted payments again: OPEN, not fixed (needs a per-payment posting key; owner decision). P0 classification proposed for both (duplicated ledger entries).
 
-**P1 Manual Payment validation, backend part:** account-service #54 (adds only to a pending batch, 409 `BATCH_NOT_PENDING`) IN REVIEW.
+**P1 Manual Payment validation, backend part:** account-service #54 (adds only to a pending batch, 409 `BATCH_NOT_PENDING`) deployed and merged on DEV 2026-12-29 (develop fc830e0 = deployed 188c9b6), after #55 (develop 6d442e8 = deployed b65d054).
 
 Four financial defects found in 3h-3 are release blockers: P0 Manual Payment Entry duplicate submission; P0 Create Batch Payment duplicate submission; P1 Manual Payment Entry missing validation; P1 Manual Payment Entry fractional-cent amount (rows in the defect table above). Added 2026-12-28 (3h-4): P1 payment form drawer's spurious "Save failed" after a successful save. **Update 2026-12-28: the P0 double conversion is FIXED ON DEV (account-service #49, CRM #167); still not to be promoted to UAT or production while the other financial blockers are open.** **Update 2026-12-28: P0 Manual Payment Entry duplicate submission is FIXED ON DEV (account-service #50, CRM #168), with the same restriction.** **Update 2026-12-28: P0 Create Batch Payment duplicate submission is FIXED ON DEV (account-service #51, CRM #169), with the same restriction. Two key-retention risks (a 409 after an uncertain outcome discards the key; the key is per tab) must be accepted or fixed before UAT promotion. Next: P1 Manual Payment Entry missing validation.** **Update 2026-12-28 (owner): the 409 key retention is P0 (fix in review: account-service #52, CRM #171), as are incomplete file imports (#53, #172); UAT promotion stays withheld while these financial integrity risks, and the per-tab key limitation, are unresolved.** Added 2026-12-28 (3h-5, confirmed offline): **P0 critical, first priority: Manual Payment Entry's amount converted to cents twice (stored and posted 100 times too large)**. The IBAN / BIC focus loss keeps its release-blocker classification. They stay out of the migration. **The affected financial workflows (manual payment entry, batch payment creation) are not promoted to UAT or production while any of them is open.** Once Phase 3 is complete, a focused remediation plan is presented covering frontend validation, backend validation, monetary precision and duplicate-transaction prevention.
 
