@@ -490,7 +490,7 @@ Recorded separately from the defect, as the owner asked. Facts only; no exposure
 **Status, 2026-12-29.** Three separate columns (owner): *containment* limits the damage without fixing
 the cause; *permanent remediation* removes the cause; *verification* says what has actually been checked.
 Offline means tests on throwaway databases with fictional data; *live* means the DEV screens with
-someone signed in, still pending for every row (no sign-in yet). **The DEV account-service and CRM pair
+someone signed in. A signed-in DEV session was available from 2026-12-29 12:10Z, but most live checks below cannot be done look-only: **DEV has 0 batches**, so Manual Payment Entry (opened from a pending batch), the batch summary's Trigger Batch and a failed batch's explanation cannot be reached without creating financial records, which is not done for a check. They stay open for Phase 8 acceptance with fictional records in an isolated environment. **The DEV account-service and CRM pair
 is NOT eligible for UAT promotion until every blocker below is resolved** (owner, 2026-12-29). No UAT
 or production change is authorised.
 
@@ -502,7 +502,7 @@ or production change is authorised.
 | P0 Incomplete file import processed | none | import status, re-run keeps Manual Payments, process refuses importing/failed (#53 / #172), on DEV | offline; the #53 concurrent-processing condition was NOT met at merge (see the next row) | Fixed on DEV |
 | P0 Batch posted twice: concurrent queueing | none | queue update is a compare-and-set (#55), on DEV | offline: concurrent requests, a request overtaken by the job, duplicate delivery to the job, queued request across a restart | Fixed on DEV |
 | **P0 Batch posted twice: re-processing a part-failed batch** (separate blocker, owner 2026-12-29) | **IN REVIEW**: account-service #58 (refuse re-queue of a failed batch, permanent marker, job claim excluded) + CRM #178 (Trigger Batch disabled with an explanation) | **NOT STARTED**: durable per-payment posting keys with database-level protection over the GL entry and the member balance update | containment offline (partial failure, repeated and concurrent attempts, duplicate delivery); permanent fix: none yet | **OPEN** (not closed until the permanent fix is implemented and verified) |
-| New: a restart during processing stalls the batch queue | none | not started; needs a decision (automatic resume would re-post) | found while checking #55 | OPEN, severity to be set by the owner |
+| **#55 condition only partly met at deploy: a restart during processing stalls the batch queue** | none | not started; proposed: on start-up, mark a batch left `processing_in_progress` as failed with the permanent marker (never resumed, since resuming would re-post), so the queue moves on and finance reviews it | found while checking #55 (a queued request survives a restart; a request *in progress* is stranded and every later queued batch waits behind it with no message) | OPEN, needs the owner's decision |
 | P1 Manual Payment validation | none | CRM #173 + account-service #54 (pending batch only, at the database update), on DEV | offline: invalid requests straight to the API create nothing; Manual Payment vs processing race; live check pending | Fixed on DEV; live check pending |
 | P1 Fractional cents | — | #49 / #167 | offline | **CLOSED** (owner, 2026-12-29) |
 | Zero-to-0.01 amount | — | not started | — | OPEN |
