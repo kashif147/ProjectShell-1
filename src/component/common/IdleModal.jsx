@@ -30,7 +30,7 @@ const IdleModal = () => {
     redirectToMicrosoftLogout();
   };
 
-  // User is idle for 9 minutes
+  // User has been idle for 11 h 50 min (timeout minus promptBeforeIdle)
   const onPrompt = () => {
     setIsPrompted(true);
     // Set remaining to promptBeforeIdle duration (10 minutes = 600 seconds)
@@ -44,7 +44,7 @@ const IdleModal = () => {
 
   // Use idle timer hook
   const { getRemainingTime, activate } = useIdleTimer({
-    timeout: 30 * 60 * 1000, // Total 60 minutes
+    timeout: 12 * 60 * 60 * 1000, // Total 12 hours of inactivity before logout
     promptBeforeIdle: 10 * 60 * 1000, // 10 minute warning before idle
     onIdle,
     onPrompt,
