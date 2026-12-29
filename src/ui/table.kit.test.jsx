@@ -104,3 +104,33 @@ describe("TableSelectionBar", () => {
     expect(container.querySelector("[role=region]")).toBeNull();
   });
 });
+
+describe("header cell scope (a11y)", () => {
+  test('every column header is a th with scope="col", selection and expand columns included', () => {
+    const { container } = render(
+      <Table
+        rowKey="id"
+        dataSource={[{ id: 1, name: "Alex Example", amount: 10 }]}
+        rowSelection={{ selectedRowKeys: [], onChange: () => {} }}
+        expandable={{ expandedRowRender: () => "detail" }}
+        columns={[
+          { title: "Name", dataIndex: "name", sorter: (a, b) => a.name.localeCompare(b.name) },
+          { title: "Amount", dataIndex: "amount", filters: [{ text: "10", value: 10 }], onFilter: (v, r) => r.amount === v },
+        ]}
+      />
+    );
+    const ths = [...container.querySelectorAll("thead th")];
+    expect(ths.length).toBe(4);
+    expect(ths.map((th) => th.getAttribute("scope"))).toEqual(["col", "col", "col", "col"]);
+  });
+
+  test('a header spanning columns gets scope="colgroup"; a custom header cell component gets none', () => {
+    const { container } = render(
+      <Table rowKey="id" dataSource={[{ id: 1, a: "x", b: "y" }]} columns={[{ title: "AB", dataIndex: "a", onHeaderCell: () => ({ colSpan: 2 }) }, { title: "B", dataIndex: "b", onHeaderCell: () => ({ colSpan: 0 }) }]} />
+    );
+    expect([...container.querySelectorAll("thead th")].map((th) => th.getAttribute("scope"))).toEqual(["colgroup"]);
+    const Custom = (props) => <th data-custom="1" {...props} />;
+    const { container: c2 } = render(<Table rowKey="id" components={{ header: { cell: Custom } }} dataSource={[{ id: 1, a: "x" }]} columns={[{ title: "A", dataIndex: "a" }]} />);
+    expect(c2.querySelector("thead th[data-custom]").hasAttribute("scope")).toBe(false);
+  });
+});
