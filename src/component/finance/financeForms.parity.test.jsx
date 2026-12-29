@@ -51,6 +51,12 @@ jest.mock("../../services/tenantBrandingService", () => ({
   getCreditorSnapshotMissingFields: () => [],
 }));
 jest.mock("../../context/TableColumnsContext ", () => ({ useTableColumns: () => ({ ProfileDetails: [] }) }));
+// Option C: the possible-duplicate confirmation is answered by the test (mockConfirmDuplicate)
+const mockConfirmDuplicate = jest.fn();
+jest.mock("../../utils/possibleDuplicate", () => ({
+  ...jest.requireActual("../../utils/possibleDuplicate"),
+  confirmPossibleDuplicate: (...args) => mockConfirmDuplicate(...args),
+}));
 // the member search picks a fictional member
 jest.mock("../profile/MemberSearch", () => ({ onSelectCallback }) => (
   <button
@@ -646,6 +652,62 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     await submitOnce(ref);
     expect(sentKeys()).toHaveLength(2);
     expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
+  });
+
+  // Option C (owner, 2026-12-29): a possible duplicate batch is confirmed or declined by the user;
+  // the caller (the drawer's Create) gets the final result
+  const possibleDuplicateBatch = () =>
+    Promise.reject({ response: { status: 409, data: { code: "POSSIBLE_DUPLICATE", possibleDuplicate: { kind: "batch", batchId: "batch-0", referenceNumber: "DED-0001", type: "deduction", createdByMe: true } } } });
+  test("possible duplicate batch, declined: null, nothing more sent, the user is told nothing was created", async () => {
+    useDeductionLocations();
+    mockConfirmDuplicate.mockResolvedValue(false);
+    axios.post.mockImplementationOnce(possibleDuplicateBatch);
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    expect(mockConfirmDuplicate).toHaveBeenCalledWith(expect.objectContaining({ kind: "batch", referenceNumber: "DED-0001" }));
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post.mock.calls[0][1].get("confirmPossibleDuplicate")).toBeNull();
+    expect(message.info).toHaveBeenCalledWith("Nothing was created.");
+    expect(message.error).not.toHaveBeenCalled();
+    expect(message.success).not.toHaveBeenCalled();
+  });
+  test("possible duplicate batch, confirmed: sent again with confirmPossibleDuplicate; the caller gets the created batch", async () => {
+    useDeductionLocations();
+    mockConfirmDuplicate.mockResolvedValue(true);
+    axios.post.mockImplementationOnce(possibleDuplicateBatch).mockImplementationOnce(created);
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toEqual(expect.objectContaining({ _id: "batch-1" }));
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    const [first, second] = axios.post.mock.calls.map((c) => c[1]);
+    expect(second.get("confirmPossibleDuplicate")).toBe("true");
+    for (const field of ["type", "referenceNumber", "batchDate", "paymentDate", "workLocation"]) {
+      expect(second.get(field)).toBe(first.get(field));
+    }
+    expect(message.success).toHaveBeenCalledWith(expect.stringContaining("batch created successfully"));
+    expect(message.error).not.toHaveBeenCalled();
+  });
+
+  // Option B (owner, 2026-12-29): the user's own recent batches next to the form, reloaded after each
+  // creation attempt, with a note when the last outcome is unknown
+  test("lists the user's recent batches; after a submission with no response it reloads them and says to check", async () => {
+    useDeductionLocations();
+    const listUrl = "/batch-details?mine=1&summary=1&limit=5&page=1";
+    axios.get.mockImplementation((url) =>
+      Promise.resolve({ data: { data: String(url).endsWith(listUrl) ? [{ _id: "x1", referenceNumber: "DED-0001", type: "deduction", createdAt: "2026-03-05T14:02:00.000Z", batchStatus: "pending" }] : null } }),
+    );
+    axios.post.mockImplementationOnce(() => Promise.reject(new Error("Network Error")));
+    const ref = await setup();
+    const listCalls = () => axios.get.mock.calls.filter((c) => String(c[0]).endsWith(listUrl)).length;
+    expect(listCalls()).toBe(1);
+    expect(screen.getByRole("region", { name: "Your recent batches" }).textContent).toContain("DED-0001 · deduction");
+    expect(screen.queryByText(/Check whether the batch is listed here/)).toBeNull();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    await wait(20);
+    expect(listCalls()).toBe(2);
+    expect(screen.getByText(/Check whether the batch is listed here before creating it again/)).toBeTruthy();
   });
 });
 

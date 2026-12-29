@@ -14,6 +14,8 @@ import { paymentTypes } from "../../Data";
 import MemberSearch from "../profile/MemberSearch";
 import { centsToEuroText, eurosTextToCents, MAX_MANUAL_PAYMENT_CENTS } from "../../utils/moneyCents";
 import { pendingEntryKey } from "../../utils/manualPaymentKey";
+import { RecentManualPayments } from "../finance/RecentSubmissions";
+import { confirmPossibleDuplicate, possibleDuplicateOf } from "../../utils/possibleDuplicate";
 
 const { Text } = Typography;
 
@@ -58,6 +60,13 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
 
   const [selectedMember, setSelectedMember] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
+  // Option B (2026-12-29): the batch's recent payments, loaded when the drawer opens (the list mounts
+  // with it) and reloaded after each submission
+  const [recentRefresh, setRecentRefresh] = useState(0);
+  const [lastUncertain, setLastUncertain] = useState(false);
+  useEffect(() => {
+    if (open && batchId) setLastUncertain(pendingEntryKey(batchId).isUncertain());
+  }, [open, batchId]);
 
   const [loading, setLoading] = useState(false);
   // Duplicate-submission protection (P0 fix, 2026-12-28): `submitting` blocks a second click before
@@ -145,9 +154,25 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
       return;
     }
     if (submitting.current) return;
+    // Option C (2026-12-29): a submission that looks identical to a payment already in the batch is
+    // answered 409 POSSIBLE_DUPLICATE (nothing added); the user confirms or declines, and only an
+    // explicit confirmation sends it again with confirmPossibleDuplicate.
+    const duplicate = await sendEntry({ membershipNumber, badgeReferenceNumber, amountCents }, false);
+    if (!duplicate) return;
+    if (await confirmPossibleDuplicate(duplicate)) {
+      await sendEntry({ membershipNumber, badgeReferenceNumber, amountCents }, true);
+    } else {
+      message.info("Nothing was added.");
+    }
+  };
+
+  /** One submission; resolves the API's possibleDuplicate when it warns, else nothing. */
+  const sendEntry = async ({ membershipNumber, badgeReferenceNumber, amountCents }, confirmed) => {
+    if (submitting.current) return null;
     submitting.current = true;
     const entryKey = pendingEntryKey(batchId);
     let outcome = null;
+    let duplicate = null;
     try {
       setLoading(true);
 
@@ -157,6 +182,7 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
         badgeReferenceNumber,
         amountCents,
         idempotencyKey: entryKey.take(),
+        ...(confirmed ? { confirmPossibleDuplicate: true } : {}),
       };
 
       console.log("Form Submitted Payload:", payload);
@@ -187,13 +213,19 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
       onClose();
     } catch (error) {
       outcome = error;
-      console.error("Submission error:", error);
-      message.error(entryKey.describeFailure(error));
+      duplicate = possibleDuplicateOf(error);
+      if (!duplicate) {
+        console.error("Submission error:", error);
+        message.error(entryKey.describeFailure(error));
+      }
     } finally {
       entryKey.settle(outcome);
       submitting.current = false;
       setLoading(false);
+      setLastUncertain(entryKey.isUncertain());
+      setRecentRefresh((n) => n + 1);
     }
+    return duplicate;
   };
 
   const handleClose = () => {
@@ -398,6 +430,9 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
             </div>
           </div>
         </Form>
+        {open && batchId ? (
+          <RecentManualPayments batchId={batchId} refreshKey={recentRefresh} uncertain={lastUncertain} />
+        ) : null}
       </div>
     </Drawer>
   );

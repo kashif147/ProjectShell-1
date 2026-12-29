@@ -87,7 +87,7 @@ function bundle(tailwindCss, entry = "drawer-popups.entry.jsx", name = "index", 
         }
         fs.writeFileSync(
           path.join(OUT, `${name}.html`),
-          `<!DOCTYPE html><html><body><div id="root"></div><script src="${name}.js"></script></body></html>`,
+          `<!DOCTYPE html><html><head><meta charset="utf-8" /></head><body><div id="root"></div><script src="${name}.js"></script></body></html>`,
         );
         resolve();
       },
@@ -238,12 +238,65 @@ async function run() {
   if (HAS_KIT_DATE) await runKitDate(page, clickAt);
   if (HAS_KIT_AUTOCOMPLETE) await runKitMemberSearch(page, clickAt);
   if (HAS_KIT_UPLOAD) await runKitUpload(page, clickAt);
+  if (HAS_POSSIBLE_DUPLICATE) await runPossibleDuplicate(page, clickAt);
   check("no page errors", pageErrors, []);
   await browser.close();
 }
 
 // ---- the kit Upload / Upload.Dragger (Phase 3g) in a kit Drawer -----------------------------------
 const HAS_KIT_UPLOAD = fs.existsSync(path.join(APP, "src/ui/upload.jsx"));
+const HAS_POSSIBLE_DUPLICATE = fs.existsSync(path.join(APP, "src/utils/possibleDuplicate.js"));
+
+// Option C (2026-12-29): the possible-duplicate confirmation over a kit Drawer: both buttons take a
+// real click above the drawer, Cancel has the focus (Enter does not confirm), and Escape closes the
+// dialog only, never the drawer behind it.
+async function runPossibleDuplicate(page, clickAt) {
+  const answers = () => page.evaluate(() => window.__answers);
+  const drawerCloses = () => page.evaluate(() => window.__drawerCloses);
+  const dialogShown = () => page.locator('[role="alertdialog"]').count();
+  const dialogButton = (label) => page.locator('[role="alertdialog"] button', { hasText: label });
+  const drawerOpen = () => page.locator("[data-ps-drawer] .ps-drawer").count();
+  const kit = async (name, fn) => {
+    try {
+      await page.goto("file://" + path.join(OUT, "dup.html"));
+      await page.waitForSelector("[data-ps-drawer] .ps-drawer");
+      await fn();
+    } catch (e) {
+      results.push({ name: `${name}: could not complete`, ok: false, actual: e.message.split("\n")[0], expected: "no error" });
+    }
+  };
+
+  await kit("possible duplicate: payment confirmed by a click", async () => {
+    await clickAt(page.locator('[data-testid="ask-payment"]'));
+    check("possible duplicate (payment): the dialog opens above the drawer", await dialogShown(), 1);
+    check("possible duplicate (payment): it says what is already in the batch", (await page.locator('[role="alertdialog"] [id]').allTextContents()).find((t) => t.startsWith("A payment")) ?? (await page.locator('[role="alertdialog"]').textContent()), "A payment of €15.15 for member B00099 is already in this batch, added on 05 Mar 2026, 14:02 by you. Add another payment anyway?");
+    check("possible duplicate (payment): Cancel has the focus", await page.evaluate(() => document.activeElement?.textContent?.trim()), "Don't add");
+    await clickAt(dialogButton("Add another payment"));
+    check("possible duplicate (payment): a click on Add another payment confirms", await answers(), [true]);
+    check("possible duplicate (payment): the dialog closes", await dialogShown(), 0);
+    check("possible duplicate (payment): the drawer stays open", [await drawerOpen(), await drawerCloses()], [1, 0]);
+  });
+
+  await kit("possible duplicate: batch declined by a click", async () => {
+    await clickAt(page.locator('[data-testid="ask-batch"]'));
+    check("possible duplicate (batch): it names the existing batch", (await page.locator('[role="alertdialog"]').textContent()).includes('A batch "BR-EXAMPLE-1"'), true);
+    await clickAt(dialogButton("Don't create"));
+    check("possible duplicate (batch): a click on Don't create declines", await answers(), [false]);
+    check("possible duplicate (batch): the drawer stays open", [await drawerOpen(), await drawerCloses()], [1, 0]);
+  });
+
+  await kit("possible duplicate: Enter and Escape", async () => {
+    await clickAt(page.locator('[data-testid="ask-payment"]'));
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    check("possible duplicate: Enter (Cancel focused) declines", await answers(), [false]);
+    await clickAt(page.locator('[data-testid="ask-payment"]'));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    check("possible duplicate: Escape declines", await answers(), [false, false]);
+    check("possible duplicate: Escape closes the dialog only, the drawer stays open", [await dialogShown(), await drawerOpen(), await drawerCloses()], [0, 1, 0]);
+  });
+}
 
 async function runKitUpload(page, clickAt) {
   const state = () => page.evaluate(() => ({ up: window.__up, lists: window.__lists }));
@@ -1139,6 +1192,7 @@ async function runKitSelect(page, clickAt) {
       ].map((re) => [re, stub]), { REACT_APP_PROFILE_SERVICE_URL: "https://profile.example.test/api" });
     }
     if (HAS_KIT_UPLOAD) await bundle(css, "kit-upload.entry.jsx", "upload");
+    if (HAS_POSSIBLE_DUPLICATE) await bundle(css, "possible-duplicate.entry.jsx", "dup");
     if (process.env.PS_BROWSER_DEBUG) console.error("[run] bundled");
     await run();
   } catch (e) {
