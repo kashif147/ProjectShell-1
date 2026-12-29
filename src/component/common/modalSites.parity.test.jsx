@@ -138,6 +138,8 @@ describe(`modal call sites on ${ANTD ? "antd" : "the kit"}`, () => {
 
   test("IdleModal: hidden until the prompt; no close button; Escape / mask keep it; Continue reactivates", async () => {
     render(<IdleModal />);
+    expect(idle.opts.timeout).toBe(12 * 60 * 60 * 1000);
+    expect(idle.opts.promptBeforeIdle).toBe(10 * 60 * 1000);
     expect(screen.queryByText("You have been inactive")).toBeNull();
     await act(async () => idle.opts.onPrompt());
     await wait(50);
