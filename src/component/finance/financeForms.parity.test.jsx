@@ -51,6 +51,12 @@ jest.mock("../../services/tenantBrandingService", () => ({
   getCreditorSnapshotMissingFields: () => [],
 }));
 jest.mock("../../context/TableColumnsContext ", () => ({ useTableColumns: () => ({ ProfileDetails: [] }) }));
+// Option C: the possible-duplicate confirmation is answered by the test (mockConfirmDuplicate)
+const mockConfirmDuplicate = jest.fn();
+jest.mock("../../utils/possibleDuplicate", () => ({
+  ...jest.requireActual("../../utils/possibleDuplicate"),
+  confirmPossibleDuplicate: (...args) => mockConfirmDuplicate(...args),
+}));
 // the member search picks a fictional member
 jest.mock("../profile/MemberSearch", () => ({ onSelectCallback }) => (
   <button
@@ -646,6 +652,41 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     await submitOnce(ref);
     expect(sentKeys()).toHaveLength(2);
     expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
+  });
+
+  // Option C (owner, 2026-12-29): a possible duplicate batch is confirmed or declined by the user;
+  // the caller (the drawer's Create) gets the final result
+  const possibleDuplicateBatch = () =>
+    Promise.reject({ response: { status: 409, data: { code: "POSSIBLE_DUPLICATE", possibleDuplicate: { kind: "batch", batchId: "batch-0", referenceNumber: "DED-0001", type: "deduction", createdByMe: true } } } });
+  test("possible duplicate batch, declined: null, nothing more sent, the user is told nothing was created", async () => {
+    useDeductionLocations();
+    mockConfirmDuplicate.mockResolvedValue(false);
+    axios.post.mockImplementationOnce(possibleDuplicateBatch);
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    expect(mockConfirmDuplicate).toHaveBeenCalledWith(expect.objectContaining({ kind: "batch", referenceNumber: "DED-0001" }));
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post.mock.calls[0][1].get("confirmPossibleDuplicate")).toBeNull();
+    expect(message.info).toHaveBeenCalledWith("Nothing was created.");
+    expect(message.error).not.toHaveBeenCalled();
+    expect(message.success).not.toHaveBeenCalled();
+  });
+  test("possible duplicate batch, confirmed: sent again with confirmPossibleDuplicate; the caller gets the created batch", async () => {
+    useDeductionLocations();
+    mockConfirmDuplicate.mockResolvedValue(true);
+    axios.post.mockImplementationOnce(possibleDuplicateBatch).mockImplementationOnce(created);
+    const ref = await setup();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toEqual(expect.objectContaining({ _id: "batch-1" }));
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    const [first, second] = axios.post.mock.calls.map((c) => c[1]);
+    expect(second.get("confirmPossibleDuplicate")).toBe("true");
+    for (const field of ["type", "referenceNumber", "batchDate", "paymentDate", "workLocation"]) {
+      expect(second.get(field)).toBe(first.get(field));
+    }
+    expect(message.success).toHaveBeenCalledWith(expect.stringContaining("batch created successfully"));
+    expect(message.error).not.toHaveBeenCalled();
   });
 
   // Option B (owner, 2026-12-29): the user's own recent batches next to the form, reloaded after each

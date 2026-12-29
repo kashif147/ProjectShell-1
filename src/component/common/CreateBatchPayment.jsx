@@ -11,6 +11,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
 import { isUncertainOutcome, keyOutcomeOf, pendingOperationKey } from "../../utils/pendingOperationKey";
 import { RecentBatches } from "../finance/RecentSubmissions";
+import { confirmPossibleDuplicate, possibleDuplicateOf } from "../../utils/possibleDuplicate";
 import {
   DatePicker,
   Row,
@@ -400,76 +401,100 @@ const CreateBatchPayment = forwardRef((props, ref) => {
       formValues.batchType?.toLowerCase() === "deduction" ||
       formValues.batchType?.toLowerCase() === "standing order"
     ) {
-      const batchKey = pendingOperationKey(CREATE_BATCH_KEY);
-      let outcome = null;
-      try {
-        const formData = buildBatchDetailsFormData();
-        formData.append("idempotencyKey", batchKey.take());
-        const isStandingOrder =
-          formValues.batchType?.toLowerCase() === "standing order";
-
-        const token = localStorage.getItem("token");
-        const response = await axios.post(
-          `${getAccountServiceBaseUrl()}/batch-details`,
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-              Authorization: `Bearer ${token}`,
-            },
-          },
-        );
-
-        // the batch was created but its file was not imported (account-service 201 with code
-        // BATCH_IMPORT_FAILED): not a success. The key is kept, so submitting again re-runs the
-        // import and never creates a second batch; the batch cannot be processed until it completes.
-        const importFailed =
-          response?.data?.code === "BATCH_IMPORT_FAILED" ||
-          response?.data?.data?.fileImportStatus === "failed";
-        if (importFailed) {
-          outcome = { importIncomplete: true };
-          message.error(
-            `The ${
-              isStandingOrder ? "Standing Order" : "Deduction"
-            } batch was created, but its file could not be imported. Submit again to retry the import; it will not create a second batch. The batch cannot be processed until its file is imported.`,
-          );
+      // Option C (2026-12-29): a batch that looks identical to one already created is answered 409
+      // POSSIBLE_DUPLICATE (nothing created); only an explicit confirmation sends it again with
+      // confirmPossibleDuplicate. The caller gets the final result either way.
+      let sent = await postBatch(batchObject, false);
+      if (sent.possibleDuplicate) {
+        if (!(await confirmPossibleDuplicate(sent.possibleDuplicate))) {
+          message.info("Nothing was created.");
           return null;
         }
-        if (response.status === 200 || response.status === 201) {
-          message.success(
-            `${
-              isStandingOrder ? "Standing Order" : "Deduction"
-            } batch created successfully`,
-          );
-          const batchId = response?.data?.data?._id;
-          // Merge the API response ID into the batch object if needed
-          const finalBatchObject = { ...batchObject, _id: batchId };
-          setExcelData(finalBatchObject);
-          return finalBatchObject;
-        }
-      } catch (error) {
-        outcome = error;
-        console.error("Error creating batch:", error);
-        message.error(
-          describeBatchCreateFailure(
-            error,
-            formValues.batchType?.toLowerCase() === "standing order"
-              ? "Standing Order"
-              : "Deduction",
-          ),
-        );
-        return null; // Stop navigation if API call fails
-      } finally {
-        if (outcome?.importIncomplete) batchKey.keep();
-        else batchKey.settle(outcome);
-        setLastUncertain(batchKey.isUncertain());
-        setRecentRefresh((n) => n + 1);
+        sent = await postBatch(batchObject, true);
       }
+      // `result` undefined: a 2xx other than 200/201, which falls through as before
+      if (sent.result !== undefined) return sent.result;
     }
 
     setExcelData(batchObject);
     message.success("Batch data prepared successfully");
     return batchObject;
+  };
+
+  /**
+   * One creation request: { result } (the batch object, or null when nothing should continue),
+   * { possibleDuplicate } (409 POSSIBLE_DUPLICATE, nothing created), or {} (fall through).
+   */
+  const postBatch = async (batchObject, confirmed) => {
+    const batchKey = pendingOperationKey(CREATE_BATCH_KEY);
+    let outcome = null;
+    try {
+      const formData = buildBatchDetailsFormData();
+      formData.append("idempotencyKey", batchKey.take());
+      if (confirmed) formData.append("confirmPossibleDuplicate", "true");
+      const isStandingOrder =
+        formValues.batchType?.toLowerCase() === "standing order";
+
+      const token = localStorage.getItem("token");
+      const response = await axios.post(
+        `${getAccountServiceBaseUrl()}/batch-details`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      // the batch was created but its file was not imported (account-service 201 with code
+      // BATCH_IMPORT_FAILED): not a success. The key is kept, so submitting again re-runs the
+      // import and never creates a second batch; the batch cannot be processed until it completes.
+      const importFailed =
+        response?.data?.code === "BATCH_IMPORT_FAILED" ||
+        response?.data?.data?.fileImportStatus === "failed";
+      if (importFailed) {
+        outcome = { importIncomplete: true };
+        message.error(
+          `The ${
+            isStandingOrder ? "Standing Order" : "Deduction"
+          } batch was created, but its file could not be imported. Submit again to retry the import; it will not create a second batch. The batch cannot be processed until its file is imported.`,
+        );
+        return { result: null };
+      }
+      if (response.status === 200 || response.status === 201) {
+        message.success(
+          `${
+            isStandingOrder ? "Standing Order" : "Deduction"
+          } batch created successfully`,
+        );
+        const batchId = response?.data?.data?._id;
+        // Merge the API response ID into the batch object if needed
+        const finalBatchObject = { ...batchObject, _id: batchId };
+        setExcelData(finalBatchObject);
+        return { result: finalBatchObject };
+      }
+    } catch (error) {
+      outcome = error;
+      const possibleDuplicate = possibleDuplicateOf(error);
+      if (possibleDuplicate) return { possibleDuplicate };
+      console.error("Error creating batch:", error);
+      message.error(
+        describeBatchCreateFailure(
+          error,
+          formValues.batchType?.toLowerCase() === "standing order"
+            ? "Standing Order"
+            : "Deduction",
+        ),
+      );
+      return { result: null }; // Stop navigation if API call fails
+    } finally {
+      if (outcome?.importIncomplete) batchKey.keep();
+      else batchKey.settle(outcome);
+      setLastUncertain(batchKey.isUncertain());
+      setRecentRefresh((n) => n + 1);
+    }
+    return {};
   };
 
   // Add a reset function that can be called from parent

@@ -36,6 +36,12 @@ jest.mock("../profile/MemberSearch", () => ({ onSelectCallback, onClear }) => (
   </>
 ));
 jest.mock("../../context/TableColumnsContext ", () => ({ useTableColumns: () => ({ ProfileDetails: [] }) }));
+// Option C: the possible-duplicate confirmation is answered by the test (mockConfirmDuplicate)
+const mockConfirmDuplicate = jest.fn();
+jest.mock("../../utils/possibleDuplicate", () => ({
+  ...jest.requireActual("../../utils/possibleDuplicate"),
+  confirmPossibleDuplicate: (...args) => mockConfirmDuplicate(...args),
+}));
 const mockState = { lookups: { workLocationOptions: [], branchOptions: [] }, countries: { countriesData: [] } };
 jest.mock("react-redux", () => ({ useDispatch: () => jest.fn(), useSelector: (fn) => fn(mockState) }));
 
@@ -324,6 +330,52 @@ describe("idempotency key", () => {
     await settle();
     expect(recentCalls()).toBe(2);
     expect(screen.getByText(/outcome is unknown\. Check whether it is listed here before submitting it again/)).toBeTruthy();
+  });
+
+  // Option C (owner, 2026-12-29): a possible duplicate is confirmed or declined by the user
+  const possibleDuplicate = () =>
+    Promise.reject({ response: { status: 409, data: { code: "POSSIBLE_DUPLICATE", possibleDuplicate: { kind: "manualPayment", count: 1, membershipNumber: "B00099", amountCents: 1515, addedByMe: true } } } });
+  test("possible duplicate, declined: nothing more is sent, the user is told nothing was added", async () => {
+    mockConfirmDuplicate.mockResolvedValue(false);
+    axios.post.mockImplementationOnce(possibleDuplicate);
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    expect(mockConfirmDuplicate).toHaveBeenCalledWith(expect.objectContaining({ kind: "manualPayment", membershipNumber: "B00099", amountCents: 1515 }));
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post.mock.calls[0][1].confirmPossibleDuplicate).toBeUndefined();
+    expect(message.info).toHaveBeenCalledWith("Nothing was added.");
+    expect(message.error).not.toHaveBeenCalled();
+  });
+  test("possible duplicate, confirmed: the same payment is sent again with confirmPossibleDuplicate and added", async () => {
+    mockConfirmDuplicate.mockResolvedValue(true);
+    axios.post.mockImplementationOnce(possibleDuplicate).mockImplementationOnce(() => Promise.resolve({ data: {} }));
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    const [first, second] = axios.post.mock.calls.map((c) => c[1]);
+    expect(second).toEqual({ ...first, idempotencyKey: second.idempotencyKey, confirmPossibleDuplicate: true });
+    expect(message.success).toHaveBeenCalledWith("Payment added successfully");
+    expect(message.error).not.toHaveBeenCalled();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+  test("an uncertain submission retried and then warned keeps its key for the confirmed submission", async () => {
+    mockConfirmDuplicate.mockResolvedValue(true);
+    axios.post
+      .mockImplementationOnce(networkError)
+      .mockImplementationOnce(possibleDuplicate)
+      .mockImplementationOnce(() => Promise.resolve({ data: {} }));
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    await submit();
+    await settle();
+    expect(keys()).toHaveLength(3);
+    expect(new Set(keys()).size).toBe(1);
   });
 });
 
