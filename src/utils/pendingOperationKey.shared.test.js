@@ -157,3 +157,27 @@ test("a key kept in this tab by the earlier version (plain string) is still used
   anotherTab();
   expect(submit("in flight")).toBe("legacy-key-0001");
 });
+
+test("isUncertain() in another tab reports the unresolved shared key before it is taken (the drawer's note)", () => {
+  submit(noResponse);
+  anotherTab();
+  expect(pendingOperationKey(SCOPE).isUncertain()).toBe(true);
+  anotherTab();
+  submit(undefined); // adopted and resolved
+  anotherTab();
+  expect(pendingOperationKey(SCOPE).isUncertain()).toBe(false);
+  // a tab with its own key in flight is not uncertain because of nothing shared
+  window.localStorage.removeItem(slot());
+  const handle = pendingOperationKey(SCOPE);
+  handle.take();
+  expect(handle.isUncertain()).toBe(false);
+});
+
+test("an uncertain key this tab already held (kept before shared recovery) is shared when it is next taken", () => {
+  window.sessionStorage.setItem(SCOPE, JSON.stringify({ key: "earlier-uncertain-0001", uncertain: true }));
+  const handle = pendingOperationKey(SCOPE);
+  expect(handle.take()).toBe("earlier-uncertain-0001");
+  expect(shared().keys.map((e) => e.key)).toEqual(["earlier-uncertain-0001"]);
+  anotherTab();
+  expect(submit("in flight")).toBe("earlier-uncertain-0001");
+});

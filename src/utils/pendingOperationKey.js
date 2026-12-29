@@ -116,6 +116,8 @@ export function pendingOperationKey(storageKey) {
     /** The key to send: this tab's kept key, else the oldest unresolved shared key, else a new one. */
     take() {
       let entry = read(storageKey);
+      // an uncertain key this tab already held (e.g. kept before shared recovery existed) is shared too
+      if (entry?.uncertain) share(slot, entry.key);
       if (!entry) {
         const shared = readShared(slot).sort((a, b) => a.at - b.at)[0];
         entry = shared ? { key: shared.key, uncertain: true } : { key: newOperationKey(), uncertain: false };
@@ -124,9 +126,14 @@ export function pendingOperationKey(storageKey) {
       sent = entry.key;
       return entry.key;
     },
-    /** True while a submission with the kept key has an unknown outcome. */
+    /**
+     * True while a submission's outcome is unknown: this tab's kept key, or (shared recovery) an
+     * unresolved key of this user that the next take() would adopt.
+     */
     isUncertain() {
-      return read(storageKey)?.uncertain === true;
+      const mine = read(storageKey);
+      if (mine) return mine.uncertain === true;
+      return readShared(slot).length > 0;
     },
     /**
      * Keep the key for the next submission although the request answered: the operation is not
