@@ -10,6 +10,7 @@ import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { getAccountServiceBaseUrl } from "../../config/serviceUrls";
 import { isUncertainOutcome, keyOutcomeOf, pendingOperationKey } from "../../utils/pendingOperationKey";
+import { RecentBatches } from "../finance/RecentSubmissions";
 import {
   DatePicker,
   Row,
@@ -75,6 +76,9 @@ function describeBatchCreateFailure(error, label) {
 
 const CreateBatchPayment = forwardRef((props, ref) => {
   const { editBatchId = null, editSource = null } = props;
+  // Option B (2026-12-29): the user's recent batches, reloaded after each creation attempt
+  const [recentRefresh, setRecentRefresh] = useState(0);
+  const [lastUncertain, setLastUncertain] = useState(() => pendingOperationKey(CREATE_BATCH_KEY).isUncertain());
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch(); // Initialize Redux dispatch
@@ -458,6 +462,8 @@ const CreateBatchPayment = forwardRef((props, ref) => {
       } finally {
         if (outcome?.importIncomplete) batchKey.keep();
         else batchKey.settle(outcome);
+        setLastUncertain(batchKey.isUncertain());
+        setRecentRefresh((n) => n + 1);
       }
     }
 
@@ -888,6 +894,7 @@ const CreateBatchPayment = forwardRef((props, ref) => {
               <Text>{batchTotals?.records}</Text>
             </div>
           </Card>
+          {!editBatchId ? <RecentBatches refreshKey={recentRefresh} uncertain={lastUncertain} /> : null}
         </Col>
       </Row>
     </div>

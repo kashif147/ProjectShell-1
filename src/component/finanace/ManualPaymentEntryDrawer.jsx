@@ -14,6 +14,7 @@ import { paymentTypes } from "../../Data";
 import MemberSearch from "../profile/MemberSearch";
 import { centsToEuroText, eurosTextToCents, MAX_MANUAL_PAYMENT_CENTS } from "../../utils/moneyCents";
 import { pendingEntryKey } from "../../utils/manualPaymentKey";
+import { RecentManualPayments } from "../finance/RecentSubmissions";
 
 const { Text } = Typography;
 
@@ -58,6 +59,13 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
 
   const [selectedMember, setSelectedMember] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
+  // Option B (2026-12-29): the batch's recent payments, loaded when the drawer opens (the list mounts
+  // with it) and reloaded after each submission
+  const [recentRefresh, setRecentRefresh] = useState(0);
+  const [lastUncertain, setLastUncertain] = useState(false);
+  useEffect(() => {
+    if (open && batchId) setLastUncertain(pendingEntryKey(batchId).isUncertain());
+  }, [open, batchId]);
 
   const [loading, setLoading] = useState(false);
   // Duplicate-submission protection (P0 fix, 2026-12-28): `submitting` blocks a second click before
@@ -193,6 +201,8 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
       entryKey.settle(outcome);
       submitting.current = false;
       setLoading(false);
+      setLastUncertain(entryKey.isUncertain());
+      setRecentRefresh((n) => n + 1);
     }
   };
 
@@ -398,6 +408,9 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
             </div>
           </div>
         </Form>
+        {open && batchId ? (
+          <RecentManualPayments batchId={batchId} refreshKey={recentRefresh} uncertain={lastUncertain} />
+        ) : null}
       </div>
     </Drawer>
   );
