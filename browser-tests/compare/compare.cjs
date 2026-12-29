@@ -1825,6 +1825,39 @@ async function runScreen(browser, side, screen, runDir) {
         heads: ths.length,
         headRoles: [...new Set(ths.map((th) => th.getAttribute("role") || "th"))],
         scope: [...new Set(ths.map((th) => th.getAttribute("scope")))],
+        // header content cut off or overlapping (4b-2b, owner check of the finance Doc Type header):
+        // per header with a problem, [title, truncated text boxes, controls/icons cut off by an
+        // overflow box (by how many px), overlapping control/icon pairs]. Controls/icons are the sorter, the filter
+        // trigger and any other icon or checkbox in the header.
+        headClip: ths.map((th) => {
+          const name = (th.innerText || th.getAttribute("aria-label") || "").trim().split("\n")[0] || "(no text)";
+          const GROUP = ".ps-table__sorter, .ant-table-column-sorter, .ps-table__filter-trigger, .ant-table-filter-trigger";
+          const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
+          const parts = [...th.querySelectorAll(GROUP)].concat([...th.querySelectorAll(".anticon, svg, input[type=checkbox], [role=img]")].filter((e) => !e.closest(GROUP) && !e.parentElement.closest(".anticon, svg"))).filter(vis);
+          const tag = (e) => `${e.tagName.toLowerCase()}${typeof e.className === "string" && e.className ? "." + e.className.trim().split(/\s+/)[0] : ""}${e.getAttribute("aria-label") ? `[${e.getAttribute("aria-label")}]` : ""}`;
+          const px = (n) => Math.round(n * 10) / 10;
+          // a checkbox's own input and its drawn box share one control: one part per control
+          const own = (e) => e.closest("label, .ps-checkbox, .ant-checkbox-wrapper") || e;
+          const cut = [];
+          parts.forEach((e) => {
+            const r = e.getBoundingClientRect();
+            for (let a = e.parentElement; a && a !== th.parentElement; a = a.parentElement) {
+              if (getComputedStyle(a).overflowX === "visible") continue;
+              const b = a.getBoundingClientRect();
+              const by = Math.max(b.left - r.left, r.right - b.right);
+              if (by > 0.5) { cut.push(`${tag(e)} cut ${px(by)}px by ${tag(a)}`); return; }
+            }
+          });
+          const trunc = [th, ...th.querySelectorAll("*")].filter((e) => vis(e) && getComputedStyle(e).overflowX !== "visible" && e.scrollWidth > e.clientWidth + 1).map((e) => `${tag(e)} text ${e.scrollWidth}>${e.clientWidth}`);
+          const overlap = [];
+          for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+            if (parts[i].contains(parts[j]) || parts[j].contains(parts[i]) || own(parts[i]) === own(parts[j])) continue;
+            const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect();
+            const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (w > 0.5 && h > 0.5) overlap.push(`${tag(parts[i])} x ${tag(parts[j])} ${px(w)}px`);
+          }
+          return trunc.length || cut.length || overlap.length ? [name, trunc, cut, overlap] : null;
+        }).filter(Boolean),
         sorters: ths.filter((th) => th.matches(".ant-table-column-has-sorters, .ps-table__th--sortable")).map((th) => [th.getAttribute("tabindex"), th.getAttribute("aria-sort"), th.getAttribute("aria-label")]),
         filters: [...w.querySelectorAll(".ant-table-filter-trigger, .ps-table__filter-trigger")].filter((el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]')).map((el) => [el.getAttribute("role"), el.getAttribute("tabindex"), el.getAttribute("aria-label")]),
         rowBoxes: [boxes.length, [...new Set(boxes.map(label))]],
