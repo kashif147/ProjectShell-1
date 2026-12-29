@@ -55,14 +55,10 @@ export function FinanceLabelWithInfo({ label, help, labelStyle, style }) {
   );
 }
 
-// In a narrow column the label truncates with an ellipsis and the info icon stays whole (the table's
-// title box clips its overflow, which used to cut the icon off at the right edge).
 export function FinanceColumnTitle({ label, help }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 0, maxWidth: "100%" }}>
-      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
-        {label}
-      </span>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      {label}
       <FinanceInfoIcon title={help} ariaLabel={`About column ${label}`} />
     </span>
   );
