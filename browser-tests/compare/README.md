@@ -81,6 +81,51 @@ The geometry and actions are compared without the implementation's name, so an a
 swapped for the kit with the same behaviour reads `SAME`. Approved visual changes (36px height,
 6px corners, Inter) show as `selects DIFF`; read those lines.
 
+## Tables (4b-2b)
+
+Every table on a screen (antd `Table` or the kit's) is also driven from a fresh load after the
+steps. `tables` and `tableLook` (added with 4b-2): the header texts, row count, first rows, the first
+sorter twice, a row checkbox, a row click, each filter's values and the first filter applied; the
+look (header and row heights, font, padding, colours; the approved Compact density reads DIFF).
+4b-2b adds, on the first table with rows:
+
+- **deep**: every sortable header (up to 6) clicked on its title text three times (ascending,
+  descending, cleared), every column filter picked + OK, Reset, Escape (a custom `filterDropdown`
+  with checkboxes is driven through its first label), select-all and clear (with any "selected"
+  text on the page and any `TableSelectionBar`), the smallest page size then the next page (never
+  "All", the known NaN size), the screen's `ROWACT` row buttons (each from a fresh load, closed with
+  Escape: only actions that open a local drawer, menu or confirmation, or navigate inside the app),
+  a plain data cell of the second row (the router location from `window.__loc` and any overlay), an
+  expandable row opened and closed, the scroll container scrolled right and to the bottom (header
+  against body column edges, the sticky header, the last row against the container and footer), and
+  in infinite mode the footer and rows after each scroll to the bottom. Compared by step name;
+- **a11y**: table roles and headers, `aria-sort`, filter trigger and pager button attributes, row
+  checkbox labels, the selection bar's `aria-label`, real Tab presses from the top of the page (what
+  in the table and its pager takes focus), Enter on the first sorter and Space on the first row box;
+- **axe**: `axe-core` (already in `node_modules`, not an app dependency) WCAG 2.x A/AA violations
+  inside the table's host, as `[rule, impact, nodes]`.
+
+Before the parts, each screen prints `tables n/n [rows ... | rows ...]`, or `NO TABLE` / `EMPTY`:
+a part that reads SAME because nothing rendered is no evidence. `--only tables` skips the select,
+time, date, member search, upload and form parts (about a minute a screen instead of several).
+
+The 32 `MyTable` importers have a screen each (`dupapp`, `apptabs` (Applications tab), `commhist`,
+`docs`, `ccrhist` (the inline Category Changes table), `pevents`, `finance` (the ledger, infinite
+mode, in a bounded flex column), `dupmem`, `pdup`, `remind` (and `remind0`, the empty state),
+`transfer`, `casesid`, `commbatch`, `corrdash`, `inapp`, `eventdet`, `cheque`, `deduct`, `ddauth`,
+`ddsum`, `import`, `sorders`, `history`, `newgrad`, `newjoin`, `raf`, `permmgmt`, `prodtypes`,
+`rolemgmt`, `templates`, `tenantmgmt`, `usermgmt`), with about two dozen fictional rows from
+`fixtures.cjs` where the screen loads its rows (static screens keep their own rows). A fixture
+function gets the query string too (`(pathname, search)`), e.g. the batch list answers by
+`batchType`.
+
+```bash
+node browser-tests/compare/compare.cjs --before a1c3eda --after d6a62c4 --screens finance,eventdet --only tables --shots
+```
+
+With `--shots` the deep part also saves `<side>-<screen>-filtered.png` (first filter applied) and
+`<side>-<screen>-selected.png` (all rows selected).
+
 ## Data and network
 
 There is no backend. `fixtures.cjs` answers known API paths with **fictional** data and aborts
