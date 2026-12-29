@@ -9,7 +9,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
 import BatchMemberSummary from "./BatchMemberSummary";
-import { FAILED_BATCH_EXPLANATION } from "../../utils/batchTriggerState";
+import { FAILED_BATCH_EXPLANATION, VALIDATION_FAILED_EXPLANATION } from "../../utils/batchTriggerState";
 
 jest.mock("axios");
 jest.mock("../../features/profiles/BatchDetailsSlice", () => ({
@@ -57,7 +57,7 @@ function renderPage(data) {
   return actions;
 }
 
-const triggerButton = () => screen.getByRole("button", { name: /Processing Failed|Trigger Batch|Batch Queued/ });
+const triggerButton = () => screen.getByRole("button", { name: /Processing Failed|Trigger Batch|Batch Queued|Validation Failed/ });
 
 // by role attribute and text: getByRole's style checks trip over an imported Tailwind selector jsdom cannot parse
 async function openActions() {
@@ -98,6 +98,21 @@ for (const [label, extra] of [
     expect(axios.post).not.toHaveBeenCalled();
   });
 }
+
+test("validation failed: Trigger Batch disabled with the validation message and reason, status tag reads Validation Failed, no process call", async () => {
+  renderPage(batch({ batchStatus: "validation_failed", processingFailureReason: "BATCH_PAYMENT_IDS_INVALID: payment 2 repeats the id of payment 1" }));
+  const btn = triggerButton();
+  expect(btn).toHaveTextContent("Validation Failed");
+  expect(btn).toBeDisabled();
+  const note = screen.getByRole("note");
+  expect(note).toHaveTextContent(VALIDATION_FAILED_EXPLANATION);
+  expect(note).toHaveTextContent("Reason: payment 2 repeats the id of payment 1.");
+  expect(note.textContent).not.toMatch(/BATCH_PAYMENT_IDS_INVALID/);
+  expect(btn).toHaveAttribute("aria-describedby", note.id);
+  expect(screen.getAllByText("Validation Failed").length).toBeGreaterThanOrEqual(2);
+  fireEvent.click(btn);
+  expect(axios.post).not.toHaveBeenCalled();
+});
 
 test("a failed batch offers no Delete and no Edit, and a click on them deletes nothing", async () => {
   const actions = renderPage(batch({ batchStatus: "failed", processingFailedAt: "2026-03-05T10:00:00.000Z" }));

@@ -10,6 +10,7 @@ import { getAllBatchDetails } from "../../features/profiles/BatchDetailsSlice";
 import { getNotificationSocketConfig } from "../../context/NotificationContext";
 import { formatCurrency } from "../../utils/Utilities";
 import dayjs from "dayjs";
+import { batchStatusLabel, batchStatusColor } from "../../utils/batchTriggerState";
 
 const IMPORT_COLUMN_ORDER = [
   "batchName",
@@ -76,15 +77,6 @@ const COLUMN_DEFS = {
   createdBy: { dataIndex: "createdBy", title: "Created By", ellipsis: true, width: 150 },
 };
 
-const getBatchStatusLabel = (status) => {
-  const normalized = String(status || "").trim().toLowerCase();
-  if (normalized === "processed") return "Completed";
-  if (normalized === "processing_in_progress") return "In Progress";
-  if (normalized === "queued") return "Queued";
-  if (normalized === "failed") return "Failed";
-  if (!normalized) return "-";
-  return String(status);
-};
 
 function Import() {
   const dispatch = useDispatch();
@@ -259,21 +251,8 @@ function Import() {
       if (key === "batchStatus") {
         col.render = (text) => {
           const rawStatus = String(text || "-");
-          const normalized = rawStatus.toLowerCase();
-          const statusLabel = getBatchStatusLabel(rawStatus);
-          const isActive =
-            normalized === "queued" ||
-            normalized === "processing" ||
-            normalized === "processing_in_progress";
-          const isCompleted = normalized === "processed";
-          const isFailed = normalized === "failed";
-          const color = isFailed
-            ? "error"
-            : isCompleted
-              ? "success"
-              : isActive
-                ? "processing"
-                : "default";
+          const statusLabel = batchStatusLabel(rawStatus);
+          const color = batchStatusColor(rawStatus);
           return (
             <Tag
               color={color}

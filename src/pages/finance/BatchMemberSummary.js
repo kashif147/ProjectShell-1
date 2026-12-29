@@ -65,7 +65,7 @@ import {
 } from "@ant-design/icons";
 import { BsThreeDots } from "react-icons/bs";
 import { AlertCircle } from "lucide-react";
-import { batchTriggerState } from "../../utils/batchTriggerState";
+import { batchTriggerState, batchStatusLabel, batchStatusColor } from "../../utils/batchTriggerState";
 
 const cardStyle = {
   borderRadius: "12px",
@@ -1375,29 +1375,8 @@ export default function BatchMemberSummary() {
   const displayTotal = displayTotalCurrent + displayArrears;
   const displayRecords = members.length;
 
-  const displayBatchStatus = (() => {
-    const raw = String(batchInfo?.batchStatus || "").trim();
-    if (!raw) return "-";
-    const normalized = raw.toLowerCase();
-    if (normalized === "processed") return "Completed";
-    if (normalized === "processing_in_progress") return "In Progress";
-    return raw;
-  })();
-  const displayBatchStatusColor = (() => {
-    const normalized = String(batchInfo?.batchStatus || "")
-      .trim()
-      .toLowerCase();
-    if (normalized === "failed") return "error";
-    if (normalized === "processed") return "success";
-    if (
-      normalized === "queued" ||
-      normalized === "processing" ||
-      normalized === "processing_in_progress"
-    ) {
-      return "processing";
-    }
-    return "default";
-  })();
+  const displayBatchStatus = batchStatusLabel(batchInfo?.batchStatus);
+  const displayBatchStatusColor = batchStatusColor(batchInfo?.batchStatus);
   // P0 containment (2026-12-29): a failed batch is never processed again (also refused by the API)
   const triggerState = batchTriggerState(batchInfo);
   const isBatchAlreadyQueuedOrProcessing = triggerState.disabled;
@@ -1423,8 +1402,8 @@ export default function BatchMemberSummary() {
         error?.response?.data?.message ||
           "Failed to queue batch for processing",
       );
-      // the batch's processing failed (e.g. in another tab): show its current state
-      if (error?.response?.data?.code === "BATCH_PROCESSING_FAILED") refreshData();
+      // the batch's processing failed, failed validation or moved on (e.g. in another tab): show its current state
+      if (["BATCH_PROCESSING_FAILED", "BATCH_VALIDATION_FAILED", "BATCH_NOT_PENDING"].includes(error?.response?.data?.code)) refreshData();
     } finally {
       setTriggerBatchLoading(false);
     }
