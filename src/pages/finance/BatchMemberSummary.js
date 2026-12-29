@@ -323,9 +323,12 @@ export default function BatchMemberSummary() {
 
   // Strict Data Source: Only use data from Redux
   const batchInfo = batchDetails || {};
+  // a batch carrying the failed-processing marker is never editable or deletable, whatever its status
+  // reads (P0 containment, 2026-12-29; the API refuses it too)
   const isPendingBatch =
     batchInfo?.batchStatus != null &&
-    String(batchInfo.batchStatus).trim().toLowerCase() === "pending";
+    String(batchInfo.batchStatus).trim().toLowerCase() === "pending" &&
+    batchInfo?.processingFailedAt == null;
   const isBatchEditable = isPendingBatch;
 
   const [excludeToExceptionsLoading, setExcludeToExceptionsLoading] =
