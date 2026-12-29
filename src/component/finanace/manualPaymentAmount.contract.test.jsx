@@ -22,20 +22,18 @@ jest.mock("../../config/serviceUrls", () => ({
   ...jest.requireActual("../../config/serviceUrls"),
   getAccountServiceBaseUrl: () => "https://account.example.test/api",
 }));
-jest.mock("../profile/MemberSearch", () => ({ onSelectCallback }) => (
-  <button
-    type="button"
-    onClick={() =>
-      onSelectCallback({
-        _id: "p1",
-        membershipNumber: "B00099",
-        personalInfo: { forename: "Alex", surname: "Example" },
-        professionalDetails: { payrollNo: "PR-1" },
-      })
-    }
-  >
-    Pick member
-  </button>
+// "Pick member" selects mockPick (a fictional member); "Clear member" runs onClear
+let mockPick = null;
+const ALEX = { _id: "p1", membershipNumber: "B00099", personalInfo: { forename: "Alex", surname: "Example" }, professionalDetails: { payrollNo: "PR-1" } };
+jest.mock("../profile/MemberSearch", () => ({ onSelectCallback, onClear }) => (
+  <>
+    <button type="button" onClick={() => onSelectCallback(mockPick)}>
+      Pick member
+    </button>
+    <button type="button" onClick={() => onClear && onClear()}>
+      Clear member
+    </button>
+  </>
 ));
 jest.mock("../../context/TableColumnsContext ", () => ({ useTableColumns: () => ({ ProfileDetails: [] }) }));
 const mockState = { lookups: { workLocationOptions: [], branchOptions: [] }, countries: { countriesData: [] } };
@@ -85,6 +83,7 @@ const CASES = [
 ];
 
 beforeEach(() => {
+  mockPick = ALEX;
   axios.post.mockImplementation(() => new Promise(() => {}));
 });
 
@@ -126,10 +125,11 @@ test.each([
   expect(message.error).toHaveBeenCalledWith(expect.stringContaining(text));
 });
 
-// Duplicate-submission protection (P0 fix, 2026-12-28): the idempotency key is kept while the last
-// submission's outcome is uncertain (no response, 5xx, 408) - whatever is typed next, and across a
-// remount (refresh / reopening the drawer) in the same tab - and replaced only after a success or a
-// definite refusal (other 4xx). account-service adds at most one payment per key.
+// Duplicate-submission protection (P0 fixes, 2026-12-28): once a submission's outcome is uncertain
+// (no response, 5xx, 408) the key is kept - whatever is typed next, and across a remount (refresh /
+// reopening the drawer) in the same tab - until a response establishes that key's outcome (a success,
+// or a 409 with keyOutcome.applied). A key that was never uncertain is replaced after any refusal.
+// account-service adds at most one payment per key.
 describe("idempotency key", () => {
   const keys = () => axios.post.mock.calls.map((c) => c[1].idempotencyKey);
   const submit = async () => act(async () => fireEvent.click(button("Submit")));
@@ -221,15 +221,67 @@ describe("idempotency key", () => {
     expect(keys()[1]).not.toBe(keys()[0]);
   });
 
-  test("409 IDEMPOTENCY_KEY_REUSED: the user is told to check the batch; the next submission gets a new key", async () => {
-    axios.post.mockImplementationOnce(() => Promise.reject({ response: { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } } }));
+  // P0 key retention (2026-12-28): once an outcome was uncertain, the key is kept until a response
+  // establishes what that key did (a success, or a 409 with keyOutcome.applied).
+  const reject = (response) => () => Promise.reject({ response });
+  const afterUncertain = async (second) => {
+    axios.post.mockImplementationOnce(networkError).mockImplementationOnce(second);
     renderDrawer();
     await enter({ current: "15.15" });
     await submit();
     await settle();
-    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("Check the batch's payments"));
+    fireEvent.change(amountInput("Current"), { target: { value: "15.16" } });
+    await settle();
     await submit();
-    expect(keys()[1]).not.toBe(keys()[0]);
+    await settle();
+    await submit();
+    await settle();
+    return keys();
+  };
+
+  test.each([
+    ["400", { status: 400, data: { code: "INVALID_AMOUNT_CENTS" } }],
+    ["403", { status: 403, data: {} }],
+    ["404", { status: 404, data: {} }],
+    ["409 without keyOutcome (older API)", { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED" } }],
+    ["409, earlier payment not added yet", { status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED", keyOutcome: { applied: false, batchDetailId: "b1", membershipNumber: "B00099", amountCents: 1515 } } }],
+    ["503 (service restarting)", { status: 503, data: { code: "IDEMPOTENCY_STORE_UNAVAILABLE" } }],
+    ["408 (timeout)", { status: 408, data: {} }],
+  ])("after an uncertain outcome, a %s on changed details keeps the original key", async (_, response) => {
+    const k = await afterUncertain(reject(response));
+    expect(k).toHaveLength(3);
+    expect(new Set(k).size).toBe(1);
+  });
+
+  test("409 not yet applied: the user is told to wait; nothing is said to be added", async () => {
+    await afterUncertain(reject({ status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED", keyOutcome: { applied: false } } }));
+    expect(message.error).toHaveBeenCalledWith(expect.stringContaining("still being confirmed"));
+  });
+
+  test("409 with keyOutcome.applied: the user is told what was added; only then does a new submission get a new key", async () => {
+    const k = await afterUncertain(reject({ status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED", keyOutcome: { applied: true, batchDetailId: "b1", membershipNumber: "B00099", amountCents: 1515 } } }));
+    expect(message.error).toHaveBeenCalledWith(expect.stringContaining("already added: a payment of €15.15 for member B00099"));
+    expect(k[1]).toBe(k[0]);
+    expect(k[2]).not.toBe(k[0]);
+  });
+
+  test("409 released (the earlier submission was never added; the key is retired): the user is told; the next submission gets a new key", async () => {
+    const k = await afterUncertain(reject({ status: 409, data: { code: "IDEMPOTENCY_KEY_REUSED", keyOutcome: { applied: false, released: true, batchDetailId: "b1", membershipNumber: "B00099", amountCents: 1515 } } }));
+    expect(message.error).toHaveBeenCalledWith(expect.stringContaining("Your earlier submission was not added"));
+    expect(k[1]).toBe(k[0]);
+    expect(k[2]).not.toBe(k[0]);
+  });
+
+  test("a key kept by the earlier version (plain string in sessionStorage) is treated as uncertain and kept after a refusal", async () => {
+    window.sessionStorage.setItem("ps.manualPaymentEntry.pendingKey.b1", "legacy-key-0001-aaaa");
+    axios.post.mockImplementationOnce(reject({ status: 400, data: {} }));
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    await settle();
+    await submit();
+    await settle();
+    expect(keys()).toEqual(["legacy-key-0001-aaaa", "legacy-key-0001-aaaa"]);
   });
 
   test("after a success, a second payment with identical details gets a new key, also after a remount", async () => {
@@ -252,5 +304,87 @@ describe("idempotency key", () => {
     await submit();
     expect(axios.post.mock.calls.map((c) => c[1].amountCents)).toEqual([1515, 1515, 1515]);
     expect(new Set(keys()).size).toBe(3);
+  });
+});
+
+// P1 fix (2026-12-28): Manual Payment Entry's Submit validates the member and the batch, not only
+// the amounts; nothing is sent otherwise.
+describe("member and batch validation", () => {
+  const submit = async () => act(async () => fireEvent.click(button("Submit")));
+  const typeAmount = async (v = "15.15") => {
+    await wait(50);
+    fireEvent.change(amountInput("Current"), { target: { value: v } });
+    await wait(20);
+  };
+  const PICK = "Pick a member with a membership number";
+
+  test("no member picked: no request, the member message", async () => {
+    renderDrawer();
+    await typeAmount();
+    await submit();
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining(PICK));
+  });
+
+  test("a member picked, then cleared: no request", async () => {
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await act(async () => fireEvent.click(button("Clear member")));
+    await submit();
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining(PICK));
+  });
+
+  test.each([
+    ["no membership number", { ...ALEX, membershipNumber: undefined }],
+    ["a blank membership number", { ...ALEX, membershipNumber: "   " }],
+  ])("a member with %s: no request", async (_, member) => {
+    mockPick = member;
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await submit();
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining(PICK));
+  });
+
+  test.each([
+    ["no batch reference", { batchSummryData: {} }],
+    ["a blank batch reference", { batchSummryData: { batchRef: "  " } }],
+    ["no batch id", { batchId: undefined }],
+  ])("%s: no request, the batch message", async (_, props) => {
+    render(
+      <ExcelContext.Provider value={{ batchTotals: {}, excelData: [] }}>
+        <ManualPaymentEntry open onClose={jest.fn()} onSuccess={jest.fn()} batchId="b1" batchSummryData={{ batchRef: "BR-7" }} {...props} />
+      </ExcelContext.Provider>,
+    );
+    await enter({ current: "15.15" });
+    await submit();
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(message.error).toHaveBeenLastCalledWith(expect.stringContaining("batch's reference is missing"));
+  });
+
+  test("Cancel resets the member too: submitting afterwards without picking sends nothing; picking again sends the member", async () => {
+    renderDrawer();
+    await enter({ current: "15.15" });
+    await act(async () => fireEvent.click(button("Cancel")));
+    await typeAmount();
+    await submit();
+    expect(axios.post).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(button("Pick member")));
+    await submit();
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post.mock.calls[0][1]).toEqual(expect.objectContaining({ membershipNumber: "B00099", memberName: "Alex Example", badgeReferenceNumber: "BR-7", amountCents: 1515 }));
+  });
+
+  test("the member and batch reference are sent trimmed", async () => {
+    mockPick = { ...ALEX, membershipNumber: " B00099 " };
+    render(
+      <ExcelContext.Provider value={{ batchTotals: {}, excelData: [] }}>
+        <ManualPaymentEntry open onClose={jest.fn()} onSuccess={jest.fn()} batchId="b1" batchSummryData={{ batchRef: " BR-7 " }} />
+      </ExcelContext.Provider>,
+    );
+    await enter({ current: "15.15" });
+    await submit();
+    expect(axios.post.mock.calls[0][1]).toEqual(expect.objectContaining({ membershipNumber: "B00099", badgeReferenceNumber: "BR-7" }));
   });
 });

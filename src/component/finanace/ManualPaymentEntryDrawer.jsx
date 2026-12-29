@@ -17,6 +17,19 @@ import { pendingEntryKey } from "../../utils/manualPaymentKey";
 
 const { Text } = Typography;
 
+// Every field, so a reset never leaves the member undefined (P1 fix, 2026-12-28: Cancel used to drop
+// membershipNumber and memberName from the state).
+const EMPTY_FORM = {
+  memberNo: "",
+  membershipNumber: "",
+  memberName: "",
+  arrears: "",
+  current: "",
+  advance: "",
+  comments: "",
+  totalAmount: "",
+};
+
 const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess }) => {
   const [form] = Form.useForm();
   const { ProfileDetails } = useTableColumns();
@@ -44,16 +57,7 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
   ];
 
   const [selectedMember, setSelectedMember] = useState(null);
-  const [formData, setFormData] = useState({
-    memberNo: "",
-    membershipNumber: "", // Added
-    memberName: "", // Added
-    arrears: "",
-    current: "",
-    advance: "",
-    comments: "",
-    totalAmount: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
   const [loading, setLoading] = useState(false);
   // Duplicate-submission protection (P0 fix, 2026-12-28): `submitting` blocks a second click before
@@ -111,6 +115,18 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
   };
 
   const handleSubmit = async () => {
+    // P1 fix (2026-12-28): no request without a picked member that has a membership number, or
+    // without the batch and its reference (the API refuses those too, with a less helpful message).
+    const membershipNumber = String(formData.membershipNumber || "").trim();
+    if (!selectedMember || !membershipNumber) {
+      message.error("Pick a member with a membership number before submitting.");
+      return;
+    }
+    const badgeReferenceNumber = String(batchSummryData?.batchRef || "").trim();
+    if (!batchId || !badgeReferenceNumber) {
+      message.error("This batch's reference is missing. Close the drawer and open the batch again.");
+      return;
+    }
     // amountCents: exact whole cents from the typed euro text; no request unless every amount
     // converts exactly and the total is above zero and at most EUR 1,000.00 (the API refuses
     // anything else too).
@@ -136,9 +152,9 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
       setLoading(true);
 
       const payload = {
-        membershipNumber: formData.membershipNumber,
-        memberName: formData.memberName,
-        badgeReferenceNumber: batchSummryData?.batchRef || "",
+        membershipNumber,
+        memberName: String(formData.memberName || "").trim(),
+        badgeReferenceNumber,
         amountCents,
         idempotencyKey: entryKey.take(),
       };
@@ -164,16 +180,7 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
       }
 
       // Reset form after successful submission
-      setFormData({
-        memberNo: "",
-        membershipNumber: "",
-        memberName: "",
-        arrears: "",
-        current: "",
-        advance: "",
-        comments: "",
-        totalAmount: "",
-      });
+      setFormData(EMPTY_FORM);
       setSelectedMember(null);
 
       // Close drawer
@@ -190,15 +197,8 @@ const ManualPaymentEntry = ({ open, onClose, batchSummryData, batchId, onSuccess
   };
 
   const handleClose = () => {
-    // Reset form when closing
-    setFormData({
-      memberNo: "",
-      arrears: "",
-      current: "",
-      advance: "",
-      comments: "",
-      totalAmount: ""
-    });
+    // Reset form when closing (every field, member included)
+    setFormData(EMPTY_FORM);
     setSelectedMember(null);
     onClose();
   };
