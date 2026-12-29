@@ -647,5 +647,26 @@ describe(`Create Batch Payment (${IMPL})`, () => {
     expect(sentKeys()).toHaveLength(2);
     expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
   });
+
+  // Option B (owner, 2026-12-29): the user's own recent batches next to the form, reloaded after each
+  // creation attempt, with a note when the last outcome is unknown
+  test("lists the user's recent batches; after a submission with no response it reloads them and says to check", async () => {
+    useDeductionLocations();
+    const listUrl = "/batch-details?mine=1&summary=1&limit=5&page=1";
+    axios.get.mockImplementation((url) =>
+      Promise.resolve({ data: { data: String(url).endsWith(listUrl) ? [{ _id: "x1", referenceNumber: "DED-0001", type: "deduction", createdAt: "2026-03-05T14:02:00.000Z", batchStatus: "pending" }] : null } }),
+    );
+    axios.post.mockImplementationOnce(() => Promise.reject(new Error("Network Error")));
+    const ref = await setup();
+    const listCalls = () => axios.get.mock.calls.filter((c) => String(c[0]).endsWith(listUrl)).length;
+    expect(listCalls()).toBe(1);
+    expect(screen.getByRole("region", { name: "Your recent batches" }).textContent).toContain("DED-0001 · deduction");
+    expect(screen.queryByText(/Check whether the batch is listed here/)).toBeNull();
+    await fillDeduction();
+    expect(await submitOnce(ref)).toBeNull();
+    await wait(20);
+    expect(listCalls()).toBe(2);
+    expect(screen.getByText(/Check whether the batch is listed here before creating it again/)).toBeTruthy();
+  });
 });
 

@@ -305,6 +305,26 @@ describe("idempotency key", () => {
     expect(axios.post.mock.calls.map((c) => c[1].amountCents)).toEqual([1515, 1515, 1515]);
     expect(new Set(keys()).size).toBe(3);
   });
+
+  // Option B (owner, 2026-12-29): the batch's recent payments in the drawer, reloaded after each
+  // submission, with a note when the last outcome is unknown
+  test("shows the batch's recent payments; after a submission with no response it reloads them and says to check", async () => {
+    const recentUrl = "https://account.example.test/api/batch-details/b1/recent-manual-payments?limit=5";
+    axios.get.mockImplementation((url) =>
+      Promise.resolve({ data: url === recentUrl ? { data: [{ membershipNumber: "B00099", memberName: "Alex Example", amountCents: 1515, addedAt: "2026-03-05T14:02:00.000Z", addedBy: "Sam Staff", addedByMe: true }] } : { data: null } }),
+    );
+    axios.post.mockImplementationOnce(networkError);
+    renderDrawer();
+    await enter({ current: "15.15" });
+    const recentCalls = () => axios.get.mock.calls.filter((c) => c[0] === recentUrl).length;
+    expect(recentCalls()).toBe(1);
+    expect(screen.getByRole("region", { name: "Recent payments in this batch" }).textContent).toContain("B00099 · Alex Example€15.15");
+    expect(screen.queryByText(/Check whether it is listed here/)).toBeNull();
+    await submit();
+    await settle();
+    expect(recentCalls()).toBe(2);
+    expect(screen.getByText(/outcome is unknown\. Check whether it is listed here before submitting it again/)).toBeTruthy();
+  });
 });
 
 // P1 fix (2026-12-28): Manual Payment Entry's Submit validates the member and the batch, not only
