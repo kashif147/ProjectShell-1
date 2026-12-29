@@ -795,6 +795,9 @@ function TableInner(props, ref) {
 
   // ---- header
   const HeaderCell = components?.header?.cell || "th";
+  // column headers carry scope (a11y): "col", or "colgroup" for a header spanning several columns. Only on
+  // the default th; a custom header cell component decides for itself (a caller's scope prop wins).
+  const headerScope = (span) => (HeaderCell === "th" ? { scope: span > 1 ? "colgroup" : "col" } : {});
   const BodyRow = components?.body?.row || "tr";
   const BodyCell = components?.body?.cell || "td";
   const sortTitleProps = {
@@ -828,7 +831,7 @@ function TableInner(props, ref) {
     const fx = fixedProps(i);
     if (c.__kind === "expand") {
       return (
-        <HeaderCell key={c.key} className={cx("ps-table__cell", "ps-table__th", "ps-table__expand-column", fx.className)} style={fx.style}>
+        <HeaderCell key={c.key} {...headerScope(1)} className={cx("ps-table__cell", "ps-table__th", "ps-table__expand-column", fx.className)} style={fx.style}>
           {exp.columnTitle ?? null}
         </HeaderCell>
       );
@@ -850,7 +853,7 @@ function TableInner(props, ref) {
         content = isFn(sel.columnTitle) ? sel.columnTitle(null) : sel.columnTitle;
       }
       return (
-        <HeaderCell key={c.key} className={cx("ps-table__cell", "ps-table__th", "ps-table__selection-column", fx.className)} style={fx.style}>
+        <HeaderCell key={c.key} {...headerScope(1)} className={cx("ps-table__cell", "ps-table__th", "ps-table__selection-column", fx.className)} style={fx.style}>
           {content}
         </HeaderCell>
       );
@@ -927,7 +930,7 @@ function TableInner(props, ref) {
     delete cellProps.style;
     if (cellProps.colSpan === 0 || cellProps.rowSpan === 0) return null;
     return (
-      <HeaderCell key={`${columnKey}-${i}`} {...cellProps} className={cx(...classes)} style={styleObj}>
+      <HeaderCell key={`${columnKey}-${i}`} {...headerScope(cellProps.colSpan)} {...cellProps} className={cx(...classes)} style={styleObj}>
         {titleNode}
       </HeaderCell>
     );
