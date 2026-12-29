@@ -182,7 +182,7 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantb
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "payso+fonts", "paysd+fonts", "paydd+fonts", "paydd+icons", "paydd+errfont", "payso+onfile", "paysoa", "paysda", "paydda", "tenantro", "tenantro+life", "tenantro+org", "tenantro+brand", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
-  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err", "yearend+err", "batchpay", "batchded", "manpay"];
+  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err", "yearend+err", "batchpay", "batchded", "manpay", "mytable", "mytableinf"];
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -1308,6 +1308,152 @@ async function runScreen(browser, side, screen, runDir) {
     out.up.push([i, st]);
   }
 
+  // 4b: every table (antd Table or the kit's), from a fresh load after the steps. Behaviour
+  // ("tables"): the header texts, the row count, the first rows' cell texts, checkboxes, then by
+  // real mouse clicks: the first sortable header twice (rows and aria-sort after each), the first
+  // row's checkbox (checked count), a cell of the second row (what it opens is in `reqs`), and
+  // each column filter's values (opened, read, closed by Escape). Look ("tableLook", an approved
+  // visual change reads DIFF): header and row heights, font, the first cells' padding and colours.
+  phase = "table";
+  out.tables = [];
+  out.tableLook = [];
+  try {
+    await loadPage();
+    await runPre(false);
+    await p.waitForTimeout(500);
+    const TW = ".ant-table-wrapper, .ps-table-wrapper";
+    const count = await p.evaluate((TW) => {
+      const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(".ant-table-wrapper, .ps-table-wrapper") && w.getClientRects().length);
+      document.querySelectorAll("[data-tcmp4]").forEach((el) => el.removeAttribute("data-tcmp4"));
+      ws.forEach((w, i) => w.setAttribute("data-tcmp4", String(i)));
+      return ws.length;
+    }, TW);
+    const state = (i) => p.evaluate((i) => {
+      const w = document.querySelector(`[data-tcmp4="${i}"]`);
+      if (!w) return null;
+      const own = (el) => el.closest(".ant-table-wrapper, .ps-table-wrapper") === w;
+      const rows = [...w.querySelectorAll("tbody tr[data-row-key]")].filter(own);
+      const data = (tr) => [...tr.children].filter((td) => !td.querySelector("input[type=checkbox], input[type=radio]") && !td.querySelector("button[aria-label='Expand row'], button[aria-label='Collapse row']"));
+      const ths = [...w.querySelectorAll("thead th")].filter(own);
+      const text = (el) => (el.innerText || "").replace(/\s+/g, " ").trim();
+      return {
+        heads: ths.map(text).filter(Boolean),
+        sorted: ths.filter((th) => th.getAttribute("aria-sort")).map((th) => `${text(th)}:${th.getAttribute("aria-sort")}`),
+        rows: rows.length,
+        first: rows.slice(0, 3).map((tr) => data(tr).map(text)),
+        boxes: rows.filter((tr) => tr.querySelector("input[type=checkbox], input[type=radio]")).length,
+        checked: rows.filter((tr) => tr.querySelector("input:checked")).length,
+        headBox: !!ths.find((th) => th.querySelector("input[type=checkbox]")),
+        filters: ths.filter((th) => th.querySelector(".ant-table-filter-trigger, .ps-table__filter-trigger")).map(text),
+        empty: text([...w.querySelectorAll(".ant-table-placeholder, .ps-table__placeholder")].filter(own)[0] || document.createElement("i")),
+      };
+    }, i);
+    const clickEl = async (css) => {
+      const loc = p.locator(css).first();
+      await loc.scrollIntoViewIfNeeded();
+      const b = await loc.boundingBox();
+      if (!b) return false;
+      await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await p.waitForTimeout(500);
+      return true;
+    };
+    for (let i = 0; i < count; i++) {
+      const T = `[data-tcmp4="${i}"]`;
+      const st = [["load", await state(i)]];
+      out.tableLook.push([i, await p.evaluate((i) => {
+        const w = document.querySelector(`[data-tcmp4="${i}"]`);
+        const R = Math.round;
+        const tr = w.querySelector("tbody tr[data-row-key]");
+        const th = [...w.querySelectorAll("thead th")].find((x) => (x.innerText || "").trim());
+        const td = tr && [...tr.children].find((x) => (x.innerText || "").trim());
+        const cs = (el) => el && getComputedStyle(el);
+        return {
+          headH: th && R(th.getBoundingClientRect().height),
+          rowH: tr && R(tr.getBoundingClientRect().height),
+          font: td && `${cs(td).fontSize} ${cs(td).fontFamily.split(",")[0]}`,
+          pad: td && `${cs(td).paddingTop} ${cs(td).paddingLeft}`,
+          headBg: th && cs(th).backgroundColor,
+          rowBg: td && cs(td).backgroundColor,
+          width: R(w.getBoundingClientRect().width),
+        };
+      }, i)]);
+      try {
+        // sort: the first sortable header, twice
+        const sortable = `${T} thead th.ant-table-column-has-sorters, ${T} thead th.ps-table__th--sortable`;
+        if (await p.locator(sortable).count()) {
+          for (const k of ["sort1", "sort2"]) {
+            await clickEl(sortable);
+            st.push([k, await state(i)]);
+          }
+        }
+        // select: the first row's checkbox
+        const box = `${T} tbody tr[data-row-key] input[type=checkbox], ${T} tbody tr[data-row-key] input[type=radio]`;
+        if (await p.locator(box).count()) {
+          phase = "table:select";
+          await clickEl(box);
+          st.push(["select", await state(i)]);
+        }
+        // a cell of the second row (a row click may open a drawer or navigate: shown in reqs)
+        const cell = `${T} tbody tr[data-row-key]:nth-child(2) td:last-child`;
+        if (await p.locator(`${T} tbody tr[data-row-key]`).count() > 1) {
+          phase = "table:rowclick";
+          await clickEl(cell);
+          st.push(["rowclick", { url: await p.evaluate(() => window.location.search), drawers: await p.locator(".ps-drawer, .ant-drawer-open").count() }]);
+          await p.keyboard.press("Escape");
+          await p.waitForTimeout(300);
+        }
+        // filters: each trigger opened, its values read, closed with Escape
+        // visible triggers only (antd's sticky header can hold a hidden copy)
+        const triggers = await p.evaluate((T) => {
+          const all = [...document.querySelectorAll(`${T} .ant-table-filter-trigger, ${T} .ps-table__filter-trigger`)].filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+          }).filter((el, k, arr) => {
+            // one per column (antd's sticky header keeps a measuring copy of the header row)
+            const name = (el.closest("th")?.innerText || "").trim();
+            if (!name || el.closest('[aria-hidden="true"]')) return false;
+            return arr.findIndex((o) => (o.closest("th")?.innerText || "").trim() === name) === k;
+          });
+          document.querySelectorAll("[data-tf4]").forEach((el) => el.removeAttribute("data-tf4"));
+          all.forEach((el, f) => el.setAttribute("data-tf4", String(f)));
+          return all.length;
+        }, T);
+        for (let f = 0; f < triggers; f++) {
+          phase = "table:filter";
+          await clickEl(`[data-tf4="${f}"]`);
+          const values = await p.evaluate(() =>
+            [...document.querySelectorAll(".ant-table-filter-dropdown .ant-dropdown-menu-item, .ps-table-filter__item")]
+              .filter((el) => el.getClientRects().length)
+              .map((el) => el.innerText.trim()),
+          );
+          st.push([`filter${f}`, values]);
+          await p.keyboard.press("Escape");
+          await p.waitForTimeout(300);
+        }
+        // the first filter applied: its first value, then OK (rows after)
+        if (triggers) {
+          phase = "table:filter-ok";
+          await clickEl('[data-tf4="0"]');
+          const item = ".ant-table-filter-dropdown .ant-dropdown-menu-item, .ps-table-filter__item";
+          const first = p.locator(item).filter({ visible: true }).first();
+          const fb = await first.boundingBox();
+          await p.mouse.click(fb.x + fb.width / 2, fb.y + fb.height / 2);
+          await p.waitForTimeout(300);
+          const ok = p.locator(".ant-table-filter-dropdown button, .ps-table-filter button").filter({ hasText: /^OK$/ }).filter({ visible: true }).first();
+          const ob = await ok.boundingBox();
+          await p.mouse.click(ob.x + ob.width / 2, ob.y + ob.height / 2);
+          await p.waitForTimeout(500);
+          st.push(["filterOk", await state(i)]);
+        }
+      } catch (e) {
+        st.push(["err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
+      }
+      out.tables.push([i, st]);
+    }
+  } catch (e) {
+    out.tables.push(["err", e.message.split("\n")[0].slice(0, 80)]);
+  }
+
   out.reqs = reqs;
   out.errs = errs;
   if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}.png`), fullPage: true });
@@ -1337,7 +1483,7 @@ async function runScreen(browser, side, screen, runDir) {
     const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
     const tgeo = (x) => (x.times || []).map((g) => g && { ...g, impl: undefined });
     const fgeo = (x) => (x.form ? { ...x.form, items: x.form.items.map((g) => ({ ...g, label: undefined })) } : null);
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], upload: [A.up || [], B.up || []], form: [fgeo(A), fgeo(B)], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], upload: [A.up || [], B.up || []], form: [fgeo(A), fgeo(B)], tables: [A.tables || [], B.tables || []], tableLook: [A.tableLook || [], B.tableLook || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
     const antdTimes = (x) => (x.times || []).filter((g) => g && g.impl === "antd").length;

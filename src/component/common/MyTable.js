@@ -6,7 +6,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import { Table } from "antd";
+import { Table } from "../../ui/table";
 import UnifiedPagination, { getDefaultPageSize } from "./UnifiedPagination";
 import { LuRefreshCw } from "react-icons/lu";
 import { Link } from "react-router-dom";
@@ -37,9 +37,9 @@ const MyTable = ({
    */
   alwaysFirstSortField,
   alwaysFirstSortOrder = "ascend",
-  /** Ant Design Table `components` (e.g. resizable header cells). */
+  /** Table `components` (header / body cell and row overrides), as antd's. */
   tableComponents,
-  /** Ant Design Table `expandable` config (e.g. nested detail rows). */
+  /** Table `expandable` config (e.g. nested detail rows), as antd's. */
   expandable,
 }) => {
   const [internalSelectedRowKeys, setInternalSelectedRowKeys] = useState([]);
@@ -267,20 +267,10 @@ const MyTable = ({
       if (h < 80) {
         h = Math.max(160, Math.floor(window.innerHeight * 0.35));
       }
-      // scroll.y is only for .ant-table-body; host also contains .ant-table-header — without this,
-      // body max-height equals full host and the last rows sit under the external tbl-footer.
-      const headerEl = host.querySelector(".ant-table-header");
-      const headerH = headerEl
-        ? Math.ceil(headerEl.getBoundingClientRect().height)
-        : 0;
-      const stickyScrollEl = host.querySelector(".ant-table-sticky-scroll");
-      const stickyH =
-        stickyScrollEl &&
-        stickyScrollEl.offsetParent !== null &&
-        stickyScrollEl.getBoundingClientRect().height > 2
-          ? Math.ceil(stickyScrollEl.getBoundingClientRect().height)
-          : 0;
-      const bodyY = Math.max(80, h - headerH - stickyH - 2);
+      // The kit Table's scroll.y is the height of its one scroll container, sticky header
+      // included (antd's covered the body only, so its header height was subtracted here); the
+      // 2px leave room for the table frame, so the last rows never sit under the tbl-footer.
+      const bodyY = Math.max(80, h - 2);
       setInfiniteBodyHeight((prev) => (prev === bodyY ? prev : bodyY));
     };
 
@@ -350,7 +340,7 @@ const MyTable = ({
 
     const t = window.setTimeout(() => {
       if (cancelled) return;
-      bodyEl = tableWrapRef.current?.querySelector(".ant-table-body");
+      bodyEl = tableWrapRef.current?.querySelector(".ps-table__container");
       if (!bodyEl) return;
 
       onScroll = () => {
@@ -488,7 +478,7 @@ const MyTable = ({
             minHeight: 0,
             minWidth: 0,
             overflow: "hidden",
-            /* Let flex parent set height so Table scroll.y keeps scroll inside .ant-table-body */
+            /* Let flex parent set height so Table scroll.y keeps scroll inside .ps-table__container */
             alignSelf: "stretch",
           }}
         >

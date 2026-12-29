@@ -288,14 +288,16 @@
 
 .common-table .ant-table-body::-webkit-scrollbar,
 .common-table .ant-table-container::-webkit-scrollbar,
-.common-table .ant-table-content::-webkit-scrollbar {
+.common-table .ant-table-content::-webkit-scrollbar,
+.common-table .ps-table__container::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 .common-table .ant-table-body::-webkit-scrollbar-thumb,
 .common-table .ant-table-container::-webkit-scrollbar-thumb,
-.common-table .ant-table-content::-webkit-scrollbar-thumb {
+.common-table .ant-table-content::-webkit-scrollbar-thumb,
+.common-table .ps-table__container::-webkit-scrollbar-thumb {
   background-color: transparent;
   border-radius: 4px;
   transition: background-color 0.3s ease;
@@ -303,23 +305,31 @@
 
 .common-table:hover .ant-table-body::-webkit-scrollbar-thumb,
 .common-table:hover .ant-table-container::-webkit-scrollbar-thumb,
-.common-table:hover .ant-table-content::-webkit-scrollbar-thumb {
+.common-table:hover .ant-table-content::-webkit-scrollbar-thumb,
+.common-table:hover .ps-table__container::-webkit-scrollbar-thumb {
   background-color: #c1c1c1;
 }
 
 .common-table .ant-table-body::-webkit-scrollbar-track,
 .common-table .ant-table-container::-webkit-scrollbar-track,
-.common-table .ant-table-content::-webkit-scrollbar-track {
+.common-table .ant-table-content::-webkit-scrollbar-track,
+.common-table .ps-table__container::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .common-table:hover .ant-table-body::-webkit-scrollbar-track,
 .common-table:hover .ant-table-container::-webkit-scrollbar-track,
-.common-table:hover .ant-table-content::-webkit-scrollbar-track {
+.common-table:hover .ant-table-content::-webkit-scrollbar-track,
+.common-table:hover .ps-table__container::-webkit-scrollbar-track {
   background: #f5f5f5;
 }
 
 /* Remove gap by using negative margin on tbody if first row is empty */
+
+/* MyTable on the kit Table (4b-2): rows only, no column lines (as the antd rule below) */
+.common-table .ps-table--bordered .ps-table__table .ps-table__cell:not(:last-child) {
+  border-inline-end: none;
+}
 
 /* Consistent row height for common-table */
 .common-table .ant-table-tbody>tr>td {
