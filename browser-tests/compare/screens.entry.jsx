@@ -11,7 +11,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
 import "antd/dist/reset.css";
 import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
@@ -69,6 +69,7 @@ import ProvisioningSettings from "APP/component/tenant/auth/ProvisioningSettings
 import CampaignDrawer from "APP/component/campaign/CampaignDrawer";
 // the grid's editable cells (3h-1)
 import TableComponent from "APP/component/common/TableComponent";
+import MyTable from "APP/component/common/MyTable";
 import HistoryByID from "APP/pages/HistoryByID";
 import HeaderDetails from "APP/component/common/HeaderDetails";
 import { CasesEditProvider, useCasesEdit } from "APP/context/CasesEditContext";
@@ -90,6 +91,35 @@ import NewMembersReport from "APP/pages/reports/NewMembersReport";
 import ResignedMembersReport from "APP/pages/reports/ResignedMembersReport";
 import SuspendedMembersReport from "APP/pages/reports/SuspendedMembersReport";
 import CancelledMembersReport from "APP/features/reports/cancelled-members/CancelledMembersReport";
+
+// 4b-2b: every MyTable importer (32), one screen each
+import DuplicateProfileReview from "APP/component/applications/DuplicateProfileReview";
+import AppTabs from "APP/component/common/AppTabs";
+import CommunicationHistory from "APP/component/corespondence/CommunicationHistory";
+import DoucmentsById from "APP/component/corespondence/DoucmentsById";
+import ProfileEventsTab from "APP/component/event/ProfileEventsTab";
+import FinanceByID from "APP/component/finanace/FinanceByID";
+import DuplicateMembers from "APP/component/profile/DuplicateMembers";
+import ProfileDuplicateReview from "APP/component/profile/ProfileDuplicateReview";
+import Reminder from "APP/component/profile/Reminder";
+import CasesById from "APP/pages/Cases/CasesById";
+import CommunicationBatchDetail from "APP/pages/Correspondences/CommunicationBatchDetail";
+import CorrespondenceDashboard from "APP/pages/Correspondences/CorrespondenceDashboard";
+import InAppNotifications from "APP/pages/Correspondences/InAppNotifications";
+import EventDetails from "APP/pages/events/EventDetails";
+import Cheque from "APP/pages/finance/Cheque";
+import Deductions from "APP/pages/finance/Deductions";
+import DirectDebitAuthorization from "APP/pages/finance/DirectDebitAuthorization";
+import DirectDebitSummary from "APP/pages/finance/DirectDebitSummary";
+import Import from "APP/pages/finance/Import";
+import StandingOrders from "APP/pages/finance/StandingOrders";
+import NewGraduate from "APP/pages/membership/NewGraduate";
+import NewlyJoint from "APP/pages/membership/NewlyJoint";
+import RecruitAFriend from "APP/pages/membership/RecruitAFriend";
+import ProductTypesManagement from "APP/pages/product-management/ProductTypesManagement";
+import TemplatesSummary from "APP/pages/template/TemplatesSummary";
+import TenantManagement from "APP/pages/tenant-management/components/TenantManagement";
+import { FinanceTabToolbarContext } from "APP/context/FinanceTabToolbarContext";
 
 const s = new URLSearchParams(window.location.search).get("s") || "mydet";
 const noop = () => {};
@@ -183,8 +213,87 @@ function SelectCaseRows() {
   return null;
 }
 
+// 4b-2: MyTable with fictional rows, columns as its call sites use them (compare sorter, a function
+// sorter, filters with search, ellipsis, a Batch Name link, align); `mytable+inf` is the ledger's
+// infinite footer with a default and an always-first sort. Row clicks are counted on the page.
+const MT_ROWS = Array.from({ length: 24 }, (_, i) => ({
+  key: `MT${i}`,
+  ref: `REF-${String(1000 + ((i * 7) % 24)).padStart(4, "0")}`,
+  batchName: `Batch ${String.fromCharCode(65 + (i % 5))}`,
+  team: ["North", "South", "East"][i % 3],
+  amount: ((i * 37) % 101) + 0.5,
+  created: `2026-12-${String(1 + (i % 28)).padStart(2, "0")}`,
+  note: `Example note ${i + 1} with enough words to be cut by the column`,
+}));
+const MT_COLS = [
+  { title: "Reference", dataIndex: "ref", key: "ref", width: 130, sorter: { compare: (a, b) => a.ref.localeCompare(b.ref) } },
+  { title: "Batch Name", dataIndex: "batchName", key: "batchName", width: 120 },
+  { title: "team", dataIndex: "team", key: "team", width: 110, filters: ["North", "South", "East"].map((t) => ({ text: t, value: t })), filterSearch: true, onFilter: (v, r) => r.team === v },
+  { title: "Amount", dataIndex: "amount", key: "amount", width: 110, align: "right", sorter: (a, b) => a.amount - b.amount, render: (v) => v.toFixed(2) },
+  { title: "Created", dataIndex: "created", key: "created", width: 120, sorter: { compare: (a, b) => a.created.localeCompare(b.created) } },
+  { title: "Note", dataIndex: "note", key: "note", ellipsis: true },
+];
+function MyTableHost({ infinite }) {
+  const [keys, setKeys] = React.useState([]);
+  return (
+    <div style={{ width: 1100, height: infinite ? 420 : undefined, display: "flex", flexDirection: "column", background: "#fff" }}>
+      <div data-testid="mt-selected">{keys.join(",")}</div>
+      <MyTable
+        columns={MT_COLS}
+        dataSource={MT_ROWS}
+        rowSelection={{ selectedRowKeys: keys }}
+        onSelectionChange={(k) => setKeys(k)}
+        onRowClick={(r) => { window.__mtRow = r.key; }}
+        {...(infinite
+          ? { footerVariant: "infinite", infiniteInitialRows: 15, infiniteChunkSize: 5, defaultSortField: "created", defaultSortOrder: "descend", alwaysFirstSortField: "created", alwaysFirstSortOrder: "descend", scroll: { x: 900 } }
+          : { scroll: { x: "max-content", y: 400 } })}
+      />
+    </div>
+  );
+}
+
+// 4b-2b: the router location (MemoryRouter: window.location never changes), so a row click that
+// navigates is recorded with its path and the keys of its state
+function LocProbe() {
+  const loc = useLocation();
+  window.__loc = { path: loc.pathname, search: loc.search, state: loc.state && typeof loc.state === "object" ? Object.keys(loc.state).sort() : loc.state ?? null };
+  return null;
+}
+
+// 4b-2b: fictional data for the MyTable screens. A fictional member HP1 (membership number HM1001,
+// user HU1); everything else comes from fixtures.cjs.
+const PROFILE_HP1 = { _id: "HP1", membershipNumber: "HM1001", userId: "HU1", personalInfo: { forename: "Ann", surname: "Example" }, contactInfo: { personalEmail: "ann@example.com" } };
+const REMIND_ROWS = Array.from({ length: 24 }, (_, i) => ({ key: `RM${i}`, reminder: `Reminder ${(i % 3) + 1}`, date: `${String(1 + (i % 28)).padStart(2, "0")}/${String(1 + (i % 12)).padStart(2, "0")}/2026`, medium: ["email", "pdf", "letter"][i % 3] }));
+// the Category Changes tab's columns as AppTabs passes them (inline), with 24 fictional rows
+const CC_HIST_COLS = [
+  { title: "Old Category", dataIndex: "oldCategory", key: "oldCategory" },
+  { title: "New Category", dataIndex: "newCategory", key: "newCategory" },
+  { title: "Effective Date", dataIndex: "effectiveDate", key: "effectiveDate" },
+  { title: "Reason", dataIndex: "reason", key: "reason" },
+  { title: "Remarks", dataIndex: "remarks", key: "remarks" },
+  { title: "Inserted At", dataIndex: "insertedAtSystem", key: "insertedAtSystem" },
+  { title: "Inserted By", dataIndex: "insertedBySystem", key: "insertedBySystem" },
+];
+const CC_HIST_ROWS = Array.from({ length: 24 }, (_, i) => ({
+  key: `CH${i}`, oldCategory: ["general", "student", "retired"][i % 3], newCategory: ["student", "retired", "general"][i % 3],
+  effectiveDate: `${String(1 + (i % 28)).padStart(2, "0")}/0${1 + (i % 9)}/2025`, reason: `Example reason ${i + 1}`, remarks: `Example remark ${i + 1}`,
+  insertedAtSystem: `0${1 + (i % 9)}/01/2026 09:00`, insertedBySystem: "System",
+}));
+const FIN_TOOLBAR = { setFinanceTabBarExtra: noop };
+// the routes and router state the screens read
+const ROUTES = {
+  apptabs: "/Details?profileId=HP1",
+  finance: "/Details?profileId=HP1&memberId=HM1001",
+  eventdet: "/EventDetails?eventId=HE1",
+  commbatch: { pathname: "/CommunicationBatchDetail", state: { batchId: "#HB-0001", batchName: "Winter news", title: "Winter news", message: "An example message." } },
+};
+// screens that read the member from the store (the profile page loads it)
+const PROFILE_IN_STORE = ["commhist", "pevents", "docs"];
+
 function App() {
   switch (s) {
+    case "mytable": return <MyTableHost />;
+    case "mytableinf": return <MyTableHost infinite />;
     case "app":
     case "appedit": return <><Expose /><ApplicationMgtDrawer open onClose={noop} /></>;
     case "member": return <MemberHost />;
@@ -260,17 +369,52 @@ function App() {
     case "rsusp": return <SuspendedMembersReport />;
     case "rcancel": return <CancelledMembersReport />;
     case "batchmem": return <Routes><Route path="/batch/:batchId" element={<BatchMemberSummary />} /></Routes>;
+    // 4b-2b: the MyTable importers
+    case "dupapp": return <DuplicateProfileReview open onClose={noop} applicationId="HAP1" applicationStatus="submitted" onReviewUpdated={noop} />;
+    case "apptabs": return <div style={{ height: 900, display: "flex", flexDirection: "column" }}><AppTabs profileId="HP1" /></div>;
+    case "commhist": return <CommunicationHistory />;
+    case "docs": return <DoucmentsById profileId="HP1" profile={PROFILE_HP1} registerActions={noop} />;
+    case "ccrhist": return <ChangeCategoryDrawer inline columnHistory={CC_HIST_COLS} historyData={CC_HIST_ROWS} />;
+    case "pevents": return <ProfileEventsTab profileId="HP1" />;
+    // the ledger in a bounded flex column, as the profile page's tab body holds it
+    case "finance": return <FinanceTabToolbarContext.Provider value={FIN_TOOLBAR}><div style={{ height: 640, display: "flex", flexDirection: "column", overflow: "hidden", background: "#fff" }}><FinanceByID /></div></FinanceTabToolbarContext.Provider>;
+    case "dupmem": return <DuplicateMembers />;
+    case "pdup": return <ProfileDuplicateReview profileId="HP1" open onClose={noop} runDetectionOnOpen={false} onMerged={noop} />;
+    case "remind": return <Reminder open onClose={noop} dataSource={REMIND_ROWS} />;
+    // the empty state
+    case "remind0": return <Reminder open onClose={noop} dataSource={[]} />;
+    case "casesid": return <CasesById />;
+    case "commbatch": return <CommunicationBatchDetail />;
+    case "corrdash": return <CorrespondenceDashboard />;
+    case "inapp": return <InAppNotifications />;
+    case "eventdet": return <EventDetails />;
+    case "cheque": return <Cheque />;
+    case "deduct": return <Deductions />;
+    case "ddauth": return <DirectDebitAuthorization />;
+    case "ddsum": return <DirectDebitSummary />;
+    case "import": return <Import />;
+    case "sorders": return <StandingOrders />;
+    case "newgrad": return <NewGraduate />;
+    case "newjoin": return <NewlyJoint />;
+    case "raf": return <RecruitAFriend />;
+    case "prodtypes": return <ProductTypesManagement />;
+    case "templates": return <TemplatesSummary />;
+    case "tenantmgmt": return <TenantManagement onClose={noop} />;
     default: return <div data-harness-unknown-screen={s}>unknown screen</div>;
   }
 }
 
 localStorage.setItem("token", "harness-token");
 store.dispatch(setInitialized(true));
+if (PROFILE_IN_STORE.includes(s)) store.dispatch({ type: "profileDetails/getProfileDetailsById/fulfilled", meta: { arg: "HP1", requestStatus: "fulfilled" }, payload: PROFILE_HP1 });
+// the transfer drawer's history row (the member's request, as the profile page filters it)
+if (s === "transfer") store.dispatch({ type: "filterTransfer/fetchAndFilterById/fulfilled", meta: { arg: "HP1", requestStatus: "fulfilled" }, payload: { requestDate: "2026-11-02T00:00:00.000Z", currentWorkLocationName: "Riverside Clinic", requestedWorkLocationName: "Hilltop Hospital", reason: "Moving closer to home", notes: "Example note", status: "PENDING" } });
 window.__store = store;
 if (EDIT) setTimeout(() => store.dispatch({ type: "applicationDetails/getApplicationById/fulfilled", payload: APPLICATION }), 800);
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
-    <MemoryRouter initialEntries={[EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s === "hdrroster" ? "/RosterSummary" : s === "hdrremind" ? "/RemindersSummary" : s === "hdrcancb" ? "/Cancallation" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "batchded" ? "/Deductions" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
+    <MemoryRouter initialEntries={[ROUTES[s] ? ROUTES[s] : EDIT ? "/?draftId=HARNESS1" : s === "casedet" ? "/CasesDetails?issueId=I1" : s === "hdrroster" ? "/RosterSummary" : s === "hdrremind" ? "/RemindersSummary" : s === "hdrcancb" ? "/Cancallation" : s.startsWith("hdr") ? "/CasesSummary" : s === "batchmem" ? "/batch/HB1" : s === "batchded" ? "/Deductions" : s === "dashstat" ? "/StatisticsReport" : s === "dashwp" ? "/WorkplaceBreakdownReport" : "/"]}>
+      <LocProbe />
       <AuthorizationContext.Provider value={AUTH}>
         <NotificationProvider>
           <UnsavedFormProvider>

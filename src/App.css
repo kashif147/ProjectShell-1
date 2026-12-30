@@ -1716,6 +1716,11 @@ th.ant-table-cell.ant-table-cell-fix-left.ant-table-cell-fix-left-last {
   z-index: 300;
 }
 
+/* MyTable on the kit Table (4b-2): headers keep their capitalised text */
+.common-table .ps-table__thead>tr>th {
+  text-transform: capitalize;
+}
+
 .common-table .ant-table-thead>tr>th {
   background-color: var(--app-table-header-light-bg) !important;
   color: var(--app-table-header-text) !important;

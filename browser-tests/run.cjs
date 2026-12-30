@@ -239,8 +239,204 @@ async function run() {
   if (HAS_KIT_AUTOCOMPLETE) await runKitMemberSearch(page, clickAt);
   if (HAS_KIT_UPLOAD) await runKitUpload(page, clickAt);
   if (HAS_POSSIBLE_DUPLICATE) await runPossibleDuplicate(page, clickAt);
+  if (HAS_KIT_TABLE) await runKitTable(page, clickAt);
   check("no page errors", pageErrors, []);
   await browser.close();
+}
+
+// ---- the kit Table (Phase 4b-1) on the page in .common-table and in a kit Drawer --------------------
+const HAS_KIT_TABLE = fs.existsSync(path.join(APP, "src/ui/table.jsx"));
+
+async function runKitTable(page, clickAt) {
+  const changes = () => page.evaluate(() => window.__changes);
+  const sel = () => page.evaluate(() => window.__sel);
+  const rowClicks = () => page.evaluate(() => window.__rows);
+  const scope = (id) => `[data-testid="${id}"]`;
+  const th = (id, text) => page.locator(`${scope(id)} .ps-table__thead th`, { hasText: text });
+  const bodyRows = (id) => page.locator(`${scope(id)} tbody tr[data-row-key]`);
+  const colTexts = (id, col) =>
+    page.evaluate(
+      ([s, c]) => [...document.querySelectorAll(`${s} tbody tr[data-row-key]`)].map((tr) => tr.querySelectorAll("td")[c].textContent),
+      [scope(id), col],
+    );
+  // the kit Dropdown keeps a closed panel mounted, hidden
+  const panel = () => page.locator(".ps-table-filter:visible");
+  const filterItem = (text) => page.locator(".ps-table-filter .ps-table-filter__item", { hasText: text });
+  const panelButton = (text) => page.locator(".ps-table-filter button", { hasText: text });
+  // the element a real click at a locator's centre would hit belongs to that locator
+  const hitsItself = (locator) =>
+    locator.first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (hit === el || el.contains(hit));
+    });
+  const kit = async (name, fn, setup) => {
+    try {
+      await page.goto("file://" + path.join(OUT, "table.html"));
+      await page.waitForSelector(".ps-table");
+      if (setup) await setup();
+      await fn();
+    } catch (e) {
+      results.push({ name: `${name}: could not complete`, ok: false, actual: e.message.split("\n")[0], expected: "no error" });
+    }
+  };
+  const openDrawer = async () => {
+    await clickAt(page.locator('[data-testid="open-drawer"]'));
+    await page.waitForSelector(`[data-ps-drawer] ${scope("drawer")} .ps-table`);
+    await page.waitForTimeout(400);
+  };
+
+  await kit("kit table: look inside .common-table", async () => {
+    const m = await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="page"]');
+      const ths = root.querySelectorAll(".ps-table__thead th");
+      const trs = root.querySelectorAll("tbody tr[data-row-key]");
+      const cell = (tr) => getComputedStyle(tr.querySelectorAll("td")[1]);
+      return {
+        density: root.querySelector(".ps-table-wrapper").getAttribute("data-ps-density"),
+        headH: Math.round(ths[1].getBoundingClientRect().height),
+        rowH: Math.round(trs[0].getBoundingClientRect().height),
+        evenBg: cell(trs[0]).backgroundColor,
+        oddBg: cell(trs[1]).backgroundColor,
+        fontSize: cell(trs[0]).fontSize,
+        font: cell(trs[0]).fontFamily.split(",")[0].replace(/"/g, ""),
+        headBg: getComputedStyle(ths[1]).backgroundColor,
+      };
+    });
+    check("kit table: compact density root", m.density, "compact");
+    check("kit table: 32px header and rows in .common-table (legacy 52 / 74px rules do not apply)", [m.headH, m.rowH], [32, 32]);
+    check("kit table: rows not striped by the legacy App.css rules", [m.evenBg, m.oddBg], ["rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
+    check("kit table: 13px Inter", [m.fontSize, m.font], ["13px", "Inter"]);
+    check("kit table: surface-2 header", m.headBg, "rgb(248, 250, 252)");
+  });
+
+  await kit("kit table: sticky header and fixed columns in a scrolling body", async () => {
+    const read = () =>
+      page.evaluate(() => {
+        const root = document.querySelector('[data-testid="page"]');
+        const box = root.querySelector(".ps-table__container").getBoundingClientRect();
+        const head = root.querySelector(".ps-table__thead th:nth-child(3)").getBoundingClientRect();
+        const tr = root.querySelectorAll("tbody tr[data-row-key]")[8];
+        const tds = tr.querySelectorAll("td");
+        const name = tds[1].getBoundingClientRect();
+        const action = tds[tds.length - 1].getBoundingClientRect();
+        return { boxTop: Math.round(box.top), headTop: Math.round(head.top), nameLeft: Math.round(name.left - box.left), actionRight: Math.round(box.right - action.right) };
+      });
+    const before = await read();
+    await page.evaluate(() => {
+      const c = document.querySelector('[data-testid="page"] .ps-table__container');
+      c.scrollTop = 200;
+      c.scrollLeft = 200;
+    });
+    await page.waitForTimeout(200);
+    const after = await read();
+    check("kit table: the header stays at the top of the scrolled body", after.headTop - after.boxTop, before.headTop - before.boxTop);
+    check("kit table: the fixed left column stays put on a horizontal scroll", after.nameLeft, before.nameLeft);
+    check("kit table: the fixed right column stays at the right edge", [before.actionRight, after.actionRight], [0, 0]);
+    check("kit table: a fixed column is the click target (not a scrolled cell under it)", await hitsItself(page.locator(`${scope("page")} tbody tr[data-row-key]`).nth(8).locator("td").nth(1)), true);
+  });
+
+  await kit("kit table: sort and select with real clicks", async () => {
+    await clickAt(th("page", "Amount"));
+    const amounts = (await colTexts("page", 3)).map(Number);
+    check("kit table: header click sorts ascending", amounts, [...amounts].sort((a, b) => a - b));
+    await clickAt(th("page", "Amount"));
+    check("kit table: second click sorts descending", (await colTexts("page", 3))[0], "100");
+    check("kit table: onChange actions", (await changes()).map((c) => c[1] + ":" + c[3]), ["sort:ascend", "sort:descend"]);
+    const box = (n) => bodyRows("page").nth(n).locator("input[type=checkbox]");
+    await clickAt(box(0));
+    check("kit table: a row checkbox click selects the row only", [(await sel()).page.length, (await rowClicks()).length], [1, 0]);
+    check("kit table: the selection bar shows the count", (await page.locator(`${scope("page")} [role=region]`).textContent()).includes("1 selected"), true);
+    await box(3).first().scrollIntoViewIfNeeded();
+    const b = await box(3).first().boundingBox();
+    await page.keyboard.down("Shift");
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await page.keyboard.up("Shift");
+    check("kit table: shift-click selects the range", (await sel()).page.length, 4);
+    await clickAt(page.locator(`${scope("page")} .ps-table-selection-bar__clear`));
+    check("kit table: Clear selection empties it", (await bodyRows("page").locator("input[type=checkbox]:checked").count()), 0);
+    await clickAt(bodyRows("page").nth(2).locator("td").nth(3));
+    check("kit table: a cell click reaches onRow", (await rowClicks()).length, 1);
+  });
+
+  await kit("kit table: column filter on the page", async () => {
+    await clickAt(th("page", "Team").locator(".ps-table__filter-trigger"));
+    check("kit table (page): the filter panel opens", await panel().count(), 1);
+    await clickAt(page.locator(".ps-table-filter input[type=text]"));
+    await page.keyboard.type("no");
+    check("kit table (page): filter search narrows the list", (await page.locator(".ps-table-filter__item").allTextContents()).map((t) => t.trim()), ["North"]);
+    await page.keyboard.press("Enter");
+    check("kit table (page): Enter in the search does not sort", (await changes()).length, 0);
+    await clickAt(filterItem("North"));
+    await clickAt(panelButton("OK"));
+    await page.waitForTimeout(200);
+    check("kit table (page): OK filters the rows", [...new Set(await colTexts("page", 2))], ["North"]);
+    check("kit table (page): onChange filter", (await changes()).map((c) => [c[1], c[2]]), [["filter", ["North"]]]);
+    check("kit table (page): the panel closes", await panel().count(), 0);
+  });
+
+  await kit("kit table: column filter in a kit Drawer", async () => {
+    await openDrawer();
+    await clickAt(th("drawer", "Team").locator(".ps-table__filter-trigger"));
+    check("kit table (drawer): the filter panel opens above the drawer", await panel().count(), 1);
+    check("kit table (drawer): a click on a filter value lands on it", await hitsItself(filterItem("East")), true);
+    await clickAt(filterItem("East"));
+    await clickAt(filterItem("West"));
+    await clickAt(panelButton("OK"));
+    await page.waitForTimeout(200);
+    check("kit table (drawer): OK filters the rows", [...new Set(await colTexts("drawer", 2))].sort(), ["East", "West"]);
+    check("kit table (drawer): the drawer stays open", [await page.locator("[data-ps-drawer] .ps-drawer").count(), await page.evaluate(() => window.__closes)], [1, 0]);
+    await clickAt(th("drawer", "Team").locator(".ps-table__filter-trigger"));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    check("kit table (drawer): Escape closes only the filter panel", [await panel().count(), await page.locator("[data-ps-drawer] .ps-drawer").count()], [0, 1]);
+  });
+
+  await kit("kit table: selection and pages in a kit Drawer", async () => {
+    await openDrawer();
+    await clickAt(page.locator(`${scope("drawer")} .ps-table__thead input[type=checkbox]`));
+    check("kit table (drawer): select-all picks the page's 10 rows", (await sel()).drawer.length, 10);
+    await clickAt(page.locator(`${scope("drawer")} .ps-pagination li[title="2"]`));
+    check("kit table (drawer): page 2 shows rows 11-20", (await colTexts("drawer", 1))[0], "Member 11");
+    check("kit table (drawer): onChange paginate", (await changes()).map((c) => c[1]), ["paginate"]);
+    check("kit table (drawer): the header box is clear on the new page", await page.locator(`${scope("drawer")} .ps-table__thead input[type=checkbox]`).isChecked(), false);
+    check("kit table (drawer): the drawer stays open", await page.locator("[data-ps-drawer] .ps-drawer").count(), 1);
+  });
+
+  // Classic (non-overlay) scrollbars, as on Windows and on a Mac set to show them: headless Chrome
+  // hides scrollbars, so this part runs in its own browser without --hide-scrollbars and forces
+  // 15px scrollbars.
+  try {
+    const { chromium } = require("playwright-core");
+    const opts = process.env.PS_CHROME_PATH ? { executablePath: process.env.PS_CHROME_PATH } : { channel: "chrome" };
+    const b2 = await chromium.launch({ ...opts, ignoreDefaultArgs: ["--hide-scrollbars"] });
+    const p2 = await b2.newPage({ viewport: { width: 1400, height: 900 } });
+    await p2.goto("file://" + path.join(OUT, "table.html"));
+    await p2.addStyleTag({ content: "::-webkit-scrollbar{width:15px;height:15px;background:#eee}::-webkit-scrollbar-thumb{background:#999}" });
+    await p2.waitForSelector(".ps-table");
+    await p2.waitForTimeout(200);
+    const m = await p2.evaluate(() => {
+      const root = document.querySelector('[data-testid="page"]');
+      const c = root.querySelector(".ps-table__container");
+      const ths = [...root.querySelectorAll(".ps-table__thead th")];
+      const tds = [...root.querySelectorAll("tbody tr[data-row-key]")[0].querySelectorAll("td")];
+      const action = tds[tds.length - 1].getBoundingClientRect();
+      const inner = c.getBoundingClientRect().left + c.clientLeft + c.clientWidth;
+      return {
+        scrollbar: c.offsetWidth - c.clientWidth > 0,
+        aligned: ths.every((h, i) => Math.round(h.getBoundingClientRect().left) === Math.round(tds[i].getBoundingClientRect().left) && Math.round(h.getBoundingClientRect().width) === Math.round(tds[i].getBoundingClientRect().width)),
+        actionGap: Math.round(inner - action.right),
+        wrapperFits: root.querySelector(".ps-table-wrapper").getBoundingClientRect().width <= root.getBoundingClientRect().width,
+      };
+    });
+    await b2.close();
+    check("kit table (classic scrollbars): the body shows a scrollbar", m.scrollbar, true);
+    check("kit table (classic scrollbars): header and body columns line up", m.aligned, true);
+    check("kit table (classic scrollbars): the fixed right column ends at the scrollbar, not under it", m.actionGap, 0);
+    check("kit table (classic scrollbars): the table fits its container", m.wrapperFits, true);
+  } catch (e) {
+    results.push({ name: "kit table (classic scrollbars): could not complete", ok: false, actual: e.message.split("\n")[0], expected: "no error" });
+  }
 }
 
 // ---- the kit Upload / Upload.Dragger (Phase 3g) in a kit Drawer -----------------------------------
@@ -1193,6 +1389,7 @@ async function runKitSelect(page, clickAt) {
     }
     if (HAS_KIT_UPLOAD) await bundle(css, "kit-upload.entry.jsx", "upload");
     if (HAS_POSSIBLE_DUPLICATE) await bundle(css, "possible-duplicate.entry.jsx", "dup");
+    if (HAS_KIT_TABLE) await bundle(css, "kit-table.entry.jsx", "table");
     if (process.env.PS_BROWSER_DEBUG) console.error("[run] bundled");
     await run();
   } catch (e) {

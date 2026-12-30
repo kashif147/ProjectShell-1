@@ -11,6 +11,7 @@
  *   --after    default: this working tree (uncommitted changes included).
  *   --screens  screen keys (see SCREENS below); "<screen>+<steps>" runs the PRE steps first.
  *   --shots    save a screenshot per screen and side.
+ *   --only tables  only the table parts (4b-2b), requests and errors.
  *   --reuse    reuse the working tree's production CSS from an earlier run (a commit's is always
  *              reused once built; the bundles are always rebuilt).
  *
@@ -51,6 +52,9 @@ const BEFORE = opt("before");
 const AFTER = opt("after", ".");
 const SHOTS = flag("shots");
 const REUSE = flag("reuse");
+// --only tables (4b-2b): skip the select, time, date, member search, upload and form parts; the
+// load, the PRE steps, the table parts, requests and errors are still recorded
+const TABLES_ONLY = opt("only") === "tables";
 if (!BEFORE) {
   console.error("usage: compare.cjs --before <git ref> [--after <ref|path>] [--screens a,b] [--shots] [--reuse]");
   process.exit(2);
@@ -74,6 +78,8 @@ const RO_FORM = RO_CTL.split(", ").map((c) => `.payment-form-drawer__panel form 
 const RO_TENANT = RO_CTL.split(", ").map((c) => `.tenant-readonly-scope ${c}`).join(", ");
 const BIC_CSS = "input.payment-form-drawer__bic-input, .payment-form-drawer__bic-input input";
 const PRE = {
+  // 4b-2b: the profile page's Applications tab (AppTabs' own MyTable)
+  apptabs: [`css:[role="tab"]:has-text("Applications")`],
   // 3e: pick the 20th in the effective date's calendar, then Add and Submit (the first press only turns the button into Submit; the payload is posted to the sink)
   "creditnote+submit": ["date:0:20", "Add", "Submit"],
   claim: ["Create", "text:Critical Illness Scheme"],
@@ -182,7 +188,45 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantb
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "payso+fonts", "paysd+fonts", "paydd+fonts", "paydd+icons", "paydd+errfont", "payso+onfile", "paysoa", "paysda", "paydda", "tenantro", "tenantro+life", "tenantro+org", "tenantro+brand", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
   "rjoin", "rleave", "rnew", "rresign", "rsusp", "rcancel", "ced+sched", "officehours", "hdrroster", "hdrfilter+time",
-  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err", "yearend+err", "batchpay", "batchded", "manpay"];
+  "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err", "yearend+err", "batchpay", "batchded", "manpay", "mytable", "mytableinf",
+  // 4b-2b: the MyTable importers (permmgmt, rolemgmt, usermgmt, transfer and history are above)
+  "dupapp", "apptabs", "commhist", "docs", "ccrhist", "pevents", "finance", "dupmem", "pdup", "remind", "remind0", "casesid", "commbatch", "corrdash", "inapp", "eventdet",
+  "cheque", "deduct", "ddauth", "ddsum", "import", "sorders", "newgrad", "newjoin", "raf", "prodtypes", "templates", "tenantmgmt"];
+// 4b-2b: row action buttons clicked in the first row by the "deep" table part ("css:<selector>" or
+// "text:<exact text>"); only actions that open a local drawer, menu or confirmation, never one that
+// submits or deletes at once
+const ROWACT = {
+  // edit / view icons open the record's drawer; delete opens a confirmation (Escape closes it)
+  tenantmgmt: ["css:td:last-child .ant-space-item:first-child svg", "css:td:last-child .ant-space-item:last-child svg"],
+  rolemgmt: ["css:td:last-child .ant-space-item:first-child svg", "css:td:last-child .ant-space-item:nth-child(2) span"],
+  usermgmt: ["css:td:last-child .ant-space-item:first-child *", "css:td:last-child .ant-space-item:nth-child(2) *"],
+  permmgmt: ["css:td:last-child .ant-space-item:first-child *"],
+  templates: ['css:button[title="Preview"]', 'css:button[title="Delete"]'],
+  prodtypes: ["css:td:last-child .ant-space-item:nth-child(2) *", "css:td:last-child .ant-space-item:last-child *"],
+  // Tag (a confirmation) and Merge (the merge drawer); View Details opens a new browser tab and is left out
+  dupapp: ["css:.duplicate-review-actions .ant-space-item:nth-child(2) button", "css:.duplicate-review-actions .ant-space-item:nth-child(3) button"],
+  // the batch name links (navigation inside the app)
+  deduct: ['css:span[style*="underline"]'],
+  sorders: ['css:span[style*="underline"]'],
+  import: ['css:span[style*="underline"]'],
+  newgrad: ["css:a"],
+  newjoin: ["css:a"],
+  raf: ["css:a"],
+  cheque: ["css:a"],
+  ddsum: ["css:span[style*='cursor: pointer']"],
+  // Review & Merge opens the merge drawer; the batch name in-app link navigates; the "more" button
+  // (no menu wired) is clicked to show it opens nothing and stops the row click
+  dupmem: ["text:Review & Merge"],
+  inapp: ['css:div[style*="cursor: pointer"]', "css:button"],
+  corrdash: ["css:button"],
+  casesid: ["text:View", "text:Edit"],
+  // the PDF download button (its GET is recorded and aborted offline)
+  docs: ["css:td:last-child button"],
+  // Merge this Profile (the merge drawer)
+  pdup: ["css:td:last-child .ant-space-item:nth-child(2) button"],
+  // the registration status tag opens the registration drawer
+  eventdet: ['css:.ant-tag[style*="cursor: pointer"]'],
+};
 const SCREENS = opt("screens") ? opt("screens").split(",") : ALL;
 
 // ---- trees -------------------------------------------------------------------------------------
@@ -322,7 +366,7 @@ async function runScreen(browser, side, screen, runDir) {
       return `multipart[${parts.join(", ")}]${q.headers()["x-requested-with"] ? " xrw" : ""}`;
     };
     if (q.method() !== "OPTIONS" && phase !== "load") reqs.push(`${phase}: ${q.method()} ${where}${q.method() === "GET" ? "" : " " + body()}`);
-    const f = fixture(q.method(), url.pathname);
+    const f = fixture(q.method(), url.pathname, url.search);
     return f ? r.fulfill(f) : r.abort();
   });
   const loadPage = async () => {
@@ -559,6 +603,10 @@ async function runScreen(browser, side, screen, runDir) {
 
   // with --shots, the screen as the selects are read (the act steps below change it)
   if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-pre.png`), fullPage: true });
+  if (TABLES_ONLY) {
+    out.dates = [];
+    out.form = null;
+  } else {
 
   // mark the selects (outside popups) in page order
   const n = await p.evaluate((sel) => {
@@ -1308,6 +1356,585 @@ async function runScreen(browser, side, screen, runDir) {
     out.up.push([i, st]);
   }
 
+  }
+  // 4b: every table (antd Table or the kit's), from a fresh load after the steps. Behaviour
+  // ("tables"): the header texts, the row count, the first rows' cell texts, checkboxes, then by
+  // real mouse clicks: the first sortable header twice (rows and aria-sort after each), the first
+  // row's checkbox (checked count), a cell of the second row (what it opens is in `reqs`), and
+  // each column filter's values (opened, read, closed by Escape). Look ("tableLook", an approved
+  // visual change reads DIFF): header and row heights, font, the first cells' padding and colours.
+  phase = "table";
+  out.tables = [];
+  out.tableLook = [];
+  try {
+    await loadPage();
+    await runPre(false);
+    await p.waitForTimeout(500);
+    const TW = ".ant-table-wrapper, .ps-table-wrapper";
+    const count = await p.evaluate((TW) => {
+      const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(".ant-table-wrapper, .ps-table-wrapper") && w.getClientRects().length);
+      document.querySelectorAll("[data-tcmp4]").forEach((el) => el.removeAttribute("data-tcmp4"));
+      ws.forEach((w, i) => w.setAttribute("data-tcmp4", String(i)));
+      return ws.length;
+    }, TW);
+    const state = (i) => p.evaluate((i) => {
+      const w = document.querySelector(`[data-tcmp4="${i}"]`);
+      if (!w) return null;
+      const own = (el) => el.closest(".ant-table-wrapper, .ps-table-wrapper") === w;
+      // rows by class: antd leaves out data-row-key when a row has no key
+      const rows = [...w.querySelectorAll("tbody tr.ps-table__row, tbody tr.ant-table-row")].filter(own);
+      const data = (tr) => [...tr.children].filter((td) => !td.querySelector("input[type=checkbox], input[type=radio]") && !td.querySelector("button[aria-label='Expand row'], button[aria-label='Collapse row']"));
+      const ths = [...w.querySelectorAll("thead th")].filter(own);
+      const text = (el) => (el.innerText || "").replace(/\s+/g, " ").trim();
+      return {
+        heads: ths.map(text).filter(Boolean),
+        sorted: ths.filter((th) => th.getAttribute("aria-sort")).map((th) => `${text(th)}:${th.getAttribute("aria-sort")}`),
+        rows: rows.length,
+        first: rows.slice(0, 3).map((tr) => data(tr).map(text)),
+        boxes: rows.filter((tr) => tr.querySelector("input[type=checkbox], input[type=radio]")).length,
+        checked: rows.filter((tr) => tr.querySelector("input:checked")).length,
+        headBox: !!ths.find((th) => th.querySelector("input[type=checkbox]")),
+        filters: ths.filter((th) => th.querySelector(".ant-table-filter-trigger, .ps-table__filter-trigger")).map(text),
+        empty: text([...w.querySelectorAll(".ant-table-placeholder, .ps-table__placeholder")].filter(own)[0] || document.createElement("i")),
+      };
+    }, i);
+    const clickEl = async (css) => {
+      const loc = typeof css === "string" ? p.locator(css).first() : css;
+      await loc.scrollIntoViewIfNeeded();
+      const b = await loc.boundingBox();
+      if (!b) return false;
+      await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await p.waitForTimeout(500);
+      return true;
+    };
+    for (let i = 0; i < count; i++) {
+      const T = `[data-tcmp4="${i}"]`;
+      const st = [["load", await state(i)]];
+      out.tableLook.push([i, await p.evaluate((i) => {
+        const w = document.querySelector(`[data-tcmp4="${i}"]`);
+        const R = Math.round;
+        const tr = w.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row");
+        const th = [...w.querySelectorAll("thead th")].find((x) => (x.innerText || "").trim());
+        const td = tr && [...tr.children].find((x) => (x.innerText || "").trim());
+        const cs = (el) => el && getComputedStyle(el);
+        return {
+          headH: th && R(th.getBoundingClientRect().height),
+          rowH: tr && R(tr.getBoundingClientRect().height),
+          font: td && `${cs(td).fontSize} ${cs(td).fontFamily.split(",")[0]}`,
+          pad: td && `${cs(td).paddingTop} ${cs(td).paddingLeft}`,
+          headBg: th && cs(th).backgroundColor,
+          rowBg: td && cs(td).backgroundColor,
+          width: R(w.getBoundingClientRect().width),
+        };
+      }, i)]);
+      try {
+        // sort: the first sortable header, twice
+        const sortable = `${T} thead th.ant-table-column-has-sorters, ${T} thead th.ps-table__th--sortable`;
+        if (await p.locator(sortable).count()) {
+          for (const k of ["sort1", "sort2"]) {
+            await clickEl(sortable);
+            st.push([k, await state(i)]);
+          }
+        }
+        // select: the first row's checkbox
+        const box = `${T} tbody tr.ps-table__row input[type=checkbox], ${T} tbody tr.ant-table-row input[type=checkbox], ${T} tbody tr.ps-table__row input[type=radio], ${T} tbody tr.ant-table-row input[type=radio]`;
+        if (await p.locator(box).count()) {
+          phase = "table:select";
+          await clickEl(box);
+          st.push(["select", await state(i)]);
+        }
+        // a cell of the second row (a row click may open a drawer or navigate: shown in reqs)
+        // the second data row by index, not :nth-child (antd's hidden measure row is tbody's first child)
+        const dataRows = p.locator(`${T} tbody tr.ps-table__row, ${T} tbody tr.ant-table-row`);
+        if (await dataRows.count() > 1) {
+          phase = "table:rowclick";
+          await clickEl(dataRows.nth(1).locator("td:last-child"));
+          st.push(["rowclick", { url: await p.evaluate(() => window.location.search), loc: await p.evaluate(() => window.__loc || null), drawers: await p.locator(".ps-drawer, .ant-drawer-open").count() }]);
+          await p.keyboard.press("Escape");
+          await p.waitForTimeout(300);
+        }
+        // filters: each trigger opened, its values read, closed with Escape
+        // visible triggers only (antd's sticky header can hold a hidden copy)
+        const triggers = await p.evaluate((T) => {
+          const all = [...document.querySelectorAll(`${T} .ant-table-filter-trigger, ${T} .ps-table__filter-trigger`)].filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+          }).filter((el, k, arr) => {
+            // one per column (antd's sticky header keeps a measuring copy of the header row)
+            const name = (el.closest("th")?.innerText || "").trim();
+            if (!name || el.closest('[aria-hidden="true"]')) return false;
+            return arr.findIndex((o) => (o.closest("th")?.innerText || "").trim() === name) === k;
+          });
+          document.querySelectorAll("[data-tf4]").forEach((el) => el.removeAttribute("data-tf4"));
+          all.forEach((el, f) => el.setAttribute("data-tf4", String(f)));
+          return all.length;
+        }, T);
+        for (let f = 0; f < triggers; f++) {
+          phase = "table:filter";
+          await clickEl(`[data-tf4="${f}"]`);
+          const values = await p.evaluate(() =>
+            [...document.querySelectorAll(".ant-table-filter-dropdown .ant-dropdown-menu-item, .ps-table-filter__item")]
+              .filter((el) => el.getClientRects().length)
+              .map((el) => el.innerText.trim()),
+          );
+          st.push([`filter${f}`, values]);
+          await p.keyboard.press("Escape");
+          await p.waitForTimeout(300);
+        }
+        // the first filter applied: its first value, then OK (rows after)
+        if (triggers) {
+          phase = "table:filter-ok";
+          await clickEl('[data-tf4="0"]');
+          const item = ".ant-table-filter-dropdown .ant-dropdown-menu-item, .ps-table-filter__item";
+          const first = p.locator(item).filter({ visible: true }).first();
+          const fb = await first.boundingBox();
+          await p.mouse.click(fb.x + fb.width / 2, fb.y + fb.height / 2);
+          await p.waitForTimeout(300);
+          const ok = p.locator(".ant-table-filter-dropdown button, .ps-table-filter button").filter({ hasText: /^OK$/ }).filter({ visible: true }).first();
+          const ob = await ok.boundingBox();
+          await p.mouse.click(ob.x + ob.width / 2, ob.y + ob.height / 2);
+          await p.waitForTimeout(500);
+          st.push(["filterOk", await state(i)]);
+        }
+      } catch (e) {
+        st.push(["err", e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)]);
+      }
+      out.tables.push([i, st]);
+    }
+  } catch (e) {
+    out.tables.push(["err", e.message.split("\n")[0].slice(0, 80)]);
+  }
+
+  // 4b-2b: the table driven in depth, from a fresh load after the steps (the first table with rows,
+  // else the first table). Behaviour ("deep", compared): every sortable header (up to 6) clicked
+  // three times (ascending, descending, cleared: the first rows after each); every column filter
+  // opened, its first value picked, OK (rows), opened again, Reset, then Escape (rows after each);
+  // the select-all box (checked rows, the page's "selected" texts) and once more to clear; the
+  // smallest page size, then the next page (rows, the pager's total); the ROWACT buttons of the
+  // first row (the overlays they open), each closed with Escape; a plain data cell of the second row
+  // (the router location and the overlays); the scroll container scrolled right and to the bottom
+  // (the header against the body, the last row against the container); in infinite mode, the
+  // footer text and the rows after each scroll to the bottom. Accessibility ("a11y", compared, read
+  // before reporting a difference): the table's roles and headers, aria-sort, row checkbox and
+  // pager labels, the selection bar, and what real Tab presses reach; "axe": axe-core's WCAG 2.x
+  // A/AA violations inside the table's host (rule id, impact, node count).
+  phase = "deep";
+  out.deep = [];
+  out.a11y = null;
+  out.axe = null;
+  try {
+    await loadPage();
+    await runPre(false);
+    await p.waitForTimeout(500);
+    const ok = await p.evaluate(() => {
+      const TW = ".ant-table-wrapper, .ps-table-wrapper";
+      const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(TW) && w.getClientRects().length);
+      document.querySelectorAll("[data-tdeep]").forEach((el) => el.removeAttribute("data-tdeep"));
+      const w = ws.find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row")) || ws[0];
+      if (!w) return false;
+      w.setAttribute("data-tdeep", "1");
+      // the MyTable host (its pager sits beside the table)
+      const host = w.closest(".common-table") || w.parentElement;
+      host.setAttribute("data-tdeep-host", "1");
+      return true;
+    });
+    if (!ok) throw new Error("no table");
+    const T = '[data-tdeep="1"]';
+    const H = '[data-tdeep-host="1"]';
+    const D = (k, v) => out.deep.push([k, v]);
+    const rows = () => p.evaluate((T) => {
+      const w = document.querySelector(T);
+      const own = (el) => el.closest(".ant-table-wrapper, .ps-table-wrapper") === w;
+      const text = (el) => (el.innerText || "").replace(/\s+/g, " ").trim();
+      const trs = [...w.querySelectorAll("tbody tr.ps-table__row, tbody tr.ant-table-row")].filter(own);
+      const data = (tr) => [...tr.children].filter((td) => !td.querySelector("input[type=checkbox], input[type=radio]")).map(text).filter(Boolean).slice(0, 3).join(" | ");
+      return { n: trs.length, first: trs.slice(0, 3).map(data), last: trs.length ? data(trs[trs.length - 1]) : null, checked: trs.filter((tr) => tr.querySelector("input:checked")).length };
+    }, T);
+    const overlays = () => p.evaluate(() => {
+      const vis = (e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return b.width > 0 && b.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && cs.opacity !== "0"; };
+      const sel = ".ps-drawer, .ant-drawer-open .ant-drawer-content, .ps-modal, .ps-dialog, .ant-modal-content, [role=dialog], [role=alertdialog], [role=menu], .ant-dropdown:not(.ant-dropdown-hidden), .ps-dropdown__menu, .ant-popover:not(.ant-popover-hidden), .ps-popover, .ps-popconfirm";
+      const all = [...document.querySelectorAll(sel)].filter(vis).filter((e) => !e.closest(".ant-table-filter-dropdown, .ps-table-filter"));
+      // outermost only
+      const top = all.filter((e) => !all.some((o) => o !== e && o.contains(e)));
+      return top.map((e) => (e.innerText || "").replace(/\s+/g, " ").trim().slice(0, 40));
+    });
+    const clickAt = async (loc) => {
+      await loc.scrollIntoViewIfNeeded().catch(() => {});
+      const b = await loc.boundingBox();
+      if (!b) return false;
+      await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await p.waitForTimeout(450);
+      return true;
+    };
+    D("load", await rows());
+    // sorting: each sortable header, three clicks
+    const sortable = `${T} thead th.ant-table-column-has-sorters, ${T} thead th.ps-table__th--sortable`;
+    const ns = await p.evaluate((css) => {
+      const ths = [...document.querySelectorAll(css)].filter((th) => th.getClientRects().length && !th.closest('[aria-hidden="true"]'));
+      document.querySelectorAll("[data-tsort]").forEach((el) => el.removeAttribute("data-tsort"));
+      const seen = new Set();
+      let k = 0;
+      for (const th of ths) {
+        const name = (th.innerText || "").trim();
+        if (seen.has(name)) continue;
+        seen.add(name);
+        th.setAttribute("data-tsort", String(k++));
+      }
+      return k;
+    }, sortable);
+    for (let k = 0; k < Math.min(ns, 6); k++) {
+      phase = "deep:sort";
+      const th = p.locator(`[data-tsort="${k}"]`);
+      const name = ((await th.innerText().catch(() => "")) || "").replace(/\s+/g, " ").trim();
+      for (const step of ["asc", "desc", "clear"]) {
+        // on the title's own text (the header's centre can hold a help icon that stops the click,
+        // e.g. the ledger's FinanceInfoIcon, and lies elsewhere on each side)
+        await th.scrollIntoViewIfNeeded().catch(() => {});
+        const pt = await th.evaluate((el) => {
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+          const t = walker.nextNode();
+          const r = t ? (() => { const g = document.createRange(); g.selectNodeContents(t); return g.getBoundingClientRect(); })() : el.getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        });
+        await p.mouse.click(pt.x, pt.y);
+        await p.waitForTimeout(450);
+        D(`sort:${name}:${step}`, { aria: await th.getAttribute("aria-sort"), ...(await rows()) });
+      }
+    }
+    // filters: each one picked, OK, then Reset and Escape
+    const nf = await p.evaluate((T) => {
+      const all = [...document.querySelectorAll(`${T} .ant-table-filter-trigger, ${T} .ps-table__filter-trigger`)].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && !el.closest('[aria-hidden="true"]');
+      });
+      const names = [];
+      document.querySelectorAll("[data-tfd]").forEach((el) => el.removeAttribute("data-tfd"));
+      for (const el of all) {
+        const name = (el.closest("th")?.innerText || "").trim();
+        if (names.includes(name)) continue;
+        el.setAttribute("data-tfd", String(names.length));
+        names.push(name);
+      }
+      return names.length;
+    }, T);
+    const ITEM = ".ant-table-filter-dropdown .ant-dropdown-menu-item, .ps-table-filter__item";
+    const FBTN = (re) => p.locator(".ant-table-filter-dropdown button, .ps-table-filter button").filter({ hasText: re }).filter({ visible: true }).first();
+    for (let f = 0; f < nf; f++) {
+      phase = "deep:filter";
+      const trig = p.locator(`[data-tfd="${f}"]`);
+      const name = ((await trig.evaluate((el) => el.closest("th")?.innerText || "").catch(() => "")) || "").replace(/\s+/g, " ").trim();
+      try {
+        await clickAt(trig);
+        const items = p.locator(ITEM).filter({ visible: true });
+        let values = await items.allInnerTexts();
+        // a custom filterDropdown (e.g. a checkbox group that confirms on change): its first label
+        const custom = p.locator(".ant-table-filter-dropdown label, .ps-table-filter label").filter({ visible: true });
+        const isCustom = !values.length && (await custom.count()) > 0;
+        if (isCustom) {
+          values = await custom.allInnerTexts();
+          await clickAt(custom.first());
+        } else {
+          if (values.length) await clickAt(items.first());
+          await clickAt(FBTN(/^OK$/));
+        }
+        D(`filter:${name}:ok`, { values: values.map((v) => v.trim()), ...(await rows()), active: await trig.evaluate((el) => /active/.test(el.className)) });
+        if (f === 0 && SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-filtered.png`), fullPage: true });
+        await clickAt(trig);
+        await clickAt(FBTN(/^Reset$/));
+        D(`filter:${name}:reset`, await rows());
+        await p.keyboard.press("Escape");
+        await p.waitForTimeout(450);
+        D(`filter:${name}:closed`, { ...(await rows()), active: await trig.evaluate((el) => /active/.test(el.className)), open: await p.locator(ITEM).filter({ visible: true }).count() });
+      } catch (e) {
+        D(`filter:${name}:err`, e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80));
+        await p.keyboard.press("Escape");
+      }
+    }
+    // select-all, the page's "selected" texts, then clear
+    const all = p.locator(`${T} thead input[type=checkbox]`).first();
+    if (await all.count()) {
+      phase = "deep:selectall";
+      const selTexts = () => p.evaluate(() => (document.getElementById("hw").innerText || "").split("\n").map((l) => l.trim()).filter((l) => /selected/i.test(l)).slice(0, 4));
+      await clickAt(all);
+      D("selectall", { ...(await rows()), head: await all.isChecked(), texts: await selTexts(), bar: await p.evaluate(() => [...document.querySelectorAll(".ps-table-selection-bar")].map((b) => b.getAttribute("aria-label"))) });
+      if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-selected.png`), fullPage: true });
+      await clickAt(all);
+      D("selectall:clear", { ...(await rows()), head: await all.isChecked(), texts: await selTexts() });
+    }
+    // pagination: the smallest page size, then the next page
+    const pager = p.locator(`${H} .ps-pagination, ${H} .ant-pagination`).first();
+    if (await pager.count()) {
+      phase = "deep:page";
+      const total = () => pager.locator(".ps-pagination__total, .ant-pagination-total-text").first().innerText().catch(() => null);
+      D("page:load", { total: await total() });
+      const size = pager.locator(".ps-pagination__size-changer, .ant-pagination-options-size-changer").first();
+      if (await size.count()) {
+        await clickAt(size);
+        const opts = p.locator(SEL.option).filter({ visible: true });
+        const texts = (await opts.allInnerTexts()).map((t) => t.trim());
+        // never "All" (the known NaN page size)
+        if (texts.length && !/NaN|All/.test(texts[0])) await clickAt(opts.first());
+        else await p.keyboard.press("Escape");
+        D("page:size", { options: texts, total: await total(), ...(await rows()) });
+      }
+      const next = pager.locator(".ps-pagination__next, .ant-pagination-next").first();
+      if (await next.count()) {
+        await clickAt(next);
+        D("page:next", { total: await total(), ...(await rows()) });
+      }
+    }
+    // row actions (ROWACT): click, record the overlays, Escape
+    for (const a of ROWACT[screen] || ROWACT[screen.split("+")[0]] || []) {
+      phase = "deep:rowact";
+      try {
+        await loadPage();
+        await runPre(false);
+        await p.waitForTimeout(400);
+        await p.evaluate(() => {
+          const TW = ".ant-table-wrapper, .ps-table-wrapper";
+          const w = [...document.querySelectorAll(TW)].find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row"));
+          if (w) w.setAttribute("data-tdeep", "1");
+        });
+        const row = p.locator(`${T} tbody tr.ps-table__row, ${T} tbody tr.ant-table-row`).first();
+        const el = a.startsWith("text:") ? row.getByText(a.slice(5), { exact: true }).first() : row.locator(a.slice(4)).first();
+        await clickAt(el);
+        await p.waitForTimeout(500);
+        D(`rowact:${a}`, { overlays: await overlays(), loc: await p.evaluate(() => window.__loc || null) });
+        await p.keyboard.press("Escape");
+        await p.waitForTimeout(400);
+        D(`rowact:${a}:esc`, { overlays: await overlays() });
+      } catch (e) {
+        D(`rowact:${a}:err`, e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80));
+      }
+    }
+    // a plain data cell of the second row (no button, link, input or switch inside)
+    phase = "deep:rowclick";
+    await loadPage();
+    await runPre(false);
+    await p.waitForTimeout(400);
+    await p.evaluate(() => {
+      const TW = ".ant-table-wrapper, .ps-table-wrapper";
+      const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(TW) && w.getClientRects().length);
+      const w = ws.find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row")) || ws[0];
+      if (w) w.setAttribute("data-tdeep", "1");
+      const host = w && (w.closest(".common-table") || w.parentElement);
+      if (host) host.setAttribute("data-tdeep-host", "1");
+      document.querySelectorAll("[data-tcell]").forEach((el) => el.removeAttribute("data-tcell"));
+      const tr = w && w.querySelectorAll("tbody tr.ps-table__row, tbody tr.ant-table-row")[1];
+      const td = tr && [...tr.children].find((c) => (c.innerText || "").trim() && !c.querySelector("button, a, input, [role=button], [role=switch], .ant-switch, .ps-switch"));
+      if (td) td.setAttribute("data-tcell", "1");
+    });
+    if (await p.locator('[data-tcell="1"]').count()) {
+      const locBefore = await p.evaluate(() => window.__loc || null);
+      await clickAt(p.locator('[data-tcell="1"]'));
+      await p.waitForTimeout(500);
+      D("rowclick", { moved: JSON.stringify(locBefore) !== JSON.stringify(await p.evaluate(() => window.__loc || null)), loc: await p.evaluate(() => window.__loc || null), overlays: await overlays() });
+      await p.keyboard.press("Escape");
+      await p.waitForTimeout(400);
+    }
+    // an expandable row: open the first, then close it
+    const exp = p.locator(`${T} tbody tr.ps-table__row button[aria-label='Expand row'], ${T} tbody tr.ant-table-row .ant-table-row-expand-icon`).first();
+    if (await exp.count()) {
+      phase = "deep:expand";
+      const expanded = () => p.evaluate((T) => [...document.querySelector(T).querySelectorAll("tr.ant-table-expanded-row, tr.ps-table__expanded-row")].filter((tr) => tr.getClientRects().length && getComputedStyle(tr).display !== "none").map((tr) => (tr.innerText || "").replace(/\s+/g, " ").trim().slice(0, 60)), T);
+      await clickAt(exp);
+      D("expand:open", await expanded());
+      await clickAt(p.locator(`${T} tbody tr.ps-table__row button[aria-label='Collapse row'], ${T} tbody tr.ant-table-row .ant-table-row-expand-icon-expanded`).first());
+      D("expand:close", await expanded());
+    }
+    // scrolling: right, then to the bottom
+    phase = "deep:scroll";
+    const geo = () => p.evaluate((T) => {
+      const w = document.querySelector(T);
+      const R = Math.round;
+      const sc = w.querySelector(".ps-table__container") || w.querySelector(".ant-table-body") || w.querySelector(".ant-table-content");
+      if (!sc) return null;
+      const ths = [...w.querySelectorAll("thead th")].filter((th) => th.getClientRects().length && !th.closest('[aria-hidden="true"]') && (th.innerText || "").trim());
+      const tr = w.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row");
+      const tds = tr ? [...tr.children] : [];
+      // the header cell and the body cell of the same column, by the header's text order
+      const allTh = [...w.querySelectorAll("thead tr:last-child th")].filter((th) => !th.closest('[aria-hidden="true"]') && th.getClientRects().length);
+      const k = allTh.indexOf(ths[Math.min(2, ths.length - 1)]);
+      const th = allTh[k];
+      const td = tds[k];
+      const sb = sc.getBoundingClientRect();
+      const trs = [...w.querySelectorAll("tbody tr.ps-table__row, tbody tr.ant-table-row")];
+      const lastB = trs.length ? trs[trs.length - 1].getBoundingClientRect() : null;
+      const thead = w.querySelector("thead");
+      return {
+        x: sc.scrollWidth > sc.clientWidth + 1, y: sc.scrollHeight > sc.clientHeight + 1,
+        left: R(sc.scrollLeft), top: R(sc.scrollTop),
+        // header and body column edges (0 = aligned)
+        align: th && td ? R(th.getBoundingClientRect().left - td.getBoundingClientRect().left) : null,
+        // the header row's top against the scroll area's (0 = the sticky header stays in view)
+        headIn: thead && th ? R(th.getBoundingClientRect().top - (w.querySelector(".ant-table-header") || sc).getBoundingClientRect().top) : null,
+        lastIn: lastB ? lastB.bottom <= sb.bottom + 1 : null,
+        footerBelow: (() => { const f = w.closest(".common-table") && w.closest(".common-table").querySelector(".tbl-footer"); return f && lastB ? R(f.getBoundingClientRect().top - Math.min(lastB.bottom, sb.bottom)) >= 0 : null; })(),
+      };
+    }, T);
+    D("scroll:load", await geo());
+    const scrollTo = (left, top) => p.evaluate(([T, left, top]) => {
+      const w = document.querySelector(T);
+      const sc = w.querySelector(".ps-table__container") || w.querySelector(".ant-table-body") || w.querySelector(".ant-table-content");
+      if (left != null) sc.scrollLeft = left;
+      if (top != null) sc.scrollTop = top;
+      sc.dispatchEvent(new Event("scroll"));
+    }, [T, left, top]);
+    await scrollTo(240, null);
+    await p.waitForTimeout(500);
+    D("scroll:right", await geo());
+    await scrollTo(0, 100000);
+    await p.waitForTimeout(600);
+    D("scroll:bottom", { ...(await geo()), rows: (await rows()).n });
+    // infinite mode: the footer, and more rows after each scroll to the bottom
+    const foot = p.locator(`${H} .tbl-footer`).first();
+    if (await p.locator(`${H} .ps-pagination, ${H} .ant-pagination`).count() === 0 && (await foot.count())) {
+      phase = "deep:infinite";
+      for (let k = 0; k < 3; k++) {
+        await scrollTo(null, 100000);
+        await p.waitForTimeout(600);
+        D(`infinite:${k}`, { footer: (await foot.innerText()).trim(), rows: (await rows()).n, geo: await geo() });
+      }
+    }
+
+    // accessibility, from a fresh load
+    phase = "a11y";
+    await loadPage();
+    await runPre(false);
+    await p.waitForTimeout(400);
+    await p.evaluate(() => {
+      const TW = ".ant-table-wrapper, .ps-table-wrapper";
+      const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(TW) && w.getClientRects().length);
+      const w = ws.find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row")) || ws[0];
+      w.setAttribute("data-tdeep", "1");
+      (w.closest(".common-table") || w.parentElement).setAttribute("data-tdeep-host", "1");
+    });
+    const stat = () => p.evaluate(([T, H]) => {
+      const w = document.querySelector(T);
+      const host = document.querySelector(H);
+      const tables = [...w.querySelectorAll("table")];
+      const ths = [...w.querySelectorAll("thead th")].filter((th) => !th.closest('[aria-hidden="true"]') && th.getClientRects().length);
+      const role = (el) => el.getAttribute("role") || el.tagName.toLowerCase();
+      const label = (el) => el.getAttribute("aria-label") || (el.id && document.querySelector(`label[for="${el.id}"]`)?.innerText) || (el.closest("label")?.innerText || "").trim() || null;
+      const boxes = [...w.querySelectorAll("tbody input[type=checkbox], tbody input[type=radio]")];
+      const head = w.querySelector("thead input[type=checkbox]");
+      const pager = host && host.querySelector(".ps-pagination, .ant-pagination");
+      return {
+        // visible tables (antd's sticky header is a second table)
+        tables: tables.filter((t) => t.getClientRects().length && !t.closest('[aria-hidden="true"]')).map(role),
+        heads: ths.length,
+        headRoles: [...new Set(ths.map((th) => th.getAttribute("role") || "th"))],
+        scope: [...new Set(ths.map((th) => th.getAttribute("scope")))],
+        // header content cut off or overlapping (4b-2b, owner check of the finance Doc Type header):
+        // per header with a problem, [title, truncated text boxes, controls/icons cut off by an
+        // overflow box (by how many px), overlapping control/icon pairs]. Controls/icons are the sorter, the filter
+        // trigger and any other icon or checkbox in the header.
+        headClip: ths.map((th) => {
+          const name = (th.innerText || th.getAttribute("aria-label") || "").trim().split("\n")[0] || "(no text)";
+          const GROUP = ".ps-table__sorter, .ant-table-column-sorter, .ps-table__filter-trigger, .ant-table-filter-trigger";
+          const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
+          const parts = [...th.querySelectorAll(GROUP)].concat([...th.querySelectorAll(".anticon, svg, input[type=checkbox], [role=img]")].filter((e) => !e.closest(GROUP) && !e.parentElement.closest(".anticon, svg"))).filter(vis);
+          const tag = (e) => `${e.tagName.toLowerCase()}${typeof e.className === "string" && e.className ? "." + e.className.trim().split(/\s+/)[0] : ""}${e.getAttribute("aria-label") ? `[${e.getAttribute("aria-label")}]` : ""}`;
+          const px = (n) => Math.round(n * 10) / 10;
+          // a checkbox's own input and its drawn box share one control: one part per control
+          const own = (e) => e.closest("label, .ps-checkbox, .ant-checkbox-wrapper") || e;
+          const cut = [];
+          parts.forEach((e) => {
+            const r = e.getBoundingClientRect();
+            for (let a = e.parentElement; a && a !== th.parentElement; a = a.parentElement) {
+              if (getComputedStyle(a).overflowX === "visible") continue;
+              const b = a.getBoundingClientRect();
+              const by = Math.max(b.left - r.left, r.right - b.right);
+              if (by > 0.5) { cut.push(`${tag(e)} cut ${px(by)}px by ${tag(a)}`); return; }
+            }
+          });
+          const trunc = [th, ...th.querySelectorAll("*")].filter((e) => vis(e) && getComputedStyle(e).overflowX !== "visible" && e.scrollWidth > e.clientWidth + 1).map((e) => `${tag(e)} text ${e.scrollWidth}>${e.clientWidth}`);
+          const overlap = [];
+          for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+            if (parts[i].contains(parts[j]) || parts[j].contains(parts[i]) || own(parts[i]) === own(parts[j])) continue;
+            const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect();
+            const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (w > 0.5 && h > 0.5) overlap.push(`${tag(parts[i])} x ${tag(parts[j])} ${px(w)}px`);
+          }
+          return trunc.length || cut.length || overlap.length ? [name, trunc, cut, overlap] : null;
+        }).filter(Boolean),
+        sorters: ths.filter((th) => th.matches(".ant-table-column-has-sorters, .ps-table__th--sortable")).map((th) => [th.getAttribute("tabindex"), th.getAttribute("aria-sort"), th.getAttribute("aria-label")]),
+        filters: [...w.querySelectorAll(".ant-table-filter-trigger, .ps-table__filter-trigger")].filter((el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]')).map((el) => [el.getAttribute("role"), el.getAttribute("tabindex"), el.getAttribute("aria-label")]),
+        rowBoxes: [boxes.length, [...new Set(boxes.map(label))]],
+        headBox: head ? label(head) : null,
+        pager: pager ? { role: role(pager), items: [...pager.querySelectorAll("li")].length, current: [...pager.querySelectorAll("[aria-current]")].map((e) => e.getAttribute("aria-current")), buttons: [...pager.querySelectorAll("button")].map((b) => [b.getAttribute("aria-label"), b.getAttribute("tabindex")]) } : null,
+        selectionBar: [...document.querySelectorAll(".ps-table-selection-bar")].map((b) => b.getAttribute("aria-label")),
+        busy: w.querySelector("[aria-busy]") ? w.querySelector("[aria-busy]").getAttribute("aria-busy") : null,
+      };
+    }, [T, H]);
+    const a11y = { load: await stat() };
+    // real Tab presses from the top of the page: what inside the table host takes focus
+    await p.evaluate(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); window.scrollTo(0, 0); });
+    await p.mouse.click(2, 2);
+    const reached = {};
+    const order = [];
+    for (let k = 0; k < 120; k++) {
+      await p.keyboard.press("Tab");
+      const what = await p.evaluate(([T, H]) => {
+        const a = document.activeElement;
+        const host = document.querySelector(H);
+        if (!a || a === document.body || !host || !host.contains(a)) return null;
+        if (a.matches("th")) return `sorter:${(a.innerText || "").trim()}`;
+        if (a.closest("thead") && a.matches("input[type=checkbox]")) return "selectall";
+        if (a.closest("tbody") && a.matches("input[type=checkbox], input[type=radio]")) return "rowbox";
+        if (a.closest(".ant-table-filter-trigger, .ps-table__filter-trigger")) return "filter";
+        if (a.closest(".ps-pagination__size-changer, .ant-pagination-options")) return "pagesize";
+        if (a.closest(".ps-pagination, .ant-pagination")) return `pager:${(a.innerText || a.getAttribute("aria-label") || "").trim().slice(0, 12)}`;
+        if (a.closest("tbody")) return `cell:${a.tagName.toLowerCase()}`;
+        return `other:${a.tagName.toLowerCase()}`;
+      }, [T, H]);
+      if (!what) { if (order.length && k > order.length + 40) break; continue; }
+      const kind = what.split(":")[0];
+      reached[kind] = (reached[kind] || 0) + 1;
+      if (order.length < 14) order.push(what);
+      if (reached.pager > 6 || reached.pagesize) {
+        // past the pager: stop
+        if (what.startsWith("pagesize")) break;
+      }
+    }
+    a11y.tab = { reached, order };
+    // the first sorter by keyboard: focus, Enter
+    const s0 = p.locator(sortable).first();
+    if (await s0.count()) {
+      await s0.focus().catch(() => {});
+      const focused = await s0.evaluate((el) => document.activeElement === el);
+      await p.keyboard.press("Enter");
+      await p.waitForTimeout(450);
+      a11y.enterSort = { focused, aria: await s0.getAttribute("aria-sort"), first: (await rows()).first[0] };
+      a11y.sorted = (await stat()).sorters;
+    }
+    // the first row box by keyboard: focus, Space
+    const b0 = p.locator(`${T} tbody tr.ps-table__row input[type=checkbox], ${T} tbody tr.ant-table-row input[type=checkbox], ${T} tbody tr.ps-table__row input[type=radio], ${T} tbody tr.ant-table-row input[type=radio]`).first();
+    if (await b0.count()) {
+      await b0.focus();
+      await p.keyboard.press("Space");
+      await p.waitForTimeout(300);
+      a11y.spaceBox = (await rows()).checked;
+    }
+    out.a11y = a11y;
+    // axe-core (already installed, not a dependency of the app) on the table host
+    phase = "axe";
+    await loadPage();
+    await runPre(false);
+    await p.waitForTimeout(400);
+    await p.addScriptTag({ path: path.join(NM, "axe-core/axe.min.js") });
+    out.axe = await p.evaluate(async () => {
+      const TW = ".ant-table-wrapper, .ps-table-wrapper";
+      const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(TW) && w.getClientRects().length);
+      const w = ws.find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row")) || ws[0];
+      const host = w.closest(".common-table") || w.parentElement;
+      const r = await window.axe.run(host, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] });
+      return r.violations.map((v) => [v.id, v.impact, v.nodes.length]).sort();
+    });
+  } catch (e) {
+    out.deep.push(["err", `${phase}: ${e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)}`]);
+  }
+
   out.reqs = reqs;
   out.errs = errs;
   if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}.png`), fullPage: true });
@@ -1337,10 +1964,16 @@ async function runScreen(browser, side, screen, runDir) {
     const dgeo = (x) => x.dates.map((g) => g && { ...g, impl: undefined });
     const tgeo = (x) => (x.times || []).map((g) => g && { ...g, impl: undefined });
     const fgeo = (x) => (x.form ? { ...x.form, items: x.form.items.map((g) => ({ ...g, label: undefined })) } : null);
-    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], upload: [A.up || [], B.up || []], form: [fgeo(A), fgeo(B)], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
+    const parts = { pre: [A.pre, B.pre], selects: [geo(A), geo(B)], act: [acts(A), acts(B)], dates: [dgeo(A), dgeo(B)], dateAct: [A.dateAct, B.dateAct], times: [tgeo(A), tgeo(B)], timeAct: [A.timeAct || [], B.timeAct || []], reshown: [A.reshown || [], B.reshown || []], msearch: [A.ms || [], B.ms || []], upload: [A.up || [], B.up || []], form: [fgeo(A), fgeo(B)], tables: [A.tables || [], B.tables || []], tableLook: [A.tableLook || [], B.tableLook || []], deep: [A.deep || [], B.deep || []], a11y: [A.a11y ? [A.a11y] : [], B.a11y ? [B.a11y] : []], axe: [A.axe || [], B.axe || []], reqs: [A.reqs, B.reqs], errs: [A.errs, B.errs] };
     const line = Object.entries(parts).map(([k, [a, b]]) => `${k} ${J(a) === J(b) ? "SAME" : "DIFF"}`).join("  ");
     const antdDates = (x) => x.dates.filter((g) => g && g.impl === "antd").length;
     const antdTimes = (x) => (x.times || []).filter((g) => g && g.impl === "antd").length;
+    // a table part that reads SAME because nothing rendered is no evidence: say so
+    const rowsOf = (x) => (x.tables || []).filter(([i]) => i !== "err").map(([, st]) => (st[0] && st[0][1] ? st[0][1].rows : "?"));
+    const guard = (x) => (!(x.tables || []).some(([i]) => i !== "err") ? "NO TABLE" : rowsOf(x).every((r) => !r) ? "EMPTY" : `rows ${rowsOf(x).join("/")}`);
+    // the deep part counts rows by their class (antd leaves out data-row-key on a row whose key is undefined)
+    const deepRows = (x) => { const l = (x.deep || []).find(([k]) => k === "load"); return l ? l[1].n : "-"; };
+    console.log(`${sc.padEnd(14)} tables ${(A.tables || []).length}/${(B.tables || []).length} [${guard(A)} | ${guard(B)}]  deep rows ${deepRows(A)} | ${deepRows(B)}`);
     console.log(`${sc.padEnd(14)} selects ${A.selects.length}/${B.selects.length} (antd ${A.selects.filter((g) => g && g.impl === "antd").length}->${B.selects.filter((g) => g && g.impl === "antd").length})  dates ${A.dates.length}/${B.dates.length} (antd ${antdDates(A)}->${antdDates(B)})  times ${(A.times || []).length}/${(B.times || []).length} (antd ${antdTimes(A)}->${antdTimes(B)})  ${line}`);
     for (const [k, [a, b]] of Object.entries(parts)) {
       if (J(a) === J(b)) continue;
@@ -1350,6 +1983,13 @@ async function runScreen(browser, side, screen, runDir) {
         continue;
       }
       if (!Array.isArray(a)) continue;
+      if (k === "deep") {
+        // by step name: a step one side has and the other lacks shows as such
+        const ma = new Map(a.map(([n, v]) => [n, v]));
+        const mb = new Map(b.map(([n, v]) => [n, v]));
+        for (const n of [...new Set([...ma.keys(), ...mb.keys()])]) if (J(ma.get(n)) !== J(mb.get(n))) console.log(`   deep ${n}`, J(ma.get(n)), "\n     ->", J(mb.get(n)));
+        continue;
+      }
       for (let i = 0; i < Math.max(a.length, b.length); i++) if (J(a[i]) !== J(b[i])) console.log(`   ${k}[${i}]`, J(a[i]), "\n     ->", J(b[i]));
     }
   }
