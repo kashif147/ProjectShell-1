@@ -65,7 +65,8 @@ import {
 } from "@ant-design/icons";
 import { BsThreeDots } from "react-icons/bs";
 import { AlertCircle } from "lucide-react";
-import { batchTriggerState, batchStatusLabel, batchStatusColor } from "../../utils/batchTriggerState";
+import { batchTriggerState, batchStatusLabel, batchStatusColor, isValidationFailedBatch } from "../../utils/batchTriggerState";
+import { resetValidationFailedBatch, RESET_REASON_MAX } from "../../utils/batchValidationReset";
 
 const cardStyle = {
   borderRadius: "12px",
@@ -1460,6 +1461,63 @@ export default function BatchMemberSummary() {
     setTimeout(openDeleteModal, 0);
   };
 
+  // Controlled reset of a validation-failed batch (owner, 2026-12-29): the server resets it to pending only
+  // after establishing that nothing was posted; otherwise nothing changes, or the batch is frozen for
+  // reconciliation. A reason is required and recorded.
+  const isValidationFailed = isValidationFailedBatch(batchInfo);
+  const confirmResetValidation = () => {
+    const draft = { reason: "" };
+    const openResetModal = () => {
+      dialog.confirm({
+        title: "Reset batch to pending",
+        content: (
+          <div className="batch-member-summary-reset-confirm">
+            <p style={{ margin: "0 0 8px" }}>
+              The system first checks that no payment of this batch was posted. If that cannot be confirmed,
+              nothing is changed; if any trace of a posting is found, the batch is frozen for finance
+              reconciliation instead.
+            </p>
+            <label htmlFor="batch-reset-reason" style={{ display: "block", fontWeight: 500, marginBottom: 4 }}>
+              Reason (required)
+            </label>
+            <textarea
+              id="batch-reset-reason"
+              aria-label="Reason for resetting the batch"
+              maxLength={RESET_REASON_MAX}
+              rows={3}
+              style={{ width: "100%", resize: "vertical" }}
+              onChange={(e) => {
+                draft.reason = e.target.value;
+              }}
+            />
+          </div>
+        ),
+        okText: "Reset to pending",
+        cancelText: "Cancel",
+        okType: "primary",
+        autoFocusButton: null,
+        onOk: async () => {
+          if (!batchId) return;
+          const token = localStorage.getItem("token");
+          const outcome = await resetValidationFailedBatch({
+            baseUrl: getAccountServiceBaseUrl(),
+            batchId,
+            reason: draft.reason,
+            post: (url, body) => axios.post(url, body, { headers: { Authorization: `Bearer ${token}` } }),
+          });
+          (message[outcome.level] || message.error)(outcome.text);
+          if (outcome.refresh) refreshData();
+          // keep the dialog open only for a reason the user can correct
+          if (!outcome.ok && !outcome.refresh && outcome.level === "error" && /reason/i.test(outcome.text)) {
+            return Promise.reject(new Error(outcome.text));
+          }
+        },
+      });
+    };
+    // after the dropdown menu closes (as Delete)
+    setTimeout(openResetModal, 0);
+  };
+
   const batchHeaderMenuItems = [
     {
       key: "edit",
@@ -1532,6 +1590,15 @@ export default function BatchMemberSummary() {
       ),
       ...(isPendingBatch ? { onClick: () => confirmDeleteBatch() } : {}),
     },
+    ...(isValidationFailed
+      ? [
+          {
+            key: "reset-validation",
+            label: <span>Reset to pending</span>,
+            onClick: () => confirmResetValidation(),
+          },
+        ]
+      : []),
   ];
 
   if (loading && !batchDetails) {

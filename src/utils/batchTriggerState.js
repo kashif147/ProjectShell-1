@@ -9,7 +9,7 @@ export const FAILED_BATCH_EXPLANATION =
   "Processing of this batch failed part-way, so some of its payments may already be posted to the ledger. It cannot be processed again. Ask finance to review the batch's ledger entries.";
 
 export const VALIDATION_FAILED_EXPLANATION =
-  "This batch failed validation before any payment was posted, so nothing reached the ledger. It cannot be processed as it is. Finance can reset it to pending to correct or delete it.";
+  "This batch failed validation before any payment was posted, so nothing reached the ledger. It cannot be processed as it is. Finance can reset it to pending (Batch actions, Reset to pending) to correct or delete it.";
 
 const normalise = (status) => String(status ?? "").trim().toLowerCase();
 

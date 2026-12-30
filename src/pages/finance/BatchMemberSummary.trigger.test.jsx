@@ -10,8 +10,16 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
 import BatchMemberSummary from "./BatchMemberSummary";
 import { FAILED_BATCH_EXPLANATION, VALIDATION_FAILED_EXPLANATION } from "../../utils/batchTriggerState";
+import { dialog } from "../../ui/dialogs";
+import { message } from "../../ui/feedback";
 
 jest.mock("axios");
+// the kit dialog's open animation (radix Presence -> getComputedStyle) trips over a Tailwind selector jsdom cannot
+// parse; confirm() is captured instead and its content and onOk are exercised directly
+jest.mock("../../ui/dialogs", () => {
+  const actual = jest.requireActual("../../ui/dialogs");
+  return { ...actual, dialog: { ...actual.dialog, confirm: jest.fn() } };
+});
 jest.mock("../../features/profiles/BatchDetailsSlice", () => ({
   getBatchDetailsById: () => ({ type: "test/getBatchDetailsById" }),
   clearBatchDetails: () => ({ type: "test/clearBatchDetails" }),
@@ -153,4 +161,80 @@ test("a 409 BATCH_PROCESSING_FAILED from the API refreshes the batch", async () 
   const before = actions.filter((t) => t === "test/getBatchDetailsById").length;
   fireEvent.click(triggerButton());
   await waitFor(() => expect(actions.filter((t) => t === "test/getBatchDetailsById").length).toBe(before + 1));
+});
+
+// Controlled reset (owner, 2026-12-29): offered only for a validation-failed batch, needs a reason, and the
+// server decides; offline (axios mocked), nothing is sent to any service.
+const resetItem = (items) => items.find((el) => /Reset to pending/.test(el.textContent));
+const resetCalls = () => axios.post.mock.calls.filter(([url]) => /\/batch-details\/reset-validation\//.test(url));
+async function openReset() {
+  const menu = await openActions();
+  fireEvent.click(resetItem(menu));
+  await waitFor(() => expect(dialog.confirm).toHaveBeenCalledTimes(1));
+  const config = dialog.confirm.mock.calls[0][0];
+  const view = render(config.content);
+  return { config, box: view.container.querySelector("#batch-reset-reason") };
+}
+
+describe("Reset to pending", () => {
+  let shown;
+  beforeEach(() => {
+    dialog.confirm.mockClear();
+    shown = [];
+    for (const level of ["success", "warning", "error"]) jest.spyOn(message, level).mockImplementation((t) => shown.push([level, t]));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  for (const extra of [{ batchStatus: "pending" }, { batchStatus: "failed", processingFailedAt: "2026-03-05T10:00:00.000Z" }, { batchStatus: "processed" }]) {
+    test(`not offered for a ${extra.batchStatus} batch`, async () => {
+      renderPage(batch(extra));
+      const menu = await openActions();
+      expect(resetItem(menu)).toBeUndefined();
+    });
+  }
+
+  test("validation failed: needs a reason (nothing sent without one), then posts it once and reloads the batch; never queues it", async () => {
+    axios.post.mockResolvedValue({ status: 200, data: {} });
+    const actions = renderPage(batch({ batchStatus: "validation_failed", processingFailureReason: "BATCH_EMPTY: no payments" }));
+    const { config, box } = await openReset();
+    expect(config.title).toBe("Reset batch to pending");
+    expect(box).not.toBeNull();
+    // no reason: the dialog stays open (onOk rejects), nothing is sent
+    await expect(config.onOk()).rejects.toThrow(/at least 3 characters/);
+    expect(resetCalls()).toHaveLength(0);
+    expect(shown).toContainEqual(["error", "Enter a reason of at least 3 characters."]);
+    // with a reason
+    const before = actions.filter((t) => t === "test/getBatchDetailsById").length;
+    fireEvent.change(box, { target: { value: "  wrong file uploaded  " } });
+    await config.onOk();
+    expect(resetCalls()).toHaveLength(1);
+    expect(resetCalls()[0][0]).toMatch(/\/batch-details\/reset-validation\/64b000000000000000000042$/);
+    expect(resetCalls()[0][1]).toEqual({ reason: "wrong file uploaded" });
+    expect(shown.at(-1)[0]).toBe("success");
+    await waitFor(() => expect(actions.filter((t) => t === "test/getBatchDetailsById").length).toBe(before + 1));
+    expect(axios.post.mock.calls.filter(([url]) => /\/batch-details\/process\//.test(url))).toHaveLength(0);
+  });
+
+  test("validation failed: ledger traces found -> told the batch is frozen, batch reloaded, dialog closes", async () => {
+    axios.post.mockRejectedValue({ response: { status: 409, data: { code: "BATCH_INTEGRITY_FAILURE", message: "x" } } });
+    const actions = renderPage(batch({ batchStatus: "validation_failed" }));
+    const { config, box } = await openReset();
+    const before = actions.filter((t) => t === "test/getBatchDetailsById").length;
+    fireEvent.change(box, { target: { value: "correct the ids" } });
+    await expect(config.onOk()).resolves.toBeUndefined();
+    expect(resetCalls()).toHaveLength(1);
+    expect(shown.at(-1)).toEqual(["error", expect.stringMatching(/frozen for finance reconciliation/)]);
+    await waitFor(() => expect(actions.filter((t) => t === "test/getBatchDetailsById").length).toBe(before + 1));
+  });
+
+  test("validation failed: the system cannot confirm nothing was posted -> nothing changed, no reload", async () => {
+    axios.post.mockRejectedValue({ response: { status: 503, data: { code: "BATCH_RESET_UNCERTAIN", message: "x" } } });
+    const actions = renderPage(batch({ batchStatus: "validation_failed" }));
+    const { config, box } = await openReset();
+    const before = actions.filter((t) => t === "test/getBatchDetailsById").length;
+    fireEvent.change(box, { target: { value: "correct the ids" } });
+    await config.onOk();
+    expect(shown.at(-1)).toEqual(["warning", expect.stringMatching(/nothing was changed/)]);
+    expect(actions.filter((t) => t === "test/getBatchDetailsById").length).toBe(before);
+  });
 });
