@@ -62,6 +62,67 @@ const AUDIT_ITEMS = [
   ["telephoneNumber", "010000000", "011111111", "Dan Demo"],
 ].map(([field, oldValue, newValue, actorDisplayName], i) => ({ auditLogId: `AL${i}`, field, oldValue, newValue, actorDisplayName, occurredAt: auditAgo(5 + i * 7), resourceType: "profile", action: "update" }));
 
+// ---- 4b-2b: rows for every MyTable screen (fictional: invented names at example.com, invented ids,
+// amounts and dates). About two dozen rows each, so the page size and next page can be driven.
+const N = 24;
+const FIRST = ["Ann", "Bob", "Cara", "Dan", "Eve", "Finn", "Gail", "Hugh"];
+const LAST = ["Example", "Sample", "Test", "Demo", "Placeholder", "Mock"];
+const person = (i) => ({ first: FIRST[i % FIRST.length], last: LAST[(i * 5) % LAST.length] });
+const fullName = (i) => `${person(i).first} ${person(i).last}`;
+const email = (i) => `${person(i).first.toLowerCase()}.${person(i).last.toLowerCase()}${i}@example.com`;
+const day = (i, month = 11) => `2026-${String(month).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}T${String(8 + (i % 9)).padStart(2, "0")}:00:00.000Z`;
+const rows = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const CATS = ["general", "student", "retired"];
+
+const DUP_MATCH = (type) => (i) => ({
+  sourceType: type, sourceId: `H${type[0]}${i}`, matchId: `HMT${type[0]}${i}`, name: fullName(i), membershipCategory: CATS[i % 3],
+  membershipNumber: `HM${2000 + i}`, email: email(i), mobile: `0800 000 ${String(100 + i)}`, classification: ["EXACT", "STRONG", "POSSIBLE"][i % 3],
+  matchType: ["EXACT", "STRONG", "POSSIBLE"][i % 3], score: 90 - i, matchedFields: ["email", "dateOfBirth"].slice(0, 1 + (i % 2)),
+});
+const DUP_DATA = { data: { matchingProfiles: rows(N, DUP_MATCH("PROFILE")), matchingApplications: rows(6, DUP_MATCH("APPLICATION")), duplicateReview: { status: "pending", auditHistory: [] }, applicationStatus: "submitted" } };
+const PROFILE_DUP = { data: { matchingProfiles: rows(N, DUP_MATCH("PROFILE")), sourceProfile: { _id: "HP1", name: "Ann Example", membershipNumber: "HM1001" } } };
+
+const LEDGER = rows(30, (i) => ({
+  _id: `HL${String(i).padStart(2, "0")}`, date: day(i, 10), createdAt: day(i, 10), docType: ["INV", "RCP", "CRN"][i % 3], docNo: `HD-${1000 + i}`,
+  memo: `Example ledger line ${i + 1}`, reference: `HR-${1000 + i}`, paymentType: ["Card", "Deduction", "Standing order"][i % 3],
+  entries: [{ memberId: "HM1001", dc: i % 3 === 0 ? "D" : "C", amount: 10 + ((i * 7) % 90) }],
+}));
+
+// account-service batches: deductions, standing orders and cheques mixed; answered by batchType
+const BATCHES = rows(26, (i) => ({ _id: `HBD${i}`, description: `Example batch ${String.fromCharCode(65 + (i % 26))}`, type: ["Deduction", "standing order", "Cheque"][i % 3], referenceNumber: `HBR-${500 + i}`, batchDate: day(i), paymentDate: day(i), workLocation: ["Riverside Clinic", "Hilltop Hospital"][i % 2], batchStatus: ["processed", "Pending", "failed", "queued"][i % 4], comments: `Example comment ${i + 1}`, createdAt: day(i), createdBy: fullName(i), batchPayments: rows(1 + (i % 3), (k) => ({ fileRow: { valueForPeriodSelected: 1000 + k * 250 } })), batchExceptions: [], totalTransactions: 1 + (i % 3), processedTransactions: i % 2 }));
+
+const RULES_4B = [
+  ["GET", /\/applications\/HAP1\/duplicate-matches$/, DUP_DATA],
+  ["GET", /\/profile\/HP1\/duplicate-matches$/, PROFILE_DUP],
+  // the member itself (not the payment forms, letters, registrations or applications under /profile/HP1)
+  ["GET", /^(?!.*\/(payment-forms|letters|registrations|applications)\/profile\/).*\/profile\/HP1$/, { status: "success", data: { _id: "HP1", membershipNumber: "HM1001", userId: "HU1", personalInfo: { forename: "Ann", surname: "Example" }, contactInfo: { personalEmail: "ann@example.com" } } }],
+  ["GET", /\/applications\/profile\/HP1$/, { status: "success", data: { applications: rows(N, (i) => ({ _id: `HAP${i + 10}`, applicationId: `HAP${i + 10}`, membershipCategory: CATS[i % 3], submissionDate: day(i, 9), approvalDate: day(i, 10), joinDate: day(i, 10), approvedBy: fullName(i + 1), applicationStatus: ["approved", "submitted", "rejected"][i % 3] })) } }],
+  ["GET", /\/notifications\/admin$/, { data: { data: rows(N, (i) => ({ _id: `HN${i}`, title: `Example notice ${i + 1}`, body: `An example message number ${i + 1}.`, status: ["sent", "delivered", "failed"][i % 3], sentAt: day(i), metadata: { channel: ["email", "sms", "push"][i % 3] } })) } }],
+  ["GET", /\/payment-forms\/profile\/HP1$/, { data: { paymentForms: rows(N, (i) => ({ _id: `HPFP${i}`, formType: ["DD_MANDATE", "STANDING_ORDER", "SALARY_DEDUCTION"][i % 3], formTypeLabel: ["Direct debit", "Standing order", "Salary deduction"][i % 3], membershipNumber: "HM1001", status: ["draft", "active", "cancelled"][i % 3], isAuthorized: i % 2 === 0, updatedAt: day(i) })) } }],
+  ["GET", /\/registrations\/profile\/HP1$/, { data: rows(N, (i) => ({ _id: `HRG${i}`, title: `Example event ${i + 1}`, registrationType: ["member", "guest"][i % 2], paymentStatus: ["paid", "pending"][i % 2], paymentMethod: ["card", "comp"][i % 2], amount: (i % 4) * 25, status: ["confirmed", "pending", "cancelled"][i % 3], registeredVia: ["portal", "crm"][i % 2], createdAt: day(i) })) }],
+  ["GET", /\/reports\/member\/HM1001\/ledger$/, { data: { items: LEDGER } }],
+  ["GET", /\/credit-notes$/, { data: [] }],
+  ["GET", /\/firebase\/tokens$/, { data: { tokens: rows(N, (i) => ({ userId: `HU${100 + i}`, tenantId: "HT1", platform: ["android", "ios", "web"][i % 3], isActive: i % 4 !== 0, createdAt: day(i), profile: { _id: `HPR${i}`, membershipNumber: `HM${3000 + i}`, personalInfo: { fullName: fullName(i) } } })) } }],
+  ["GET", /\/events\/HE1$/, { data: { _id: "HE1", title: "Example winter conference", eventType: "conference", status: "Published", startDate: day(3, 12), endDate: day(4, 12), venue: "Example Hall" } }],
+  ["GET", /\/events$/, { data: [{ _id: "HE1", title: "Example winter conference" }, { _id: "HE2", title: "Example spring workshop" }] }],
+  ["GET", /\/registrations$/, { data: rows(N, (i) => ({ _id: `HER${i}`, membershipNumber: `HM${4000 + i}`, status: ["confirmed", "pending", "cancelled"][i % 3], approvalStatus: ["approved", "pending_review"][i % 2], paymentStatus: ["paid", "pending"][i % 2], amount: (i % 3) * 20, currency: "EUR", createdAt: day(i), attendeeSnapshot: { firstName: person(i).first, lastName: person(i).last, email: email(i), phone: `0800 000 ${200 + i}`, workLocation: "Riverside Clinic", grade: "Staff" } })) }],
+  // account-service batches: deductions, standing orders and others mixed (the pages filter by type)
+  ["GET", /\/batch-details$/, (p, q) => ({ data: BATCHES.filter((b) => { const t = new URLSearchParams(q).get("batchType"); return !t || b.type.toLowerCase().startsWith(t.toLowerCase().replace(/s$/, "")); }) })],
+  ["PUT", /\/payment-forms\/filter$/, { data: { paymentForms: rows(N, (i) => ({ _id: `HDA${i}`, membershipNumber: `HM${5000 + i}`, memberFullName: fullName(i), formType: "DD_MANDATE", referenceMembershipNo: `HM${5000 + i}`, debtorBankName: "Example Savings Bank", debtorIbanDisplay: "IE29AIBK93115212345678", debtorBic: "EXAMIE2D", paymentFrequency: ["Monthly", "Quarterly"][i % 2], installmentAmountEur: 10 + i, status: "active" })) } }],
+  ["GET", /\/payment-forms\/HDA\d+$/, (p) => ({ data: { paymentForm: { _id: p.split("/").pop(), status: "active", formType: "DD_MANDATE", membershipNumber: "HM5000", directDebitMandate: { debtorName: "Ann Example", debtorIbanPlain: "IE29AIBK93115212345678", signedDate: "2026-12-01T00:00:00.000Z", authorisationMode: "digital" } } } })],
+  ["GET", /\/direct-debit-runs$/, { data: { items: rows(N, (i) => ({ _id: `HDR${i}`, runNo: `DD-${700 + i}`, runType: ["FIRST", "RECURRING"][i % 2], collectionDate: day(i), status: ["DRAFT", "VALIDATED", "APPROVED", "RECONCILED"][i % 4], totals: { includedCount: 10 + i, includedAmountEur: 100 + i * 12.5 } })) } }],
+  // profile-service batches (new graduate, rewards, recruit a friend)
+  ["GET", /\/batches$/, (p, q) => ({ data: { batches: rows(N, (i) => ({ id: `HCB${i}`, name: `Example ${new URLSearchParams(q).get("type") || "batch"} ${i + 1}`, date: day(i), batchStatus: ["Draft", "Processed"][i % 2], createdAt: day(i), createdBy: fullName(i), updatedAt: day(i), profileIds: rows(i % 5, (k) => `HP${k}`) })) } })],
+  ["GET", /\/product-types\/with-products$/, { data: rows(N, (i) => ({ _id: `HPT${i}`, name: `Example product type ${String.fromCharCode(65 + ((i * 7) % 24))}`, description: `An example product type ${i + 1}`, status: ["Active", "Inactive"][i % 2], createdAt: day(i), createdBy: fullName(i), updatedAt: day(i + 1), updatedBy: fullName(i + 1), products: rows(1 + (i % 3), (k) => ({ _id: `HPD${i}-${k}`, name: `Example product ${k + 1}`, code: `HPC${i}${k}`, status: "Active", currentPricing: { price: 10 + k, currency: "EUR" } })) })) }],
+  ["GET", /\/tenants$/, { data: rows(N, (i) => ({ _id: `HT${i}`, name: `Example tenant ${String.fromCharCode(65 + ((i * 5) % 24))}`, code: `HT${100 + i}`, domain: `tenant${i}.example.com`, status: ["active", "inactive"][i % 2], subscription: { plan: ["basic", "premium"][i % 2] }, settings: { maxUsers: 10 + i }, authenticationConnections: [], contactEmail: email(i), createdAt: day(i) })) }],
+  ["GET", /\/roles$/, { status: "success", data: rows(N, (i) => ({ _id: `HRL${i}`, name: `Example role ${String.fromCharCode(65 + ((i * 7) % 24))}`, code: `HRC${100 + i}`, level: 10 + (i % 6) * 10, description: `An example role ${i + 1}`, category: ["SYSTEM", "CUSTOM"][i % 2], tenantName: "Example tenant", tenantId: "HT1", permissions: rows(i % 4, (k) => `HPERM${k}`), isActive: i % 3 !== 0, status: "active", createdAt: day(i) })) }],
+  ["GET", /\/users$/, { data: rows(N, (i) => ({ _id: `HUS${i}`, userFullName: fullName(i), userFirstName: person(i).first, userLastName: person(i).last, userEmail: email(i), userMemberNumber: `HM${6000 + i}`, userType: ["CRM", "PORTAL"][i % 2], tenantName: "Example tenant", tenantId: "HT1", roles: rows(1 + (i % 3), (k) => ({ _id: `HRL${k}`, name: `Example role ${k + 1}`, code: `HRC${k}` })), userLastLogin: day(i), isActive: i % 3 !== 0 })) }],
+];
+// the content templates (TemplatesSummary): the three the campaign drawer shows first, then more
+const TEMPLATES = [{ _id: "T1", name: "Welcome" }, { _id: "T2", name: "Renewal reminder" }, { _id: "T3", name: "Winter news" }]
+  .concat(rows(21, (i) => ({ _id: `T${i + 4}`, name: `Example template ${String.fromCharCode(65 + ((i * 5) % 21))}` })))
+  .map((t, i) => ({ ...t, description: `An example template ${i + 1}`, category: ["email", "letter", "sms"][i % 3], status: i % 5 === 4 ? "Inactive" : "Active", createdAt: day(i), updatedBy: fullName(i) }));
+
 const RULES = [
   // event image upload (3g-2): a fictional image url back
   ["POST", /\/events\/draft\/image$/, { success: true, data: { url: "https://assets.example.test/event.png" } }],
@@ -78,7 +139,9 @@ const RULES = [
   ["GET", /\/batch-details\/HB1$/, { data: { _id: "HB1", batchStatus: "Pending", referenceNumber: "HB-0001", description: "Example batch", batchPayments: [], batchExceptions: [] } }],
   ["GET", /\/audit-logs\/member\/HP1$/, { items: AUDIT_ITEMS, total: AUDIT_ITEMS.length }],
   // communication-service email templates (the campaign drawer's template select)
-  ["GET", /\/templates$/, { data: { templates: [{ _id: "T1", name: "Welcome" }, { _id: "T2", name: "Renewal reminder" }, { _id: "T3", name: "Winter news" }] } }],
+  // communication-service email templates (the campaign drawer's template select, 4b-2b's
+  // TemplatesSummary grid)
+  ["GET", /\/templates$/, { data: { templates: TEMPLATES } }],
   // [method, path pattern, body]
   ["GET", /\/lookup(s)?\/?$/i, { success: true, data: LOOKUPS }],
   ["GET", /\/lookuptype(s)?\/?$/i, { success: true, data: [] }],
@@ -109,12 +172,14 @@ const RULES = [
   ["GET", /\/auth-connections\/default-role-options$/, { success: true, data: [{ _id: "R1", name: "Regional Officer", code: "REO" }, { _id: "R2", name: "Read Only", code: "RO" }] }],
 ];
 
+RULES.push(...RULES_4B);
+
 // the harness's own payload sink (screens.entry.jsx postPayload)
 RULES.push(["POST", /\/harness\/credit-note-payload$/, { ok: true }]);
 
-function fixture(method, pathname) {
+function fixture(method, pathname, search = "") {
   for (const [m, re, body] of RULES) {
-    if (m === method && re.test(pathname)) return json(typeof body === "function" ? body(pathname) : body);
+    if (m === method && re.test(pathname)) return json(typeof body === "function" ? body(pathname, search) : body);
   }
   return null;
 }
