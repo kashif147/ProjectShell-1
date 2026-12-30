@@ -2406,7 +2406,9 @@ const TransactionHistory = () => {
         ),
         dataIndex: "docType",
         key: "docType",
-        width: 118,
+        // 136: the title, its info icon, the sorter and the filter trigger fit without truncating (118 cut
+        // the icon; measured in the 4b-2b comparison)
+        width: 136,
         ellipsis: true,
         sorter: {
           compare: (a, b) =>

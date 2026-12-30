@@ -69,6 +69,10 @@
 }
 .ps-table .ps-table__ellipsis {
   display: block;
+  /* no content width: with scroll.x "max-content" the text must not widen
+     the column (antd ends it with an ellipsis at the column's width) */
+  width: 0;
+  min-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -84,7 +88,6 @@
   font-size: var(--ps-fs-sm) !important;
   font-weight: 600 !important;
   line-height: 1.3 !important;
-  text-transform: none;
   white-space: nowrap;
   border-bottom: 1px solid var(--ps-line) !important;
   top: auto;

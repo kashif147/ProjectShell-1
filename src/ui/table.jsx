@@ -339,7 +339,7 @@ function FilterDropdown({ column, columnKey, filterState, triggerFilter, childre
         {(column.filters || []).length === 0 || items.length === 0 ? (
           <div className="ps-table-filter__empty">{LOCALE.filterEmptyText}</div>
         ) : (
-          <ul className="ps-table-filter__list" role="menu" aria-multiselectable={filterMultiple || undefined}>
+          <ul className="ps-table-filter__list" role="menu">
             {items.map(({ key, text }) => {
               const checked = selected.includes(key);
               return (
@@ -858,7 +858,7 @@ function TableInner(props, ref) {
         </HeaderCell>
       );
     }
-    const { column, index } = c;
+    const { column } = c;
     const columnKey = c.key;
     const headerProps = (column.onHeaderCell ? column.onHeaderCell(column) : null) || {};
     let titleNode = renderTitle(column.title, sortTitleProps);

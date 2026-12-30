@@ -99,6 +99,13 @@ const RULES = [
   ["GET", /\/issue-designations$/, { data: code([["GRV", "Grievance"], ["DSC", "Disciplinary"], ["GRD", "Grading"]]) }],
   ["GET", /\/groups$/, { data: { groups: [{ _id: "G1", name: "Ward A", membershipMode: "STATIC" }, { _id: "G2", name: "Region South", membershipMode: "DYNAMIC" }] } }],
   ["GET", /\/roles\/users\/by-permission$/, { data: [{ _id: "U1", userFullName: "Alex Officer" }, { _id: "U2", userFullName: "Sam Officer" }] }],
+  // policy permissions (permmgmt, 4b-2): invented permissions for the admin grid
+  ["GET", /\/permissions$/, { data: [
+    { _id: "PM1", name: "View cases", code: "CASE_READ", category: "CASES", resource: "case", action: "read", level: 10, isActive: true, isSystemPermission: true, description: "See case records" },
+    { _id: "PM2", name: "Edit cases", code: "CASE_WRITE", category: "CASES", resource: "case", action: "write", level: 30, isActive: true, isSystemPermission: false, description: "Change case records" },
+    { _id: "PM3", name: "Approve batches", code: "BATCH_APPROVE", category: "FINANCE", resource: "batch", action: "approve", level: 60, isActive: false, isSystemPermission: false, description: "Approve payment batches" },
+    { _id: "PM4", name: "Archive events", code: "EVENT_DELETE", category: "EVENTS", resource: "event", action: "delete", level: 40, isActive: true, isSystemPermission: false, description: "Remove past events" },
+  ] }],
   ["GET", /\/auth-connections\/default-role-options$/, { success: true, data: [{ _id: "R1", name: "Regional Officer", code: "REO" }, { _id: "R2", name: "Read Only", code: "RO" }] }],
 ];
 

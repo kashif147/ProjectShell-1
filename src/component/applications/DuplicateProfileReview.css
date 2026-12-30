@@ -113,7 +113,11 @@
   .common-table
   .ant-table-tbody
   > tr
-  > td {
+  > td,
+.duplicate-profile-review-drawer
+  .duplicate-review-table-wrap
+  .common-table
+  .ps-table__cell {
   white-space: nowrap;
 }
 

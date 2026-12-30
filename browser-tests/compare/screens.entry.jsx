@@ -69,6 +69,7 @@ import ProvisioningSettings from "APP/component/tenant/auth/ProvisioningSettings
 import CampaignDrawer from "APP/component/campaign/CampaignDrawer";
 // the grid's editable cells (3h-1)
 import TableComponent from "APP/component/common/TableComponent";
+import MyTable from "APP/component/common/MyTable";
 import HistoryByID from "APP/pages/HistoryByID";
 import HeaderDetails from "APP/component/common/HeaderDetails";
 import { CasesEditProvider, useCasesEdit } from "APP/context/CasesEditContext";
@@ -183,8 +184,49 @@ function SelectCaseRows() {
   return null;
 }
 
+// 4b-2: MyTable with fictional rows, columns as its call sites use them (compare sorter, a function
+// sorter, filters with search, ellipsis, a Batch Name link, align); `mytable+inf` is the ledger's
+// infinite footer with a default and an always-first sort. Row clicks are counted on the page.
+const MT_ROWS = Array.from({ length: 24 }, (_, i) => ({
+  key: `MT${i}`,
+  ref: `REF-${String(1000 + ((i * 7) % 24)).padStart(4, "0")}`,
+  batchName: `Batch ${String.fromCharCode(65 + (i % 5))}`,
+  team: ["North", "South", "East"][i % 3],
+  amount: ((i * 37) % 101) + 0.5,
+  created: `2026-12-${String(1 + (i % 28)).padStart(2, "0")}`,
+  note: `Example note ${i + 1} with enough words to be cut by the column`,
+}));
+const MT_COLS = [
+  { title: "Reference", dataIndex: "ref", key: "ref", width: 130, sorter: { compare: (a, b) => a.ref.localeCompare(b.ref) } },
+  { title: "Batch Name", dataIndex: "batchName", key: "batchName", width: 120 },
+  { title: "team", dataIndex: "team", key: "team", width: 110, filters: ["North", "South", "East"].map((t) => ({ text: t, value: t })), filterSearch: true, onFilter: (v, r) => r.team === v },
+  { title: "Amount", dataIndex: "amount", key: "amount", width: 110, align: "right", sorter: (a, b) => a.amount - b.amount, render: (v) => v.toFixed(2) },
+  { title: "Created", dataIndex: "created", key: "created", width: 120, sorter: { compare: (a, b) => a.created.localeCompare(b.created) } },
+  { title: "Note", dataIndex: "note", key: "note", ellipsis: true },
+];
+function MyTableHost({ infinite }) {
+  const [keys, setKeys] = React.useState([]);
+  return (
+    <div style={{ width: 1100, height: infinite ? 420 : undefined, display: "flex", flexDirection: "column", background: "#fff" }}>
+      <div data-testid="mt-selected">{keys.join(",")}</div>
+      <MyTable
+        columns={MT_COLS}
+        dataSource={MT_ROWS}
+        rowSelection={{ selectedRowKeys: keys }}
+        onSelectionChange={(k) => setKeys(k)}
+        onRowClick={(r) => { window.__mtRow = r.key; }}
+        {...(infinite
+          ? { footerVariant: "infinite", infiniteInitialRows: 15, infiniteChunkSize: 5, defaultSortField: "created", defaultSortOrder: "descend", alwaysFirstSortField: "created", alwaysFirstSortOrder: "descend", scroll: { x: 900 } }
+          : { scroll: { x: "max-content", y: 400 } })}
+      />
+    </div>
+  );
+}
+
 function App() {
   switch (s) {
+    case "mytable": return <MyTableHost />;
+    case "mytableinf": return <MyTableHost infinite />;
     case "app":
     case "appedit": return <><Expose /><ApplicationMgtDrawer open onClose={noop} /></>;
     case "member": return <MemberHost />;
