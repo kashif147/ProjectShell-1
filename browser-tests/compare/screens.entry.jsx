@@ -32,6 +32,7 @@ import { ViewProvider } from "APP/context/ViewContext";
 import { UnsavedFormProvider } from "APP/context/UnsavedFormContext";
 import { MembershipTabToolbarContext } from "APP/context/MembershipTabToolbarContext";
 import { setInitialized } from "APP/features/ApplicationWithFilterSlice";
+import { setPaymentFormsInitialized } from "APP/features/paymentFormsWithFilterSlice";
 // CustomSelect screens (3d-2)
 import ApplicationMgtDrawer from "APP/component/applications/ApplicationMgtDrawer";
 import MembershipForm from "APP/component/profile/MembershipForm";
@@ -120,6 +121,33 @@ import ProductTypesManagement from "APP/pages/product-management/ProductTypesMan
 import TemplatesSummary from "APP/pages/template/TemplatesSummary";
 import TenantManagement from "APP/pages/tenant-management/components/TenantManagement";
 import { FinanceTabToolbarContext } from "APP/context/FinanceTabToolbarContext";
+// 4c: the TableComponent importers (the real pages, at their routes)
+import TcCasesSummary from "APP/pages/Cases/CasesSummary";
+import TcChangCateSumm from "APP/pages/Category/ChangCateSumm";
+import TcClaimSummary from "APP/pages/Claims/ClaimSummary";
+import TcCorrespondencesSummary from "APP/pages/Correspondences/CorrespondencesSummary";
+import TcNotes from "APP/pages/Correspondences/Notes";
+import TcSms from "APP/pages/Correspondences/sms";
+import TcProfileSummary from "APP/pages/Profiles/ProfileSummary";
+import TcTransferSummary from "APP/pages/Transfers/TransferSummary";
+import TcMembershipApplication from "APP/pages/application/MembershipApplication";
+import TcCornGrideSummary from "APP/pages/cornmarket/CornGrideSummary";
+import TcAttendeesSummary from "APP/pages/events/AttendeesSummary";
+import TcEventsSummary from "APP/pages/events/EventsSummary";
+import TcCreditNotesSummary from "APP/pages/finance/CreditNotesSummary";
+import TcGeneralLedger from "APP/pages/finance/GeneralLedger";
+import TcJournalAdjustments from "APP/pages/finance/JournalAdjustments";
+import TcOnlinePayment from "APP/pages/finance/OnlinePayment";
+import TcReconciliation from "APP/pages/finance/Reconciliation";
+import TcRefundsSummary from "APP/pages/finance/RefundsSummary";
+import TcWriteOffsSummary from "APP/pages/finance/WriteOffsSummary";
+import TcMembers from "APP/pages/membership/Members";
+import TcCreditorsListReport from "APP/pages/reports/CreditorsListReport";
+import TcDebtorsListReport from "APP/pages/reports/DebtorsListReport";
+import TcMembershipListingReport from "APP/pages/reports/MembershipListingReport";
+import TcRusterSummary from "APP/pages/roster/RusterSummary";
+import TcSubscriptions from "APP/pages/subscription/Memebers";
+import TcReports from "APP/pages/reports/Reports";
 
 const s = new URLSearchParams(window.location.search).get("s") || "mydet";
 const noop = () => {};
@@ -285,6 +313,39 @@ const ROUTES = {
   apptabs: "/Details?profileId=HP1",
   finance: "/Details?profileId=HP1&memberId=HM1001",
   eventdet: "/EventDetails?eventId=HE1",
+  // 4c: the TableComponent screens at their real routes
+  tccases: "/CasesSummary",
+  tccasesclosed: "/CasesSummary/Closed",
+  tccompl: "/Complaints",
+  tcftp: "/FitnessToPractice",
+  tcir: "/IndustrialRelations",
+  tcdp: "/DataProtection",
+  tcchcat: "/ChangCateSumm",
+  tcclaim: "/ClaimSummary",
+  tccorr: "/CorrespondencesSummary",
+  tcnotes: "/Notes",
+  tcsms: "/Sms",
+  tcprof: "/Summary",
+  tctrans: "/Transfers",
+  tcapps: "/Applications",
+  tcpayforms: "/PaymentForms",
+  tccorn: "/CornMarket",
+  tcatt: "/Attendees",
+  tcevents: "/EventsSummary",
+  tccredit: "/CreditNotes",
+  tcgl: "/GeneralLedger",
+  tcjadj: "/JournalAdjustments",
+  tconline: "/onlinePayment",
+  tcrecon: "/Reconciliation",
+  tcrefund: "/Refunds",
+  tcwoff: "/write-offs",
+  tcmembers: "/members",
+  tccredlist: "/CreditorsListReport",
+  tcdebtlist: "/DebtorsListReport",
+  tcmlr: "/MembershipListingReport",
+  tcroster: "/RosterSummary",
+  tcsubs: "/Members",
+  tcreports: "/ReportsGridHarness",
   commbatch: { pathname: "/CommunicationBatchDetail", state: { batchId: "#HB-0001", batchName: "Winter news", title: "Winter news", message: "An example message." } },
 };
 // screens that read the member from the store (the profile page loads it)
@@ -400,12 +461,47 @@ function App() {
     case "prodtypes": return <ProductTypesManagement />;
     case "templates": return <TemplatesSummary />;
     case "tenantmgmt": return <TenantManagement onClose={noop} />;
+    // 4c: the TableComponent importers
+    case "tccases": return <TcCasesSummary />;
+    case "tccasesclosed": return <TcCasesSummary defaultView="closed" />;
+    case "tccompl": return <TcCasesSummary defaultView="complaints" />;
+    case "tcftp": return <TcCasesSummary defaultView="ftp" />;
+    case "tcir": return <TcCasesSummary defaultView="ir" />;
+    case "tcdp": return <TcCasesSummary defaultView="dataprotection" />;
+    case "tcchcat": return <TcChangCateSumm />;
+    case "tcclaim": return <TcClaimSummary />;
+    case "tccorr": return <TcCorrespondencesSummary />;
+    case "tcnotes": return <TcNotes />;
+    case "tcsms": return <TcSms />;
+    case "tcprof": return <TcProfileSummary />;
+    case "tctrans": return <TcTransferSummary />;
+    case "tcapps": return <TcMembershipApplication />;
+    case "tcpayforms": return <TcMembershipApplication />;
+    case "tccorn": return <TcCornGrideSummary />;
+    case "tcatt": return <TcAttendeesSummary />;
+    case "tcevents": return <TcEventsSummary />;
+    case "tccredit": return <TcCreditNotesSummary />;
+    case "tcgl": return <TcGeneralLedger />;
+    case "tcjadj": return <TcJournalAdjustments />;
+    case "tconline": return <TcOnlinePayment />;
+    case "tcrecon": return <TcReconciliation />;
+    case "tcrefund": return <TcRefundsSummary />;
+    case "tcwoff": return <TcWriteOffsSummary />;
+    case "tcmembers": return <TcMembers />;
+    case "tccredlist": return <TcCreditorsListReport />;
+    case "tcdebtlist": return <TcDebtorsListReport />;
+    case "tcmlr": return <TcMembershipListingReport />;
+    case "tcroster": return <TcRusterSummary />;
+    case "tcsubs": return <TcSubscriptions />;
+    case "tcreports": return <TcReports />;
     default: return <div data-harness-unknown-screen={s}>unknown screen</div>;
   }
 }
 
 localStorage.setItem("token", "harness-token");
 store.dispatch(setInitialized(true));
+// 4c: Payment Forms is initialised by the page header's template flow (not mounted here), as Applications above
+store.dispatch(setPaymentFormsInitialized(true));
 if (PROFILE_IN_STORE.includes(s)) store.dispatch({ type: "profileDetails/getProfileDetailsById/fulfilled", meta: { arg: "HP1", requestStatus: "fulfilled" }, payload: PROFILE_HP1 });
 // the transfer drawer's history row (the member's request, as the profile page filters it)
 if (s === "transfer") store.dispatch({ type: "filterTransfer/fetchAndFilterById/fulfilled", meta: { arg: "HP1", requestStatus: "fulfilled" }, payload: { requestDate: "2026-11-02T00:00:00.000Z", currentWorkLocationName: "Riverside Clinic", requestedWorkLocationName: "Hilltop Hospital", reason: "Moving closer to home", notes: "Example note", status: "PENDING" } });

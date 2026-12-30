@@ -174,6 +174,39 @@ const RULES = [
 
 RULES.push(...RULES_4B);
 
+// 4c: the TableComponent pages' list loads (fictional; read-only queries: the PUT / POST filter and
+// report requests only ask for rows). Placed first, so they win over the broader 4b rules.
+const money = (i) => Math.round((12.5 + i * 7.25) * 100) / 100;
+const gridRow = (prefix, i) => ({
+  _id: `${prefix}${i}`, id: `${prefix}${i}`, membershipNumber: `HM${7000 + i}`, membershipNo: `HM${7000 + i}`,
+  fullName: fullName(i), forename: person(i).first, surname: person(i).last, email: email(i),
+  status: ["Active", "Pending", "Closed"][i % 3], createdAt: day(i), updatedAt: day(i + 1), date: day(i),
+  amount: money(i), amountCents: Math.round(money(i) * 100), description: `Example entry ${i + 1}`,
+});
+const ISSUE_TYPES = ["IR", "COMPLAINT", "FTP", "DP"];
+const RULES_4C = [
+  ["GET", /\/issues$/, { data: rows(N, (i) => ({
+    _id: `HIS${i}`, internalReferenceNumber: `${ISSUE_TYPES[i % 4]}-${String(100 + i).padStart(4, "0")}`, caseTitle: `Example case ${i + 1}`,
+    issueType: ISSUE_TYPES[i % 4], issueStatus: i % 3 === 2 ? "CLOSED" : "ACTIVE", priority: ["LOW", "MEDIUM", "HIGH"][i % 3],
+    dateReceived: day(i), owner: { team: "IRO", userId: `HU${i % 3}` }, ownerName: fullName(i + 3), createdByName: fullName(i + 5),
+    members: [{ fullName: fullName(i), membershipNumber: `HM${7000 + i}` }], memberIds: [], memberNames: [fullName(i)],
+  })) }],
+  ["PUT", /\/profile\/filter$/, { data: { results: rows(N, (i) => ({ ...gridRow("HPS", i), personalInfo: { forename: person(i).first, surname: person(i).last }, contactInfo: { personalEmail: email(i) } })), count: N, total: N, page: 1, limit: 500, totalPages: 1 } }],
+  ["PUT", /\/applications\/filter$/, { data: { applications: rows(N, (i) => ({ ...gridRow("HAS", i), applicationId: `HAS${i}`, applicationStatus: ["submitted", "draft", "approved"][i % 3], personalDetails: { personalInfo: { forename: person(i).first, surname: person(i).last } } })) } }],
+  ["PUT", /\/payment-forms\/filter$/, { data: { paymentForms: rows(N, (i) => ({ ...gridRow("HPF", i), formType: ["SD19", "SBO"][i % 2], formStatus: ["received", "processed"][i % 2] })) } }],
+  ["PUT", /\/subscriptions\/filter$/, { data: { data: rows(N, (i) => ({ ...gridRow("HSS", i), subscriptionStatus: ["Active", "Lapsed"][i % 2], subscriptionYear: 2026 })), count: N } }],
+  ["POST", /\/reports\/membership\/(creditors-list|debtors-list|listing)$/, { status: "success", data: { rows: rows(N, (i) => ({ ...gridRow("HRP", i), balance: money(i), balanceCents: Math.round(money(i) * 100) })), total: N } }],
+  ["GET", /\/transfer-request$/, { data: rows(N, (i) => ({ ...gridRow("HTR", i), requestDate: day(i), currentWorkLocationName: "Riverside Clinic", requestedWorkLocationName: "Hilltop Hospital" })) }],
+  ["GET", /\/journal\/credit-notes$/, { data: { items: rows(N, (i) => ({ ...gridRow("HCN", i), docNo: `CN-${3000 + i}`, memberId: `HM${7000 + i}`, status: ["Draft", "Approved", "Cancelled"][i % 3] })) } }],
+  ["GET", /\/reports\/general-ledger$/, { data: { items: rows(N, (i) => ({ ...gridRow("HGL", i), docNo: `GL-${4000 + i}`, accountCode: ["1400", "4000", "2020"][i % 3], dc: i % 2 ? "C" : "D" })), totalRows: N } }],
+  ["GET", /\/finance\/journal-adjustments$/, { data: { items: rows(N, (i) => ({ ...gridRow("HJA", i), docNo: `JA-${5000 + i}`, status: ["DRAFT", "APPROVED"][i % 2] })) } }],
+  ["GET", /\/payments\/attempts$/, { data: { results: rows(N, (i) => ({ ...gridRow("HPA", i), paymentIntentId: `pi_example_${i}`, status: ["succeeded", "processing", "failed"][i % 3], currency: "eur" })) } }],
+  ["GET", /\/finance\/reconciliation$/, { data: { items: rows(N, (i) => ({ ...gridRow("HRC", i), reference: `BANK-${6000 + i}`, matchStatus: ["unmatched", "matched"][i % 2] })) } }],
+  ["GET", /\/reports\/refunds$/, { data: { refunds: rows(N, (i) => ({ ...gridRow("HRF", i), refundId: `HRF${i}`, status: ["pending", "succeeded"][i % 2] })) } }],
+  ["GET", /\/journal$/, { data: { items: rows(N, (i) => ({ ...gridRow("HWO", i), docNo: `WO-${8000 + i}`, type: "WriteOff" })) } }],
+];
+RULES.unshift(...RULES_4C);
+
 // the harness's own payload sink (screens.entry.jsx postPayload)
 RULES.push(["POST", /\/harness\/credit-note-payload$/, { ok: true }]);
 
