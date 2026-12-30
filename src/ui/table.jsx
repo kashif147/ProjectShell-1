@@ -13,6 +13,9 @@
  *   onHeaderCell(column) props (colSpan / rowSpan 0 hides the cell).
  * - rowKey: a field name (default "key") or a function (record, index); data-row-key on each row.
  * - Sorting: sorter (function, { compare } or true for server-side), compare(a, b, sortOrder),
+ *   multi-column sorting with sorter.multiple (antd's priority: the higher number sorts first;
+ *   clicking a multiple column keeps the other multiple sorts, a column without it replaces them;
+ *   onChange then gets an array of sorters; Phase 4c, TableComponent),
  *   sortDirections (column or table, default ["ascend", "descend"]), defaultSortOrder, controlled
  *   sortOrder (any column carrying the key makes sorting controlled; the first active one wins),
  *   header click or Enter cycles the order, aria-sort, sort tooltip texts as antd's en_US.
@@ -56,7 +59,7 @@
  * - Row checkboxes carry aria-label "Select row"; the loading overlay is role="status".
  * Not supported (not used in the app): column groups (children), tree data (`children` rows),
  * rowSelection.selections / checkStrictly: false / preserveSelectedRowKeys,
- * filterMode "tree", virtual, multiple sorters (sorter.multiple is treated as single).
+ * filterMode "tree", virtual.
  */
 import React from "react";
 import { LuChevronDown, LuChevronRight, LuChevronUp, LuFilter, LuLoaderCircle, LuSearch } from "react-icons/lu";
@@ -145,13 +148,19 @@ const isFn = (v) => typeof v === "function";
 
 // ---------------------------------------------------------------- sort and filter states
 
+// antd: a number when the sorter is { multiple: n }, else false
+function getMultiplePriority(column) {
+  if (column.sorter && typeof column.sorter === "object" && typeof column.sorter.multiple === "number") return column.sorter.multiple;
+  return false;
+}
 function collectSortStates(columns, init) {
   const states = [];
   columns.forEach((column, index) => {
     if (!column.sorter) return;
     const key = getColumnKey(column, String(index));
-    if ("sortOrder" in column) states.push({ column, key, sortOrder: column.sortOrder });
-    else if (init && column.defaultSortOrder) states.push({ column, key, sortOrder: column.defaultSortOrder });
+    const multiplePriority = getMultiplePriority(column);
+    if ("sortOrder" in column) states.push({ column, key, multiplePriority, sortOrder: column.sortOrder });
+    else if (init && column.defaultSortOrder) states.push({ column, key, multiplePriority, sortOrder: column.defaultSortOrder });
   });
   return states;
 }
@@ -167,7 +176,12 @@ function generateSorterInfo(states) {
   return active;
 }
 function sortData(data, states) {
-  const running = states.filter(({ column, sortOrder }) => getSortFunction(column.sorter) && sortOrder);
+  // the higher multiple first (antd getSortData; false counts as 0, the sort is stable)
+  const prio = (st) => Number(st.multiplePriority ?? false);
+  const running = states
+    .slice()
+    .sort((a, b) => prio(b) - prio(a))
+    .filter(({ column, sortOrder }) => getSortFunction(column.sorter) && sortOrder);
   const copy = data.slice();
   if (!running.length) return copy;
   return copy.sort((a, b) => {
@@ -514,12 +528,26 @@ function TableInner(props, ref) {
         .filter(({ key }) => keys.includes(key))
         .map((s) => ({ ...s, column: columns[keys.indexOf(s.key)] }));
     }
+    // antd: the first active sort wins, unless the active sorts are all multiple ones
     let valid = true;
-    return collected.map((state) => {
-      const out = valid ? state : { ...state, sortOrder: null };
-      if (state.sortOrder) valid = false;
-      return out;
+    let multipleMode = null;
+    const out = [];
+    const patch = (state) => out.push(valid ? state : { ...state, sortOrder: null });
+    collected.forEach((state) => {
+      if (multipleMode === null) {
+        patch(state);
+        if (state.sortOrder) {
+          if (state.multiplePriority === false) valid = false;
+          else multipleMode = true;
+        }
+      } else if (multipleMode && state.multiplePriority !== false) {
+        patch(state);
+      } else {
+        valid = false;
+        patch(state);
+      }
     });
+    return out;
   }, [columns, sortStates]);
 
   // ---- filter states (antd useFilter)
@@ -615,7 +643,11 @@ function TableInner(props, ref) {
   };
 
   const triggerSorter = (state) => {
-    const next = [state];
+    // antd: a multiple sorter joins the other multiple sorts; anything else replaces them
+    const next =
+      state.multiplePriority === false || !mergedSortStates.length || mergedSortStates[0].multiplePriority === false
+        ? [state]
+        : [...mergedSortStates.filter(({ key }) => key !== state.key), state];
     setSortStates(next);
     fireChange({ sorterStates: next }, "sort", false);
   };
@@ -894,7 +926,7 @@ function TableInner(props, ref) {
       );
       if (showTip) inner = <Tooltip title={tip}>{inner}</Tooltip>;
       titleNode = inner;
-      const trigger = () => triggerSorter({ column, key: columnKey, sortOrder: nextOrder });
+      const trigger = () => triggerSorter({ column, key: columnKey, multiplePriority: getMultiplePriority(column), sortOrder: nextOrder });
       const originClick = cellProps.onClick;
       const originKeyDown = cellProps.onKeyDown;
       cellProps.onClick = (event) => {
