@@ -1043,7 +1043,10 @@ function buildReconciliationColumns() {
                   : st === "settled"
                     ? "green"
                     : "default";
-        return <Tag color={color}>{st || "unmatched"}</Tag>;
+        // text in the same hue's darker antd shade (-8) where the preset's own text fails WCAG AA on its
+        // tint (orange 3.33:1, cyan 3.4:1, green 3.4:1 -> 5.1, 5.8, 5.4:1); tint and border unchanged
+        const ink = { orange: "#ad4e00", cyan: "#006d75", green: "#237804" }[color];
+        return <Tag color={color} style={ink ? { color: ink } : undefined}>{st || "unmatched"}</Tag>;
       },
     },
     sourceType: {

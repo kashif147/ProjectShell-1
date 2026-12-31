@@ -1403,7 +1403,9 @@ const TableComponent = ({
             style={{}}
             tableLayout="fixed"
             sticky
-            scroll={{ x: "max-content", y: 590 }}
+            // antd's y: 590 was the body's height, its header sat above it; the kit's scroll.y caps
+            // header + body, so the header's measured height is added (same footer position as antd)
+            scroll={{ x: "max-content", y: "calc(590px + var(--ps-table-head-h, 0px))" }}
             size="middle"
             locale={{
               emptyText: "No Data"

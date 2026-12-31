@@ -53,7 +53,9 @@
  *
  * Differences, deliberate (Refined Enterprise / one table element):
  * - One <table> in one scroll container instead of antd's separate header and body tables: with
- *   scroll.y the header is sticky inside the container. sticky without scroll.y sticks to the page
+ *   scroll.y the header is sticky inside the container, and scroll.y caps header + body (antd: the
+ *   body only). For antd's height pass `calc(<y>px + var(--ps-table-head-h, 0px))`: the container
+ *   carries the header's measured height in that variable. sticky without scroll.y sticks to the page
  *   only when the table does not scroll horizontally (a horizontal scroll container stops it).
  * - Fixed columns are position: sticky with offsets measured from the header cells.
  * - Row checkboxes carry aria-label "Select row"; the loading overlay is role="status".
@@ -1129,6 +1131,21 @@ function TableInner(props, ref) {
     tableLayout: mergedLayout,
     ...(scrollX !== undefined ? { width: scrollX === true ? "auto" : toCssSize(scrollX), minWidth: "100%" } : null),
   };
+  // --ps-table-head-h on the scroll container (only with scroll.y): the header's measured height, so a
+  // caller can give scroll.y antd's meaning, the body's height without the header, with
+  // `calc(<y> + var(--ps-table-head-h, 0px))` (TableComponent does). Set on the element, not through
+  // state, so measuring never re-renders; callers that do not use it are unaffected.
+  React.useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el || scrollY === undefined) return undefined;
+    const head = showHeader ? tableRef.current?.tHead : null;
+    const set = () => el.style.setProperty("--ps-table-head-h", `${head ? Math.round(head.getBoundingClientRect().height) : 0}px`);
+    set();
+    if (!head || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(set);
+    ro.observe(head);
+    return () => ro.disconnect();
+  }, [scrollY, showHeader]);
   const containerStyle = {
     ...(scrollY !== undefined ? { maxHeight: toCssSize(scrollY), overflowY: "auto" } : null),
     ...(scrollX !== undefined ? { overflowX: "auto" } : null),
