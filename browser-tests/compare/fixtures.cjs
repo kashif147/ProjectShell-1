@@ -207,6 +207,26 @@ const RULES_4C = [
 ];
 RULES.unshift(...RULES_4C);
 
+// ---- 4d: the drawer tables (fictional). ContactDrawer resolves the IRO role from /roles and lists its
+// users (one without _id: keyed by email); MyDrawer's Add Member lists the IRO contacts (one of
+// another type is filtered out). The IRO role rule answers /roles before the grid rule above, so
+// the roles screens also get this row first (the same on both sides).
+const RULES_4D = [
+  ["GET", /\/roles$/, (p, q) => ({ status: "success", data: [{ _id: "HRLIRO", name: "Industrial Relations Officer", code: "IRO", level: 30, category: "SYSTEM", tenantName: "Example tenant", tenantId: "HT1", permissions: [], isActive: true, status: "active", createdAt: "2026-12-01" }, ...RULES.find((r) => r !== RULES_4D_ROLES && String(r[1]) === String(/\/roles$/))[2].data] })],
+  ["GET", /\/roles\/HRLIRO\/users$/, { data: [
+    { _id: "HUI1", userFirstName: "Aoife", userLastName: "Example", userEmail: "aoife@example.com", userMobilePhone: "000 000 0001" },
+    { userFullName: "Brian Sample", userEmail: "brian@example.com" },
+    { _id: "HUI3", userFirstName: "Cara", userLastName: "Test", userEmail: "cara@example.com" },
+  ] }],
+  ["GET", /\/contacts$/, { data: [
+    { _id: "HCT1", surname: "Example", forename: "Ann", contactPhone: "000 000 0002", contactEmail: "ann.c@example.com", contactTypeId: { _id: "HCTT1", contactType: "IRO" }, contactAddress: { buildingOrHouse: "1", streetOrRoad: "Example Road", areaOrTown: "Exampletown", cityCountyOrPostCode: "Example City", eircode: "X00 0001" } },
+    { _id: "HCT2", surname: "Sample", forename: "Bob", contactTypeId: { _id: "HCTT1", contactType: "IRO" } },
+    { _id: "HCT3", surname: "Other", forename: "Not listed", contactTypeId: { _id: "HCTT2", contactType: "Solicitor" } },
+  ] }],
+];
+const RULES_4D_ROLES = RULES_4D[0];
+RULES.unshift(...RULES_4D);
+
 // the harness's own payload sink (screens.entry.jsx postPayload)
 RULES.push(["POST", /\/harness\/credit-note-payload$/, { ok: true }]);
 

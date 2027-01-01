@@ -1,6 +1,7 @@
 // ContactDrawer.jsx
 import React, { useEffect, useState } from "react";
-import { Table, Button, Card, Typography, Space, Tag } from "antd";
+import { Button, Card, Typography, Space, Tag } from "antd";
+import { Table } from "../../ui/table";
 import { Drawer } from "../../ui/drawer";
 import { useDispatch, useSelector } from "react-redux";
 import { UserPlus, MapPin, Send, ChevronDown, ChevronRight } from "lucide-react";
