@@ -11,6 +11,9 @@ import { Checkbox } from "../../ui/checkbox";
 import { Radio } from "../../ui/radio";
 import MySelect from "./MySelect";
 import { Drawer } from "../../ui/drawer";
+// Phase 4d: the Solicitors and Approvals tables are the kit Table; the Critical Illness payments table
+// stays antd (`Table` above) until Phase 4e (owner 2027-01-01: financial tables together)
+import { Table as KitTable } from "../../ui/table";
 
 import { FaRegCircleQuestion } from "react-icons/fa6";
 import { AiFillDelete } from "react-icons/ai";
@@ -607,6 +610,8 @@ function MyDrawer({
       ),
       key: "action",
       align: "center",
+      // Phase 4d: pinned right, so edit / delete stay in view when the kit table scrolls sideways
+      fixed: "right",
       render: (_, record) => (
         <Space size="middle">
           <FaEdit
@@ -1110,11 +1115,13 @@ function MyDrawer({
                 />
               </Col>
             </Row>
-            <Table
+            <KitTable
               pagination={false}
               columns={columnsSolicitors}
               dataSource={data?.Solicitors}
               loading={contactsLoading}
+              // Phase 4d: the kit clips a table wider than the drawer (antd squeezed it); scroll instead
+              scroll={{ x: "max-content" }}
               className="drawer-tbl"
               rowClassName={(record, index) =>
                 index % 2 !== 0 ? "odd-row" : "even-row"
@@ -1587,7 +1594,7 @@ function MyDrawer({
             </div>
           </div>
           <h5>History</h5>
-          <Table
+          <KitTable
             pagination={false}
             columns={Clm}
             className="drawer-tbl"

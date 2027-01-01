@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { Row, Col, Table, Space } from "antd";
+import { Row, Col, Space } from "antd";
+import { Table } from "../../ui/table";
 import { Checkbox } from "../../ui/checkbox";
 import { FaEdit } from "react-icons/fa";
 import { AiFillDelete } from "react-icons/ai";
