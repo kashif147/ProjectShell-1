@@ -51,6 +51,8 @@ const flag = (name) => args.includes(`--${name}`);
 const BEFORE = opt("before");
 const AFTER = opt("after", ".");
 const SHOTS = flag("shots");
+// --axe-detail: also record every violating node (target, and for colour contrast its colours and ratio)
+const AXE_DETAIL = flag("axe-detail");
 const REUSE = flag("reuse");
 // --only tables (4b-2b): skip the select, time, date, member search, upload and form parts; the
 // load, the PRE steps, the table parts, requests and errors are still recorded
@@ -1565,6 +1567,28 @@ async function runScreen(browser, side, screen, runDir) {
       return true;
     });
     if (!ok) throw new Error("no table");
+    // pager geometry: where the grid's footer sits, and why (header inside or outside the scroller)
+    out.pagerGeo = await p.evaluate(() => {
+      const TW = ".ant-table-wrapper, .ps-table-wrapper";
+      const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(TW) && w.getClientRects().length);
+      const w = ws.find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row")) || ws[0];
+      if (!w) return null;
+      const R = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; };
+      const scroller = w.querySelector(".ant-table-body") || [...w.querySelectorAll("*")].find((el) => el.style && el.style.maxHeight);
+      const head = w.querySelector(".ant-table-header") || w.querySelector("thead");
+      const rows = [...w.querySelectorAll("tbody tr.ps-table__row, tbody tr.ant-table-row")];
+      const foot = w.parentElement.querySelector(".tbl-footer") || document.querySelector(".tbl-footer");
+      const fr = foot && foot.getBoundingClientRect();
+      const wr = w.getBoundingClientRect();
+      return {
+        wrapper: R(w), header: R(head), scroller: R(scroller), scrollerMax: scroller ? getComputedStyle(scroller).maxHeight : null,
+        scrollerScroll: scroller ? [scroller.scrollHeight, scroller.clientHeight] : null,
+        rows: rows.length, rowH: rows.slice(0, 2).map((r) => Math.round(r.getBoundingClientRect().height)),
+        footer: R(foot), gapTableToFooter: fr ? Math.round(fr.top - wr.bottom) : null,
+        viewport: window.innerHeight, docHeight: document.scrollingElement.scrollHeight,
+        footerBelowFold: fr ? Math.round(fr.bottom - window.innerHeight) : null,
+      };
+    });
     const T = '[data-tdeep="1"]';
     const H = '[data-tdeep-host="1"]';
     const D = (k, v) => out.deep.push([k, v]);
@@ -1949,14 +1973,24 @@ async function runScreen(browser, side, screen, runDir) {
     await runPre(false);
     await p.waitForTimeout(400);
     await p.addScriptTag({ path: path.join(NM, "axe-core/axe.min.js") });
-    out.axe = await p.evaluate(async () => {
+    out.axe = await p.evaluate(async (detail) => {
       const TW = ".ant-table-wrapper, .ps-table-wrapper";
       const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(TW) && w.getClientRects().length);
       const w = ws.find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row")) || ws[0];
       const host = w.closest(".common-table") || w.parentElement;
       const r = await window.axe.run(host, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] });
+      if (detail) {
+        window.__axeDetail = r.violations.map((v) => ({
+          id: v.id,
+          nodes: v.nodes.map((n) => {
+            const d = (n.any || []).find((c) => c.data && c.data.contrastRatio != null)?.data || {};
+            return { target: n.target.join(" "), html: n.html.slice(0, 160), fg: d.fgColor, bg: d.bgColor, ratio: d.contrastRatio, expected: d.expectedContrastRatio, fontSize: d.fontSize, fontWeight: d.fontWeight };
+          }),
+        }));
+      }
       return r.violations.map((v) => [v.id, v.impact, v.nodes.length]).sort();
-    });
+    }, AXE_DETAIL);
+    if (AXE_DETAIL) out.axeDetail = await p.evaluate(() => window.__axeDetail);
   } catch (e) {
     out.deep.push(["err", `${phase}: ${e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)}`]);
   }
