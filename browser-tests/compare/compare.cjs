@@ -72,7 +72,9 @@ if (!BEFORE) {
 // match's scrollTop) or "probe:<css>" (record the last match's input value, whether it has focus,
 // its top and its scrolling ancestors' offsets, in the pre part), or "drag:<from>:<to>" (4c: drag the
 // from-th draggable header cell onto the to-th by mouse, 0-based; the header order before and after
-// goes in the pre part). No ":" inside <css>.
+// goes in the pre part), "viewport:<px>" (4d: the window width) or "reach:<css>" (4d: whether a pointer
+// reaches each match in the table rows, where it is and after scrolling it into view; pre part). No ":" inside
+// <css>.
 const IBAN_CSS = "input.payment-form-drawer__iban-input, .payment-form-drawer__iban-input input";
 const FB_CSS = ".ant-form-item-feedback-icon, .ps-form-item__feedback-icon";
 // 3h-5: the controls of a read-only payment form / tenant tab (file and colour inputs left out: a
@@ -191,8 +193,14 @@ const PRE = {
   "paydd+scrolltop": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:0", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
   // 4d: MyDrawer's Add Member opens the Solicitors (IRO contacts) table
   dtsolic: ["Add Member"],
+  // 4d (owner 2027-01-01): every row's edit / delete reachable at narrower windows (the drawer is 1040px wide)
+  "dtsolic+reach": ["Add Member", "reach:td:last-child svg"],
+  "dtsolic+w1024": ["Add Member", "viewport:1024", "reach:td:last-child svg"],
+  "dtsolic+w800": ["Add Member", "viewport:800", "reach:td:last-child svg"],
+  "dtsolic+w600": ["Add Member", "viewport:600", "reach:td:last-child svg"],
+  "dtsolic+w400": ["Add Member", "viewport:400", "reach:td:last-child svg"],
 };
-const ALL = ["dtsolic", "dtcareer", "dtlookup", "dtcontact", "app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
+const ALL = ["dtsolic", "dtsolic+reach", "dtsolic+w1024", "dtsolic+w800", "dtsolic+w600", "dtsolic+w400", "dtcareer", "dtlookup", "dtcontact", "app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "payso+fonts", "paysd+fonts", "paydd+fonts", "paydd+icons", "paydd+errfont", "payso+onfile", "paysoa", "paysda", "paydda", "tenantro", "tenantro+life", "tenantro+org", "tenantro+brand", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
@@ -524,6 +532,30 @@ async function runScreen(browser, side, screen, runDir) {
         await p.mouse.up();
         await p.waitForTimeout(400);
         extra = { before, after: await order() };
+      } else if (step.startsWith("viewport:")) {
+        // viewport:<px> (4d): the window width (a fixed-width drawer wider than it runs off the left edge)
+        await p.setViewportSize({ width: Number(step.slice(9)), height: 1000 });
+        await p.waitForTimeout(400);
+      } else if (step.startsWith("reach:")) {
+        // reach:<css> (4d): for every match in a table body row, whether a pointer reaches it where it is
+        // (its centre inside the window, and the topmost element there is it or inside it), and if not, after
+        // scrolling it into view; [row, where it is, after scrolling]. Nothing is clicked.
+        const css = step.slice(6);
+        const at = async () => p.evaluate((css) => Array.from(document.querySelectorAll("tbody tr")).flatMap((tr, row) =>
+          Array.from(tr.querySelectorAll(css)).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).map((e) => {
+            const b = e.getBoundingClientRect();
+            // a pointer aims at the centre: it must be inside the window and the element must be on top there
+            const cx = b.left + b.width / 2;
+            const cy = b.top + b.height / 2;
+            const inWin = cx >= 0 && cy >= 0 && cx < window.innerWidth && cy < window.innerHeight;
+            const hit = inWin ? document.elementFromPoint(cx, cy) : null;
+            return [row, Boolean(hit && (hit === e || e.contains(hit)))];
+          })), css);
+        const here = await at();
+        await p.evaluate((css) => document.querySelectorAll(`tbody tr ${css}`).forEach((e) => e.scrollIntoView({ block: "nearest", inline: "nearest" })), css);
+        await p.waitForTimeout(300);
+        const scrolled = await at();
+        extra = here.map(([row, ok], i) => [row, ok, scrolled[i] ? scrolled[i][1] : null]);
       } else if (step.startsWith("width:")) {
         // width:<px>: narrow the screen's container (the selects re-lay out; nothing is picked)
         await p.evaluate((w) => { document.getElementById("hw").style.width = `${w}px`; }, Number(step.slice(6)));
