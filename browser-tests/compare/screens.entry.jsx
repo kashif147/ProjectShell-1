@@ -35,6 +35,11 @@ import { setInitialized } from "APP/features/ApplicationWithFilterSlice";
 import { setPaymentFormsInitialized } from "APP/features/paymentFormsWithFilterSlice";
 // CustomSelect screens (3d-2)
 import ApplicationMgtDrawer from "APP/component/applications/ApplicationMgtDrawer";
+// 4d drawer tables
+import MyDrawer4d from "APP/component/common/MyDrawer";
+import CareerBreakDrawer from "APP/component/CareerBreakDrawer";
+import LookupRecordDrawer from "APP/component/configuration/LookupRecordDrawer";
+import ContactDrawer from "APP/component/common/ContactDrawer";
 import MembershipForm from "APP/component/profile/MembershipForm";
 import ChangeCategoryDrawer from "APP/component/details/ChangeCategoryDrawer";
 import CreateEventDrawer from "APP/component/event/CreateEventDrawer";
@@ -151,6 +156,13 @@ import TcReports from "APP/pages/reports/Reports";
 
 const s = new URLSearchParams(window.location.search).get("s") || "mydet";
 const noop = () => {};
+// 4d: the Existing records table of a lookup drawer (row keys _id / id / key / index)
+const LOOKUP_ROWS = [
+  { _id: "HLK2", code: "B-2", lookupname: "Bravo", DisplayName: "Bravo", isactive: true, lookuptypeId: { lookuptype: "Example type" } },
+  { id: "HLK1", code: "A-1", lookupname: "Alpha", DisplayName: "Alpha", isactive: true, lookuptypeId: { lookuptype: "Example type" } },
+  { key: "HLK3", code: "C-3", lookupname: "Charlie", DisplayName: "Charlie", isactive: false, lookuptypeId: { lookuptype: "Example type" } },
+  { code: "D-4", lookupname: "Delta", DisplayName: "Delta", isactive: true, lookuptypeId: { lookuptype: "Example type" } },
+];
 // the credit note drawer's submit: posted to a fixture address so the harness records the payload
 const postPayload = (payload) =>
   fetch("https://account.harness.test/api/harness/credit-note-payload", { method: "POST", body: JSON.stringify(payload) }).then(() => false, () => false);
@@ -353,6 +365,11 @@ const PROFILE_IN_STORE = ["commhist", "pevents", "docs"];
 
 function App() {
   switch (s) {
+    // 4d: the drawer tables (MyDrawer's Approvals table is "mydet+legal")
+    case "dtsolic": return <MyDrawer4d open title="Example drawer" isAddMemeber add={noop} onClose={noop}><div>Example body</div></MyDrawer4d>;
+    case "dtcareer": return <CareerBreakDrawer open onClose={noop} />;
+    case "dtlookup": return <LookupRecordDrawer open lookupType={{ _id: "HLT1", lookuptype: "Example type" }} tableData={LOOKUP_ROWS} features={{}} onClose={noop} rowSelection={{ getCheckboxProps: (r) => ({ disabled: r.code === "D-4" }) }} />;
+    case "dtcontact": return <ContactDrawer open onClose={noop} onAssign={noop} />;
     case "mytable": return <MyTableHost />;
     case "mytableinf": return <MyTableHost infinite />;
     case "app":

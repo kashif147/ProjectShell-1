@@ -190,7 +190,7 @@ const PRE = {
   // the direct debit IBAN sits below the visible area when the drawer is scrolled to the top
   "paydd+scrolltop": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:0", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
 };
-const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
+const ALL = ["dtsolic", "dtcareer", "dtlookup", "dtcontact", "app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
   "casedet", "casedet+dyn", "corrnew+bare", "corsdet+bare", "roster+bare", "campaign", "campaign+sched", "hdrcases", "hdrfilter", "hdrfilter+date", "history", "history+narrow", "permform", "permform+err", "permformedit", "permmgmt", "rolemgmt", "usermgmt", "prov",
   "payso", "payso+save", "payso+picks", "paysd", "paysd+save", "paydd", "paydd+save", "payso+dates", "paysd+dates", "paydd+dates", "payso+typeiban", "payso+typebic", "paydd+typeiban", "payso+scroll", "paydd+scroll", "paydd+scrolltop", "payso+fonts", "paysd+fonts", "paydd+fonts", "paydd+icons", "paydd+errfont", "payso+onfile", "paysoa", "paysda", "paydda", "tenantro", "tenantro+life", "tenantro+org", "tenantro+brand", "ddrun", "yearend", "batchmem", "dashstat", "dashwp", "creditnote", "creditnote+submit",
@@ -233,6 +233,8 @@ const ROWACT = {
   docs: ["css:td:last-child button"],
   // Merge this Profile (the merge drawer)
   pdup: ["css:td:last-child .ant-space-item:nth-child(2) button"],
+  // 4d: MyDrawer's Add Member opens the Solicitors (IRO contacts) table
+  dtsolic: ["Add Member"],
   // the registration status tag opens the registration drawer
   eventdet: ['css:.ant-tag[style*="cursor: pointer"]'],
 };
