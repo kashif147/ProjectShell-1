@@ -1119,6 +1119,9 @@ function MyDrawer({
               pagination={false}
               columns={columnsSolicitors}
               dataSource={data?.Solicitors}
+              // Phase 4d (owner 2027-01-01): rows keyed by the contact's _id (unique and stable whatever the
+              // order); a contact without one by its position in the list, never by a shared undefined key
+              rowKey={(record) => record?._id ?? `row-${(data?.Solicitors || []).indexOf(record)}`}
               loading={contactsLoading}
               // Phase 4d: the kit clips a table wider than the drawer (antd squeezed it); scroll instead
               scroll={{ x: "max-content" }}

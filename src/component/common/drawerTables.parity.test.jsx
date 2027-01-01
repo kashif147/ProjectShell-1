@@ -107,10 +107,10 @@ describe("MyDrawer: Solicitors table (Add Member)", () => {
   test("columns, the IRO contacts only, nested paths, the hooks", async () => {
     const table = await open();
     expect(headersOf(table).slice(0, 9)).toEqual(["Surname", "Forename", "Phone", "Email", "Building/House", "Street/Road", "Area/Town", "City/Postcode", "Eircode"]);
-    // no rowKey at this call site (and the contacts carry no `key`): antd renders the rows without
-    // data-row-key; the kit falls back to the row index
+    // antd (pinned 2027-01-01, before the switch): no rowKey at this call site and the contacts carry no
+    // `key`, so the rows had no data-row-key. The kit (owner 2027-01-01): keyed by the contact's _id
     expect(rowsOf(table)).toHaveLength(2);
-    expect(keysOf(table)).toEqual(ANTD_TABLE(table) ? [null, null] : ["0", "1"]);
+    expect(keysOf(table)).toEqual(ANTD_TABLE(table) ? [null, null] : ["c1", "c2"]);
     const first = rowsOf(table)[0].textContent;
     expect(first).toContain("Byrne");
     expect(first).toContain("X00 0001");
@@ -129,9 +129,9 @@ describe("MyDrawer: Solicitors table (Add Member)", () => {
     expect(checkedAt(table)).toEqual([false, false]);
   });
 
-  // RECORDED DIFFERENCE (Phase 4d, for owner acceptance): antd keys these keyless rows all as `undefined`,
-  // so ticking ONE row ticks every row (pinned on antd 2027-01-01). The kit keys them by index, so only the
-  // clicked row is ticked. The table's onChange only logs: no data effect either way.
+  // CORRECTION ACCEPTED by the owner 2027-01-01 ("selecting one row must select only that row"): antd keyed
+  // these rows all as `undefined`, so ticking ONE row ticked every row (pinned on antd 2027-01-01). The kit keys
+  // them by _id, so only the clicked row is ticked. The table's onChange only logs: no data effect either way.
   test("ticking one row: antd ticks every row (shared undefined key); the kit ticks that row only", async () => {
     const table = await open();
     const antd = ANTD_TABLE(table);
@@ -199,10 +199,10 @@ describe("LookupRecordDrawer: Existing records", () => {
     );
   const table = () => Array.from(document.querySelectorAll("table")).find((t) => headersOf(t).includes("code"));
 
-  test("rowKey: _id, then id, then key, then the index; the hooks", async () => {
+  test("rowKey: _id, then id, then key, then the record's position in tableData; the hooks", async () => {
     mount();
     await wait(80);
-    expect(keysOf(table())).toEqual(["l2", "l1", "l3", "3"]);
+    expect(keysOf(table())).toEqual(["l2", "l1", "l3", "row-3"]);
     expect(hooks(table())).toEqual({ drawerTbl: true, rowClasses: ["even", "odd", "even", "odd"] });
   });
 
@@ -212,21 +212,37 @@ describe("LookupRecordDrawer: Existing records", () => {
     const th = () => Array.from(table().querySelectorAll("thead th")).find((x) => x.textContent.trim() === "code");
     fireEvent.click(th());
     await wait();
-    expect(keysOf(table())).toEqual(["l1", "l2", "l3", "3"]);
+    expect(keysOf(table())).toEqual(["l1", "l2", "l3", "row-3"]);
     fireEvent.click(th());
     await wait();
-    // the index fall-back is the row's position in the SORTED rows (antd passes that index to rowKey)
-    expect(keysOf(table())).toEqual(["0", "l3", "l2", "l1"]);
+    // antd (pinned 2027-01-01): the index fall-back was the row's position in the SORTED rows, so after this
+    // sort the keyless record was keyed "0" (its key moved with the order). Owner 2027-01-01: stable, unique keys
+    // after sorting and filtering, so it keeps its own key whatever the order.
+    expect(keysOf(table())).toEqual(["row-3", "l3", "l2", "l1"]);
     fireEvent.click(th());
     await wait();
-    expect(keysOf(table())).toEqual(["l2", "l1", "l3", "3"]);
+    expect(keysOf(table())).toEqual(["l2", "l1", "l3", "row-3"]);
+  });
+
+  test("a selected record stays selected, and keeps its key, when the rows are sorted (incl. the keyless record)", async () => {
+    mount();
+    await wait(80);
+    fireEvent.click(rowBox(table(), "row-3"));
+    fireEvent.click(rowBox(table(), "l1"));
+    await wait();
+    const th = () => Array.from(table().querySelectorAll("thead th")).find((x) => x.textContent.trim() === "code");
+    fireEvent.click(th());
+    fireEvent.click(th()); // descending: the keyless record moves to the top
+    await wait();
+    expect(keysOf(table())).toEqual(["row-3", "l3", "l2", "l1"]);
+    expect(checkedKeys(table()).sort()).toEqual(["l1", "row-3"]);
   });
 
   test("the caller's rowSelection: onChange(keys, rows), getCheckboxProps disables a row, select-all leaves it out", async () => {
     const onChange = jest.fn();
     mount({ rowSelection: { onChange, getCheckboxProps: (r) => ({ disabled: r.lookupname === "Disabled User" }) } });
     await wait(80);
-    expect(rowBox(table(), "3").disabled).toBe(true);
+    expect(rowBox(table(), "row-3").disabled).toBe(true);
     fireEvent.click(rowBox(table(), "l1"));
     await wait();
     expect(onChange.mock.calls[0][0]).toEqual(["l1"]);

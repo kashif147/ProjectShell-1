@@ -242,8 +242,10 @@ function LookupRecordDrawer({
             loading={tableLoading}
             className="drawer-tbl"
             size="small"
-            rowKey={(record, index) =>
-              record._id || record.id || record.key || index
+            // Phase 4d (owner 2027-01-01): _id, then id, then key; a record without any of them by its position
+            // in tableData (not the index of the sorted rows, which moved the key to another record on a sort)
+            rowKey={(record) =>
+              record._id || record.id || record.key || `row-${(tableData || []).indexOf(record)}`
             }
             rowClassName={(_, index) =>
               index % 2 !== 0 ? "odd-row" : "even-row"
