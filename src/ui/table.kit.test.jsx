@@ -134,3 +134,32 @@ describe("header cell scope (a11y)", () => {
     expect(c2.querySelector("thead th[data-custom]").hasAttribute("scope")).toBe(false);
   });
 });
+
+describe("scroll.y and the header height variable (4c pager position)", () => {
+  test("with scroll.y the container carries --ps-table-head-h (the header's measured height) and takes a calc() height as given", () => {
+    const orig = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function rect() {
+      return this.tagName === "THEAD" ? { top: 0, left: 0, width: 100, height: 41, right: 100, bottom: 41 } : orig.call(this);
+    };
+    try {
+      const { container } = render(<Table pagination={false} scroll={{ y: "calc(590px + var(--ps-table-head-h, 0px))" }} dataSource={DATA} columns={cols} />);
+      const box = container.querySelector(".ps-table__container");
+      expect(box.style.getPropertyValue("--ps-table-head-h")).toBe("41px");
+      expect(box.style.maxHeight).toBe("calc(590px + var(--ps-table-head-h, 0px))");
+      expect(box.style.overflowY).toBe("auto");
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = orig;
+    }
+  });
+
+  test("showHeader false gives 0px; without scroll.y no variable and no max height", () => {
+    const { container } = render(<Table pagination={false} showHeader={false} scroll={{ y: 300 }} dataSource={DATA} columns={cols} />);
+    const box = container.querySelector(".ps-table__container");
+    expect(box.style.getPropertyValue("--ps-table-head-h")).toBe("0px");
+    expect(box.style.maxHeight).toBe("300px");
+    const { container: c2 } = render(<Table pagination={false} dataSource={DATA} columns={cols} />);
+    const b2 = c2.querySelector(".ps-table__container");
+    expect(b2.style.getPropertyValue("--ps-table-head-h")).toBe("");
+    expect(b2.style.maxHeight).toBe("");
+  });
+});

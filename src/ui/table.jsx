@@ -13,6 +13,9 @@
  *   onHeaderCell(column) props (colSpan / rowSpan 0 hides the cell).
  * - rowKey: a field name (default "key") or a function (record, index); data-row-key on each row.
  * - Sorting: sorter (function, { compare } or true for server-side), compare(a, b, sortOrder),
+ *   multi-column sorting with sorter.multiple (antd's priority: the higher number sorts first;
+ *   clicking a multiple column keeps the other multiple sorts, a column without it replaces them;
+ *   onChange then gets an array of sorters; Phase 4c, TableComponent),
  *   sortDirections (column or table, default ["ascend", "descend"]), defaultSortOrder, controlled
  *   sortOrder (any column carrying the key makes sorting controlled; the first active one wins),
  *   header click or Enter cycles the order, aria-sort, sort tooltip texts as antd's en_US.
@@ -50,13 +53,15 @@
  *
  * Differences, deliberate (Refined Enterprise / one table element):
  * - One <table> in one scroll container instead of antd's separate header and body tables: with
- *   scroll.y the header is sticky inside the container. sticky without scroll.y sticks to the page
+ *   scroll.y the header is sticky inside the container, and scroll.y caps header + body (antd: the
+ *   body only). For antd's height pass `calc(<y>px + var(--ps-table-head-h, 0px))`: the container
+ *   carries the header's measured height in that variable. sticky without scroll.y sticks to the page
  *   only when the table does not scroll horizontally (a horizontal scroll container stops it).
  * - Fixed columns are position: sticky with offsets measured from the header cells.
  * - Row checkboxes carry aria-label "Select row"; the loading overlay is role="status".
  * Not supported (not used in the app): column groups (children), tree data (`children` rows),
  * rowSelection.selections / checkStrictly: false / preserveSelectedRowKeys,
- * filterMode "tree", virtual, multiple sorters (sorter.multiple is treated as single).
+ * filterMode "tree", virtual.
  */
 import React from "react";
 import { LuChevronDown, LuChevronRight, LuChevronUp, LuFilter, LuLoaderCircle, LuSearch } from "react-icons/lu";
@@ -145,13 +150,19 @@ const isFn = (v) => typeof v === "function";
 
 // ---------------------------------------------------------------- sort and filter states
 
+// antd: a number when the sorter is { multiple: n }, else false
+function getMultiplePriority(column) {
+  if (column.sorter && typeof column.sorter === "object" && typeof column.sorter.multiple === "number") return column.sorter.multiple;
+  return false;
+}
 function collectSortStates(columns, init) {
   const states = [];
   columns.forEach((column, index) => {
     if (!column.sorter) return;
     const key = getColumnKey(column, String(index));
-    if ("sortOrder" in column) states.push({ column, key, sortOrder: column.sortOrder });
-    else if (init && column.defaultSortOrder) states.push({ column, key, sortOrder: column.defaultSortOrder });
+    const multiplePriority = getMultiplePriority(column);
+    if ("sortOrder" in column) states.push({ column, key, multiplePriority, sortOrder: column.sortOrder });
+    else if (init && column.defaultSortOrder) states.push({ column, key, multiplePriority, sortOrder: column.defaultSortOrder });
   });
   return states;
 }
@@ -167,7 +178,12 @@ function generateSorterInfo(states) {
   return active;
 }
 function sortData(data, states) {
-  const running = states.filter(({ column, sortOrder }) => getSortFunction(column.sorter) && sortOrder);
+  // the higher multiple first (antd getSortData; false counts as 0, the sort is stable)
+  const prio = (st) => Number(st.multiplePriority ?? false);
+  const running = states
+    .slice()
+    .sort((a, b) => prio(b) - prio(a))
+    .filter(({ column, sortOrder }) => getSortFunction(column.sorter) && sortOrder);
   const copy = data.slice();
   if (!running.length) return copy;
   return copy.sort((a, b) => {
@@ -514,12 +530,26 @@ function TableInner(props, ref) {
         .filter(({ key }) => keys.includes(key))
         .map((s) => ({ ...s, column: columns[keys.indexOf(s.key)] }));
     }
+    // antd: the first active sort wins, unless the active sorts are all multiple ones
     let valid = true;
-    return collected.map((state) => {
-      const out = valid ? state : { ...state, sortOrder: null };
-      if (state.sortOrder) valid = false;
-      return out;
+    let multipleMode = null;
+    const out = [];
+    const patch = (state) => out.push(valid ? state : { ...state, sortOrder: null });
+    collected.forEach((state) => {
+      if (multipleMode === null) {
+        patch(state);
+        if (state.sortOrder) {
+          if (state.multiplePriority === false) valid = false;
+          else multipleMode = true;
+        }
+      } else if (multipleMode && state.multiplePriority !== false) {
+        patch(state);
+      } else {
+        valid = false;
+        patch(state);
+      }
     });
+    return out;
   }, [columns, sortStates]);
 
   // ---- filter states (antd useFilter)
@@ -615,7 +645,11 @@ function TableInner(props, ref) {
   };
 
   const triggerSorter = (state) => {
-    const next = [state];
+    // antd: a multiple sorter joins the other multiple sorts; anything else replaces them
+    const next =
+      state.multiplePriority === false || !mergedSortStates.length || mergedSortStates[0].multiplePriority === false
+        ? [state]
+        : [...mergedSortStates.filter(({ key }) => key !== state.key), state];
     setSortStates(next);
     fireChange({ sorterStates: next }, "sort", false);
   };
@@ -894,7 +928,7 @@ function TableInner(props, ref) {
       );
       if (showTip) inner = <Tooltip title={tip}>{inner}</Tooltip>;
       titleNode = inner;
-      const trigger = () => triggerSorter({ column, key: columnKey, sortOrder: nextOrder });
+      const trigger = () => triggerSorter({ column, key: columnKey, multiplePriority: getMultiplePriority(column), sortOrder: nextOrder });
       const originClick = cellProps.onClick;
       const originKeyDown = cellProps.onKeyDown;
       cellProps.onClick = (event) => {
@@ -1097,6 +1131,21 @@ function TableInner(props, ref) {
     tableLayout: mergedLayout,
     ...(scrollX !== undefined ? { width: scrollX === true ? "auto" : toCssSize(scrollX), minWidth: "100%" } : null),
   };
+  // --ps-table-head-h on the scroll container (only with scroll.y): the header's measured height, so a
+  // caller can give scroll.y antd's meaning, the body's height without the header, with
+  // `calc(<y> + var(--ps-table-head-h, 0px))` (TableComponent does). Set on the element, not through
+  // state, so measuring never re-renders; callers that do not use it are unaffected.
+  React.useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el || scrollY === undefined) return undefined;
+    const head = showHeader ? tableRef.current?.tHead : null;
+    const set = () => el.style.setProperty("--ps-table-head-h", `${head ? Math.round(head.getBoundingClientRect().height) : 0}px`);
+    set();
+    if (!head || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(set);
+    ro.observe(head);
+    return () => ro.disconnect();
+  }, [scrollY, showHeader]);
   const containerStyle = {
     ...(scrollY !== undefined ? { maxHeight: toCssSize(scrollY), overflowY: "auto" } : null),
     ...(scrollX !== undefined ? { overflowX: "auto" } : null),

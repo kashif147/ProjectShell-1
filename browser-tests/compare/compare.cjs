@@ -51,6 +51,8 @@ const flag = (name) => args.includes(`--${name}`);
 const BEFORE = opt("before");
 const AFTER = opt("after", ".");
 const SHOTS = flag("shots");
+// --axe-detail: also record every violating node (target, and for colour contrast its colours and ratio)
+const AXE_DETAIL = flag("axe-detail");
 const REUSE = flag("reuse");
 // --only tables (4b-2b): skip the select, time, date, member search, upload and form parts; the
 // load, the PRE steps, the table parts, requests and errors are still recorded
@@ -68,7 +70,9 @@ if (!BEFORE) {
 // last match, replacing its value), "key:<key>" (press it in the focused element), "typek:<css>:<text>"
 // (click the last match and type the text key by key, 80ms apart), "scroll:<css>:<px>" (set the last
 // match's scrollTop) or "probe:<css>" (record the last match's input value, whether it has focus,
-// its top and its scrolling ancestors' offsets, in the pre part). No ":" inside <css>.
+// its top and its scrolling ancestors' offsets, in the pre part), or "drag:<from>:<to>" (4c: drag the
+// from-th draggable header cell onto the to-th by mouse, 0-based; the header order before and after
+// goes in the pre part). No ":" inside <css>.
 const IBAN_CSS = "input.payment-form-drawer__iban-input, .payment-form-drawer__iban-input input";
 const FB_CSS = ".ant-form-item-feedback-icon, .ps-form-item__feedback-icon";
 // 3h-5: the controls of a read-only payment form / tenant tab (file and colour inputs left out: a
@@ -78,6 +82,9 @@ const RO_FORM = RO_CTL.split(", ").map((c) => `.payment-form-drawer__panel form 
 const RO_TENANT = RO_CTL.split(", ").map((c) => `.tenant-readonly-scope ${c}`).join(", ");
 const BIC_CSS = "input.payment-form-drawer__bic-input, .payment-form-drawer__bic-input input";
 const PRE = {
+  // 4c: TableComponent's column drag reorder (dnd-kit header cells), forwards and back
+  "tcmembers+drag": ["drag:0:2"],
+  "tcprof+drag": ["drag:2:0"],
   // 4b-2b: the profile page's Applications tab (AppTabs' own MyTable)
   apptabs: [`css:[role="tab"]:has-text("Applications")`],
   // 3e: pick the 20th in the effective date's calendar, then Add and Submit (the first press only turns the button into Submit; the payload is posted to the sink)
@@ -191,7 +198,9 @@ const ALL = ["app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantb
   "hdrremind", "hdrremind+create", "hdrcancb", "hdrcancb+create", "campaign+err", "ccsumm", "ccsumm+edit", "ccsumm+err", "kitform", "kitform+err", "yearend+err", "batchpay", "batchded", "manpay", "mytable", "mytableinf",
   // 4b-2b: the MyTable importers (permmgmt, rolemgmt, usermgmt, transfer and history are above)
   "dupapp", "apptabs", "commhist", "docs", "ccrhist", "pevents", "finance", "dupmem", "pdup", "remind", "remind0", "casesid", "commbatch", "corrdash", "inapp", "eventdet",
-  "cheque", "deduct", "ddauth", "ddsum", "import", "sorders", "newgrad", "newjoin", "raf", "prodtypes", "templates", "tenantmgmt"];
+  "cheque", "deduct", "ddauth", "ddsum", "import", "sorders", "newgrad", "newjoin", "raf", "prodtypes", "templates", "tenantmgmt",
+  // 4c: the TableComponent importers, each page at its real route (CasesSummary on its six)
+  "tccases", "tccasesclosed", "tccompl", "tcftp", "tcir", "tcdp", "tcchcat", "tcclaim", "tccorr", "tcnotes", "tcsms", "tcprof", "tctrans", "tcapps", "tcpayforms", "tccorn", "tcatt", "tcevents", "tccredit", "tcgl", "tcjadj", "tconline", "tcrecon", "tcrefund", "tcwoff", "tcmembers", "tccredlist", "tcdebtlist", "tcmlr", "tcroster", "tcsubs", "tcreports"];
 // 4b-2b: row action buttons clicked in the first row by the "deep" table part ("css:<selector>" or
 // "text:<exact text>"); only actions that open a local drawer, menu or confirmation, never one that
 // submits or deletes at once
@@ -495,6 +504,24 @@ async function runScreen(browser, side, screen, runDir) {
           await p.waitForTimeout(150);
         }
         extra = { controls: n, changed: (await snap()) !== before, reached: res };
+      } else if (step.startsWith("drag:")) {
+        // drag:<from>:<to> (4c): a real mouse drag of a draggable header cell (TableComponent's dnd-kit
+        // `.custom-header`, 0-based) onto another; records the header order before and after
+        const [, from, to] = step.split(":").map(Number);
+        const order = () => p.locator("thead .custom-header").evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
+        const before = await order();
+        const cells = p.locator("thead .custom-header");
+        const a = await cells.nth(from).boundingBox();
+        const b = await cells.nth(to).boundingBox();
+        await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+        await p.mouse.down();
+        for (let i = 1; i <= 12; i += 1) {
+          await p.mouse.move(a.x + a.width / 2 + ((b.x - a.x + (to > from ? b.width / 2 : -b.width / 4)) * i) / 12, a.y + a.height / 2, { steps: 2 });
+          await p.waitForTimeout(30);
+        }
+        await p.mouse.up();
+        await p.waitForTimeout(400);
+        extra = { before, after: await order() };
       } else if (step.startsWith("width:")) {
         // width:<px>: narrow the screen's container (the selects re-lay out; nothing is picked)
         await p.evaluate((w) => { document.getElementById("hw").style.width = `${w}px`; }, Number(step.slice(6)));
@@ -602,7 +629,8 @@ async function runScreen(browser, side, screen, runDir) {
   });
 
   // with --shots, the screen as the selects are read (the act steps below change it)
-  if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-pre.png`), fullPage: true });
+  // (4c: full-page shots of long grids need more than the page's 3 s default; a failed shot is logged, not fatal)
+  if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-pre.png`), fullPage: true, timeout: 20000 }).catch((e) => console.log(`  shot ${side.label}-${screen}: ${e.message.split("\n")[0]}`));
   if (TABLES_ONLY) {
     out.dates = [];
     out.form = null;
@@ -1539,6 +1567,28 @@ async function runScreen(browser, side, screen, runDir) {
       return true;
     });
     if (!ok) throw new Error("no table");
+    // pager geometry: where the grid's footer sits, and why (header inside or outside the scroller)
+    out.pagerGeo = await p.evaluate(() => {
+      const TW = ".ant-table-wrapper, .ps-table-wrapper";
+      const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(TW) && w.getClientRects().length);
+      const w = ws.find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row")) || ws[0];
+      if (!w) return null;
+      const R = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; };
+      const scroller = w.querySelector(".ant-table-body") || [...w.querySelectorAll("*")].find((el) => el.style && el.style.maxHeight);
+      const head = w.querySelector(".ant-table-header") || w.querySelector("thead");
+      const rows = [...w.querySelectorAll("tbody tr.ps-table__row, tbody tr.ant-table-row")];
+      const foot = w.parentElement.querySelector(".tbl-footer") || document.querySelector(".tbl-footer");
+      const fr = foot && foot.getBoundingClientRect();
+      const wr = w.getBoundingClientRect();
+      return {
+        wrapper: R(w), header: R(head), scroller: R(scroller), scrollerMax: scroller ? getComputedStyle(scroller).maxHeight : null,
+        scrollerScroll: scroller ? [scroller.scrollHeight, scroller.clientHeight] : null,
+        rows: rows.length, rowH: rows.slice(0, 2).map((r) => Math.round(r.getBoundingClientRect().height)),
+        footer: R(foot), gapTableToFooter: fr ? Math.round(fr.top - wr.bottom) : null,
+        viewport: window.innerHeight, docHeight: document.scrollingElement.scrollHeight,
+        footerBelowFold: fr ? Math.round(fr.bottom - window.innerHeight) : null,
+      };
+    });
     const T = '[data-tdeep="1"]';
     const H = '[data-tdeep-host="1"]';
     const D = (k, v) => out.deep.push([k, v]);
@@ -1638,7 +1688,7 @@ async function runScreen(browser, side, screen, runDir) {
           await clickAt(FBTN(/^OK$/));
         }
         D(`filter:${name}:ok`, { values: values.map((v) => v.trim()), ...(await rows()), active: await trig.evaluate((el) => /active/.test(el.className)) });
-        if (f === 0 && SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-filtered.png`), fullPage: true });
+        if (f === 0 && SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-filtered.png`), fullPage: true, timeout: 20000 }).catch((e) => console.log(`  shot ${side.label}-${screen}-filtered: ${e.message.split("\n")[0]}`));
         await clickAt(trig);
         await clickAt(FBTN(/^Reset$/));
         D(`filter:${name}:reset`, await rows());
@@ -1657,7 +1707,7 @@ async function runScreen(browser, side, screen, runDir) {
       const selTexts = () => p.evaluate(() => (document.getElementById("hw").innerText || "").split("\n").map((l) => l.trim()).filter((l) => /selected/i.test(l)).slice(0, 4));
       await clickAt(all);
       D("selectall", { ...(await rows()), head: await all.isChecked(), texts: await selTexts(), bar: await p.evaluate(() => [...document.querySelectorAll(".ps-table-selection-bar")].map((b) => b.getAttribute("aria-label"))) });
-      if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-selected.png`), fullPage: true });
+      if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}-selected.png`), fullPage: true, timeout: 20000 }).catch((e) => console.log(`  shot ${side.label}-${screen}-selected: ${e.message.split("\n")[0]}`));
       await clickAt(all);
       D("selectall:clear", { ...(await rows()), head: await all.isChecked(), texts: await selTexts() });
     }
@@ -1923,21 +1973,31 @@ async function runScreen(browser, side, screen, runDir) {
     await runPre(false);
     await p.waitForTimeout(400);
     await p.addScriptTag({ path: path.join(NM, "axe-core/axe.min.js") });
-    out.axe = await p.evaluate(async () => {
+    out.axe = await p.evaluate(async (detail) => {
       const TW = ".ant-table-wrapper, .ps-table-wrapper";
       const ws = [...document.querySelectorAll(TW)].filter((w) => !w.parentElement.closest(TW) && w.getClientRects().length);
       const w = ws.find((x) => x.querySelector("tbody tr.ps-table__row, tbody tr.ant-table-row")) || ws[0];
       const host = w.closest(".common-table") || w.parentElement;
       const r = await window.axe.run(host, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] });
+      if (detail) {
+        window.__axeDetail = r.violations.map((v) => ({
+          id: v.id,
+          nodes: v.nodes.map((n) => {
+            const d = (n.any || []).find((c) => c.data && c.data.contrastRatio != null)?.data || {};
+            return { target: n.target.join(" "), html: n.html.slice(0, 160), fg: d.fgColor, bg: d.bgColor, ratio: d.contrastRatio, expected: d.expectedContrastRatio, fontSize: d.fontSize, fontWeight: d.fontWeight };
+          }),
+        }));
+      }
       return r.violations.map((v) => [v.id, v.impact, v.nodes.length]).sort();
-    });
+    }, AXE_DETAIL);
+    if (AXE_DETAIL) out.axeDetail = await p.evaluate(() => window.__axeDetail);
   } catch (e) {
     out.deep.push(["err", `${phase}: ${e.message.split("\n")[0].replace(/[0-9.]+ms/, "Nms").slice(0, 80)}`]);
   }
 
   out.reqs = reqs;
   out.errs = errs;
-  if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}.png`), fullPage: true });
+  if (SHOTS) await p.screenshot({ path: path.join(runDir, `${side.label}-${screen}.png`), fullPage: true, timeout: 20000 }).catch((e) => console.log(`  shot ${side.label}-${screen}: ${e.message.split("\n")[0]}`));
   await p.close();
   return out;
 }

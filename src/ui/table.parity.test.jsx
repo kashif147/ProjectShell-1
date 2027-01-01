@@ -353,6 +353,62 @@ describe(`Table parity (${IMPL})`, () => {
       expect(cellTexts(0)[0]).toBe("14");
       expect(onChange.mock.calls[2][0]).toEqual({ current: 2, pageSize: 10 });
     });
+
+    // Phase 4c: TableComponent's sorters carry sorter.multiple (antd multi-column sorting)
+    const multiCols = () => [
+      { title: "Name", dataIndex: "name", key: "name", sorter: { compare: byName, multiple: 1 } },
+      { title: "Team", dataIndex: "team", key: "team", sorter: { compare: (a, b) => a.team.localeCompare(b.team), multiple: 2 } },
+      { title: "Age", dataIndex: "age", key: "age", sorter: byAge },
+    ];
+
+    test("sorter.multiple: columns sort together, the higher multiple first; each keeps its own order", () => {
+      const onChange = jest.fn();
+      render(<Table pagination={false} onChange={onChange} dataSource={DATA} columns={multiCols()} />);
+      fireEvent.click(header("Name"));
+      expect(rowKeys()).toEqual(["a", "b", "c", "d"]);
+      fireEvent.click(header("Team"));
+      // team first (multiple 2), then name: east d; north a, c; south b
+      expect(rowKeys()).toEqual(["d", "a", "c", "b"]);
+      expect(header("Name").getAttribute("aria-sort")).toBe("ascending");
+      expect(header("Team").getAttribute("aria-sort")).toBe("ascending");
+      let sorter = onChange.mock.calls[1][2];
+      expect(Array.isArray(sorter)).toBe(true);
+      expect(sorter.map((x) => [x.columnKey, x.order])).toEqual([["name", "ascend"], ["team", "ascend"]]);
+
+      fireEvent.click(header("Team"));
+      expect(rowKeys()).toEqual(["b", "a", "c", "d"]);
+      fireEvent.click(header("Name"));
+      // team descend first, then name descend within a team
+      expect(rowKeys()).toEqual(["b", "c", "a", "d"]);
+      sorter = onChange.mock.calls[3][2];
+      expect(sorter.map((x) => [x.columnKey, x.order])).toEqual([["team", "descend"], ["name", "descend"]]);
+      expect(onChange.mock.calls[3][3].currentDataSource.map((r) => r.key)).toEqual(["b", "c", "a", "d"]);
+
+      // clearing one keeps the other
+      fireEvent.click(header("Team"));
+      expect(header("Team").getAttribute("aria-sort")).toBeNull();
+      expect(header("Name").getAttribute("aria-sort")).toBe("descending");
+      expect(rowKeys()).toEqual(["d", "c", "b", "a"]);
+      sorter = onChange.mock.calls[4][2];
+      expect(Array.isArray(sorter)).toBe(false);
+      expect([sorter.columnKey, sorter.order]).toEqual(["name", "descend"]);
+    });
+
+    test("sorter.multiple: a sorter without multiple replaces them all, and a multiple one then replaces it", () => {
+      render(<Table pagination={false} dataSource={DATA} columns={multiCols()} />);
+      fireEvent.click(header("Name"));
+      fireEvent.click(header("Team"));
+      fireEvent.click(header("Age"));
+      expect(header("Name").getAttribute("aria-sort")).toBeNull();
+      expect(header("Team").getAttribute("aria-sort")).toBeNull();
+      expect(header("Age").getAttribute("aria-sort")).toBe("ascending");
+      expect(rowKeys()).toEqual(["d", "b", "a", "c"]);
+      fireEvent.click(header("Team"));
+      expect(header("Age").getAttribute("aria-sort")).toBeNull();
+      expect(header("Team").getAttribute("aria-sort")).toBe("ascending");
+      // team only: east d; north a, c (data order); south b
+      expect(rowKeys()).toEqual(["d", "a", "c", "b"]);
+    });
   });
 
   describe("filters", () => {

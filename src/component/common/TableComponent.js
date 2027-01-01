@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useCallback,
 } from "react";
-import { Table, Space } from "antd";
+import { Table } from "../../ui/table";
 import { Form } from "../../ui/form";
 import { Input } from "../../ui/input";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -71,6 +71,20 @@ const getColumnIdentity = (col, fallbackIndex = 0) => {
   if (col.title) return `title:${col.title}`;
   return `idx:${fallbackIndex}`;
 };
+
+// The legacy row chrome's layout, as antd's <Space size="small"> drew it (Phase 4c; Space itself is
+// Phase 7): an inline flex row, centred, 8px apart, each child that renders anything in its own item.
+const RowChrome = ({ children }) => (
+  <div className="ps-row-chrome" style={{ display: "inline-flex", alignItems: "center", columnGap: 8, rowGap: 8 }}>
+    {React.Children.toArray(children)
+      .filter((child) => child !== null && child !== undefined && child !== false && child !== "")
+      .map((child, i) => (
+        <div className="ps-row-chrome__item" key={child.key ?? i}>
+          {child}
+        </div>
+      ))}
+  </div>
+);
 
 const EditableRow = ({ index, ...props }) => {
   const [form] = Form.useForm();
@@ -610,7 +624,7 @@ const TableComponent = ({
         }
         if (hideLegacyRowChrome) return null;
         return (
-        <Space size="small">
+        <RowChrome>
           <CgAttachment
             style={{
               fontSize: "15px",
@@ -660,7 +674,7 @@ const TableComponent = ({
               }}
             />
           )}
-        </Space>
+        </RowChrome>
         );
       },
     },
@@ -1389,7 +1403,9 @@ const TableComponent = ({
             style={{}}
             tableLayout="fixed"
             sticky
-            scroll={{ x: "max-content", y: 590 }}
+            // antd's y: 590 was the body's height, its header sat above it; the kit's scroll.y caps
+            // header + body, so the header's measured height is added (same footer position as antd)
+            scroll={{ x: "max-content", y: "calc(590px + var(--ps-table-head-h, 0px))" }}
             size="middle"
             locale={{
               emptyText: "No Data"
