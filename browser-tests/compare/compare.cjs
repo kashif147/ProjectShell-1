@@ -189,6 +189,8 @@ const PRE = {
   "tenantro+brand": ["text:Branding", "usable:", `clickall:${RO_TENANT}`, "usable:"],
   // the direct debit IBAN sits below the visible area when the drawer is scrolled to the top
   "paydd+scrolltop": [`fill:${IBAN_CSS}:`, "key:Tab", "scroll:.ps-drawer__body:0", `probe:${IBAN_CSS}`, "Save draft", `probe:${IBAN_CSS}`],
+  // 4d: MyDrawer's Add Member opens the Solicitors (IRO contacts) table
+  dtsolic: ["Add Member"],
 };
 const ALL = ["dtsolic", "dtcareer", "dtlookup", "dtcontact", "app", "appedit", "member", "ccr", "ced", "att", "tenant", "tenantbrand", "office", "transfer", "cases", "cases+dyn", "role", "corn", "cancel", "undo",
   "claim", "claim+partner", "corrnew", "mydet", "mydet+legal", "tcancal", "trem", "corsdet", "roster+rec",
@@ -233,8 +235,6 @@ const ROWACT = {
   docs: ["css:td:last-child button"],
   // Merge this Profile (the merge drawer)
   pdup: ["css:td:last-child .ant-space-item:nth-child(2) button"],
-  // 4d: MyDrawer's Add Member opens the Solicitors (IRO contacts) table
-  dtsolic: ["Add Member"],
   // the registration status tag opens the registration drawer
   eventdet: ['css:.ant-tag[style*="cursor: pointer"]'],
 };
